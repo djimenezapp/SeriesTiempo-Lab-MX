@@ -7,6 +7,6 @@
     "todo": "for n in $(seq 1 18); do python3 preparar.py $n && node deck.js $n; done"
   },
   "dependencies": {
-    "pptxgenjs": "^3.12.0"
+    "pptxgenjs": "^4.0.1"
   }
 }
