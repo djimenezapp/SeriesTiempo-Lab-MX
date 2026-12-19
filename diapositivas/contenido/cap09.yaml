@@ -1,0 +1,227 @@
+titulo: Transformaciones y normalización
+corto: Transformaciones
+archivo: Transformaciones
+subtitulo: Logaritmos, Box–Cox, diferencias y cómo regresar a la escala original
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.2.1 | Estacionariedad como propiedad de escala"
+  - "1.2.2 | Estacionariedad de la media y homocedasticidad"
+objetivos:
+  - Aplicar **logaritmos, Box–Cox, diferencias** y normalización
+  - Distinguir **cambios de escala** de cambios de estructura
+  - **Invertir** pronósticos a la escala original (mediana frente a media)
+  - Evitar la **fuga de información** al estimar parámetros de una transformación
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Muchos modelos funcionan mejor si la serie tiene varianza estable o si sus cambios son relativos. Para eso transformamos. Pero transformar tiene un costo: cambia el significado del pronóstico, y hay que saber regresar.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo prepara los temas 1.2.1 y 1.2.2 del programa: estacionariedad como propiedad de escala y estacionariedad de la media con homocedasticidad. Las pruebas formales vienen en el capítulo 11.
+
+      TRANSICIÓN: Primera idea.
+  - t: texto
+    titulo: Una transformación depende de la pregunta
+    min: 4
+    puntos:
+      - "z_t = g(y_t) puede **estabilizar** la dispersión o expresar cambios **relativos**"
+      - Un error en logaritmos **no** es un error en pesos, casos o megawatts
+      - Si se decide en unidades originales, se **invierte** y se evalúa en esa escala
+      - Normalizar **no** vuelve estacionaria una caminata aleatoria
+    clave: "La transformación responde a un **diagnóstico**: nivel, dispersión, tendencia, estacionalidad o requisitos del algoritmo."
+    d: |
+      PROFESOR: Restar una constante y dividir entre otra no cambia la forma de la serie: si era una caminata, sigue siéndolo y su varianza sigue creciendo. La normalización es un cambio de unidades, no de estructura.
+
+      PREGUNTA AL GRUPO: Si mi MAE en logaritmos es 0.05, ¿cuánto es en pesos?
+
+      RESPUESTA ESPERADA: Depende del nivel; aproximadamente un error relativo del 5 %. Por eso hay que invertir y evaluar en la escala de la decisión.
+
+      TRANSICIÓN: Normalización y estandarización.
+  - t: eq
+    titulo: Normalización y estandarización
+    min: 5
+    eqs:
+      - z_t=\frac{y_t-a}{b-a},\qquad y_t=a+(b-a)\,z_t
+      - z_t=\frac{y_t-\mu}{\sigma},\qquad y_t=\mu+\sigma z_t
+    puntos:
+      - "**Min–Max** con mínimo a y máximo b del entrenamiento: la prueba **puede salir** de [0, 1]"
+      - "**Puntuación Z**: no supone normalidad"
+      - Con extremos, usen **mediana e IQR**
+      - Parámetros recalculados en **cada partición** solo con el entrenamiento
+    d: |
+      PROFESOR: Min–Max es muy usada en redes neuronales. El problema en series con tendencia es que la prueba suele exceder el máximo histórico, así que queda arriba de uno. Recortarla a uno sería alterar los datos.
+
+      TRANSICIÓN: Un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 9.1: escalar la prueba con el entrenamiento"
+    min: 4
+    enunciado: "Entrenamiento (10, 20, 30) y valor de prueba 40. Calcula su normalización Min–Max y su puntuación Z."
+    h_en: 1.0
+    pasos:
+      - "Min–Max: (40 − 10)/(30 − 10) = **1.5**, fuera de [0, 1]"
+      - "μ = 20, σ = √(200/3) ≈ **8.165** (poblacional)"
+      - "z = 20 / 8.165 ≈ **2.449**"
+      - "Con los cuatro valores, la escala incorporaría **información futura**"
+    resultado: "Un valor de prueba fuera del rango histórico **no es un error**: es una serie que crece."
+    d: |
+      PROFESOR: Si hubiera calculado el mínimo y el máximo con los cuatro valores, la prueba quedaría exactamente en 1 y el modelo "sabría" que es el máximo. Eso es fuga de información.
+
+      TRANSICIÓN: Pasemos a los logaritmos y Box–Cox.
+  - t: def
+    titulo: Transformación de Box–Cox
+    min: 6
+    nombre: Familia de potencias para y > 0
+    txt: "Incluye el logaritmo (λ = 0) y la traslación (λ = 1). La inversa exige 1 + λz > 0."
+    eq:
+      - g_\lambda(y)=\begin{cases}(y^\lambda-1)/\lambda,&\lambda\ne0\\ \ln y,&\lambda=0\end{cases}\qquad g_\lambda^{-1}(z)=\begin{cases}(1+\lambda z)^{1/\lambda},&\lambda\ne0\\ e^z,&\lambda=0\end{cases}
+    puntos:
+      - "Límite en cero: y^λ = e^(λ ln y) ≈ 1 + λ ln y"
+      - "y = 9, λ = 0.5: (3 − 1)/0.5 = **4**; inversa (1 + 0.5·4)² = **9**"
+      - "ln(1 + y) admite ceros, pero su inversa es **e^z − 1** y cambia la interpretación"
+    d: |
+      PROFESOR: Box y Cox propusieron en 1964 esta familia. λ = 1 no cambia la forma; λ = 0.5 es como raíz cuadrada; λ = 0 es el logaritmo. Se elige λ para estabilizar la varianza.
+
+      PROFESOR: El λ que estima scipy.stats.boxcox maximiza una verosimilitud marginal que supone observaciones independientes; en series es una aproximación razonable, no una estimación dinámica.
+
+      PREGUNTA AL GRUPO: ¿Por qué no puedo aplicar Box–Cox a conteos con ceros?
+
+      RESPUESTA ESPERADA: Porque requiere y > 0: el logaritmo de cero no existe y las potencias negativas explotan.
+
+      TRANSICIÓN: Diferencias y cómo reconstruir.
+  - t: eq
+    titulo: Diferenciación y reconstrucción
+    min: 6
+    eqs:
+      - \Delta y_t = y_t-y_{t-1},\qquad \Delta_m y_t=y_t-y_{t-m},\qquad (1-B)(1-B^m)\,y_t
+      - \hat y_{T+h\mid T}=y_T+\sum_{j=1}^{h}\widehat{\Delta y}_{T+j\mid T}
+    puntos:
+      - Diferencia ordinaria quita tendencia lineal o raíz unitaria; estacional, un patrón **fijo**
+      - "**Sobrediferenciar** introduce dependencia artificial"
+      - "y_T = 28 y cambios (2, 3, −1) → niveles **(30, 33, 32)**"
+      - "Estacional: ŷ_(T+h) = Δ̂_m + y_(T+h−m); si h > m, se usa el nivel **pronosticado**"
+    d: |
+      PROFESOR: Si modelo las diferencias, mi pronóstico está en diferencias. Para regresar al nivel, acumulo: el último nivel observado más la suma de los cambios pronosticados.
+
+      PROFESOR: Sobrediferenciar es un error común: si diferencio una serie que ya era estacionaria, introduzco una correlación negativa artificial de rezago uno. Lo veremos en la ACF del capítulo 12.
+
+      TRANSICIÓN: El problema más sutil: regresar del logaritmo.
+  - t: ejemplo
+    titulo: "Ejemplo 9.2: mediana y media lognormal"
+    min: 6
+    enunciado: "Un pronóstico de log-nivel tiene media ln 100 y varianza 0.04. Calcula la mediana y la esperanza del nivel."
+    h_en: 1.0
+    eq:
+      - \operatorname{Med}(Y\mid\mathcal F_T)=e^{\mu},\qquad \E[Y\mid\mathcal F_T]=e^{\mu+\sigma^2/2}
+    pasos:
+      - "Mediana: e^(ln 100) = **100**"
+      - "Esperanza: 100·e^0.02 ≈ **102.02**"
+      - "Por **Jensen**, E[e^Z] ≥ e^(E[Z]): exponenciar la media log da la **mediana**"
+      - "Pérdida absoluta → mediana; pérdida cuadrática → **media**"
+    resultado: "Sin supuesto lognormal: simular trayectorias en log, **invertir cada una** y promediar."
+    d: |
+      PROFESOR: Este es un error muy común: modelan el logaritmo, pronostican, aplican exp y reportan eso como "el pronóstico". En realidad obtuvieron la mediana, que es menor que la media.
+
+      PROFESOR: Si van a sumar pronósticos, por ejemplo de varias sucursales, necesitan medias, porque las medianas no se suman.
+
+      PREGUNTA AL GRUPO: ¿Y los intervalos predictivos?
+
+      RESPUESTA ESPERADA: Como la exponencial es monótona, los cuantiles sí se invierten aplicando exp a cada límite.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: Box–Cox sin fuga de información"
+    min: 6
+    fsc: 10.5
+    wc: 7.8
+    codigo: |
+      from scipy import stats, special
+      rng = np.random.default_rng(9)
+      t = np.arange(72)
+      y = np.exp(3 + .025*t + .15*np.sin(2*np.pi*t/12)
+                 + rng.normal(0, .07, 72))
+      entrena, prueba = y[:60], y[60:]
+      z_entrena, lam = stats.boxcox(entrena)   # solo entrenamiento
+      z_prueba = special.boxcox(prueba, lam)   # mismo lambda
+      regreso = special.inv_boxcox(z_prueba, lam)
+      assert np.allclose(regreso, prueba)
+      print("lambda:", round(lam, 3))
+      mu, sd = entrena.mean(), entrena.std(ddof=0)
+      zp = (prueba - mu) / sd
+      print(round(zp.min(), 2), "a", round(zp.max(), 2))
+    salida: |
+      lambda: 0.104
+      2.45 a 4.61
+    hs: 1.5
+    puntos:
+      - "λ ≈ 0.104, cercano al **logaritmo**: generador multiplicativo"
+      - La prueba se transforma con el **mismo λ**
+      - Z de 2.45 a 4.61 por el **crecimiento**
+    d: |
+      PROFESOR: La clave: stats.boxcox estima λ con el entrenamiento; special.boxcox aplica ese mismo λ a la prueba. El assert verifica que la inversa recupera los datos.
+
+      PROFESOR: El λ estimado, 0.104, está cerca de cero. Tiene sentido: generamos la serie como la exponencial de una tendencia más una onda, es decir, multiplicativa.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Antes y después del logaritmo
+    min: 3
+    fig: cap09/fig01_logaritmo
+    alt: Serie positiva simulada en niveles y en logaritmos con el corte de entrenamiento en el mes 60
+    puntos:
+      - En niveles, la oscilación **crece** con el nivel
+      - En logaritmos, la amplitud es **constante**
+      - Las unidades de los paneles son **diferentes**
+    d: |
+      PROFESOR: Arriba, el "embudo" del capítulo 1; abajo, después del logaritmo, la amplitud es constante y la tendencia es lineal. Un modelo aditivo es adecuado en la escala logarítmica.
+
+      TRANSICIÓN: Regla de evaluación.
+  - t: cuidado
+    titulo: Las transformaciones son parte del estimador
+    min: 3
+    txt: "**Congelen** cada transformación en el origen de pronóstico, inviertan las predicciones y calculen las métricas en **unidades originales**."
+    puntos:
+      - λ, mínimos, máximos, medias y desviaciones se estiman **solo con el entrenamiento**
+      - Comparar modelos en escalas distintas puede **cambiar su orden**
+    d: |
+      PROFESOR: Si un modelo trabaja en logaritmos y otro en niveles, no comparen sus MAE en sus propias escalas. Inviertan ambos y comparen en pesos, casos o pasajeros.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Normaliza (Min–Max) el valor 18 usando mínimo 10 y máximo 20
+        r: "0.8"
+      - q: Estandariza 25 con media 20 y desviación estándar 4
+        r: "1.25"
+      - q: Obtén Box–Cox para y = 16 y λ = 0.5
+        r: "6"
+      - q: Reconstruye, desde el nivel 50, las tres diferencias pronosticadas (3, −2, 5)
+        r: (53, 51, 56)
+      - q: Trimestral, y_(T−3) = 100 y Δ̂_4 y_(T+1) = 8. Calcula el nivel pronosticado
+        r: "108"
+      - q: Esperanza de una lognormal con media logarítmica 0 y varianza 0.5
+        r: e^0.25 ≈ 1.284
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 9.1 a 9.6.
+
+      PROFESOR: En el 5: la diferencia estacional en T + 1 compara con T + 1 − 4 = T − 3, así que el nivel es 100 + 8.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Normalizar cambia unidades, **no estructura**
+      - "Box–Cox: λ = 0 es el logaritmo; requiere y > 0"
+      - Diferencias se **reconstruyen** acumulando desde el último nivel; no sobrediferencien
+      - "exp(media log) es la **mediana**; la media lognormal es e^(μ + σ²/2)"
+      - Toda transformación se ajusta con el entrenamiento y se evalúa en **unidades originales**
+    siguiente: "Capítulo 10 · Ruido blanco, caminata aleatoria y regresión espuria."
+    d: |
+      TAREA: Proyecto breve del capítulo 9: serie positiva con amplitud dependiente del nivel; comparen niveles, logaritmos, Box–Cox y diferencias, verifiquen las inversas y reporten errores en unidades originales.
+
+      PROFESOR: La próxima sesión regresamos a los dos procesos de referencia, ruido blanco y caminata, y vemos un peligro clásico: la regresión espuria.

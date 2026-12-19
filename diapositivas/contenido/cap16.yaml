@@ -1,0 +1,190 @@
+titulo: Suavizamiento exponencial simple
+corto: Suavizamiento exponencial
+archivo: SES
+subtitulo: Un nivel que se corrige con cada error y su distribución predictiva
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "P4 | Suavizamiento de series de tiempo"
+  - "3.4.3 | Anticipo: espacio de estados y extracción de señales"
+objetivos:
+  - Formular el **SES** como estimador de nivel y como predictor
+  - Deducir su **corrección por innovaciones**
+  - Seleccionar el **parámetro de suavizado** sin usar la prueba
+  - Distinguir error de ajuste, validación y **distribución predictiva**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: El suavizamiento exponencial simple es algebraicamente igual al EMA, pero hoy lo vemos como método de pronóstico con un modelo probabilístico detrás. Esa interpretación nos da intervalos de predicción y conecta con el filtro de Kalman.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Seguimos en la práctica 4. La representación de espacio de estados anticipa el tema 3.4.3, extracción de señales, en los capítulos 40 y 41.
+
+      TRANSICIÓN: El modelo de nivel.
+  - t: eq
+    titulo: Un modelo de nivel
+    min: 6
+    eqs:
+      - \hat y_{t\mid t-1}=\ell_{t-1},\qquad \ell_t=\alpha y_t+(1-\alpha)\ell_{t-1}
+      - e_t=y_t-\ell_{t-1}\ \Rightarrow\ \ell_t=\ell_{t-1}+\alpha e_t
+      - \hat y_{T+h\mid T}=\ell_T\quad(h\ge1)
+    puntos:
+      - "Un **estado** ℓ_t que representa el nivel cambiante"
+      - "**Corrección por el error**: si me quedé corto, el nivel sube"
+      - Apropiado **sin tendencia ni estacionalidad**
+      - SES y EMA coinciden con la misma semilla y el mismo α
+    d: |
+      PROFESOR: La segunda ecuación es la clave conceptual. El nuevo nivel es el anterior más una fracción α del error que acabo de cometer. Si pronostiqué 20 y llegó 23, me equivoqué por 3; con α = 0.4 subo el nivel 1.2.
+
+      PROFESOR: Esta forma de "predecir, observar, corregir" es exactamente la estructura del filtro de Kalman. Por eso decimos que el SES es un caso particular.
+
+      TRANSICIÓN: Calculemos.
+  - t: ejemplo
+    titulo: "Ejemplo 16.1: SES a mano"
+    min: 7
+    enunciado: "Para y = (20, 23, 21, 25, 24), α = 0.4 y ℓ_1 = 20, calcula los pronósticos de un paso, las innovaciones y los niveles."
+    h_en: 1.1
+    tabla:
+      encab: [t, y_t, ŷ, e_t, ℓ_t]
+      filas:
+        - [2, 23, 20.000, 3.000, 21.2000]
+        - [3, 21, 21.200, -0.200, 21.1200]
+        - [4, 25, 21.120, 3.880, 22.6720]
+        - [5, 24, 22.672, 1.328, 23.2032]
+    pasos:
+      - "t = 2: pronóstico 20, error 3 → ℓ = 20 + 0.4(3) = **21.2**"
+      - "Se repite: predecir con ℓ, observar, corregir"
+      - "Pronósticos para t = 6 y 7: ambos **23.2032**"
+      - "SSE de un paso: 9 + 0.04 + 15.0544 + 1.7636 ≈ **25.858**"
+    resultado: "La primera observación **inicializa**; no se registra como si se hubiera predicho."
+    d: |
+      ACTIVIDAD (4 min): Calculen la fila de t = 3 y t = 4.
+
+      PROFESOR: Fíjense que el pronóstico de varios pasos es plano: el SES no sabe nada de tendencias. Si la serie crece, se queda atrás.
+
+      TRANSICIÓN: ¿Cómo elijo α?
+  - t: texto
+    titulo: Inicialización y selección del parámetro
+    min: 5
+    puntos:
+      - "Semilla: primera observación, promedio inicial u **optimización** conjunta"
+      - "Ajuste: minimizar **S(α, ℓ_1)**, la suma de errores de un paso"
+      - Minimizar errores de un paso **no garantiza** el mejor pronóstico a 12 pasos
+      - "Alternativa: **validación temporal** con el horizonte real de operación"
+      - "Rejilla: para cada α, recorrer el entrenamiento, pronosticar validación, registrar MAE"
+    eq:
+      - S(\alpha,\ell_1)=\sum_{t=2}^{T}\big(y_t-\ell_{t-1}(\alpha,\ell_1)\big)^2
+    d: |
+      PROFESOR: Statsmodels elige α minimizando la suma de cuadrados de los errores de un paso dentro de muestra. Es razonable, pero si a mí me importa el pronóstico a 12 meses, puede ser mejor elegir α con el error a 12 pasos en validación. En el libro hacemos esto último.
+
+      PROFESOR: Y regla de oro: el bloque de prueba no interviene en ninguna elección.
+
+      TRANSICIÓN: Del predictor al modelo probabilístico.
+  - t: eq
+    titulo: De predictor a modelo de espacio de estados
+    min: 6
+    eqs:
+      - Y_t=\ell_{t-1}+\varepsilon_t,\qquad \ell_t=\ell_{t-1}+\alpha\varepsilon_t
+      - Y_{T+h}=\ell_T+\alpha\sum_{j=1}^{h-1}\varepsilon_{T+j}+\varepsilon_{T+h}
+      - \Var=\sigma^2\big[1+\alpha^2(h-1)\big]
+    puntos:
+      - Modelo de **innovaciones** con error aditivo (Hyndman et al., 2002)
+      - "α = 1: varianza de una **caminata** (hσ²)"
+      - "α = 0: nivel **constante** que no se actualiza"
+      - "Intervalo 95 %: ℓ_T ± 1.96σ√(1 + α²(h − 1))"
+    d: |
+      PROFESOR: Hyndman, Koehler, Snyder y Grose mostraron en 2002 que el suavizamiento exponencial corresponde a un modelo de espacio de estados. Eso nos da la distribución del pronóstico, no solo un número.
+
+      PROFESOR: Fíjense en los casos extremos. Con α = 1, cada choque se incorpora completo al nivel: es la caminata. Con α pequeño, los choques casi no mueven el nivel y la incertidumbre crece despacio.
+
+      TRANSICIÓN: Un intervalo concreto.
+  - t: ejemplo
+    titulo: "Ejemplo 16.2: intervalo predictivo del SES"
+    min: 4
+    enunciado: "Con ℓ_T = 23.2, α = 0.4, σ = 2 conocido y h = 5, calcula el intervalo del 95 %."
+    h_en: 0.9
+    pasos:
+      - "Varianza: 4(1 + 0.16 × 4) = **6.56**"
+      - "Desviación estándar: **2.561**"
+      - "23.2 ± 1.96(2.561) → **(18.18, 28.22)**"
+      - El pronóstico puntual **no cambia** con h; el intervalo **sí**
+    resultado: "Las bandas son **marginales**: no garantizan que toda la trayectoria quede dentro."
+    d: |
+      PROFESOR: Calculado bajo supuestos fuertes: parámetros conocidos, innovaciones normales independientes. Con parámetros estimados o residuos dependientes, hay que reconsiderar la calibración.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: SES como corrección por el error"
+    min: 6
+    fsc: 12
+    codigo: |
+      def ses(x, h, a):
+          nivel, errores = x[0], []
+          for valor in x[1:]:
+              errores.append(valor - nivel)
+              nivel += a * (valor - nivel)  # corrección
+          return np.repeat(nivel, h)
+    salida: |
+      Validación elige α = 1
+      Prueba  MAE 8.021  RMSE 10.188
+      (= pronóstico ingenuo)
+    hs: 1.8
+    puntos:
+      - "Candidatos: α ∈ {0.1, 0.2, 0.4, 0.6, 0.8, 1}"
+      - "Con α = 1, el SES **es** el ingenuo"
+      - "El EMA (rejilla sin α = 1) eligió 0.2: MAE 7.948"
+    d: |
+      PROFESOR: En esta simulación la validación elige α = 1. Es una señal: el nivel se mueve tanto, por la tendencia y la onda, que lo mejor que puede hacer un modelo de solo nivel es seguir el último dato.
+
+      PROFESOR: Y no cuenten SES y EMA como dos métodos independientes: con el mismo α son idénticos.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Pronóstico SES frente al EMA
+    min: 3
+    fig: cap16/fig01_ses
+    alt: Pronóstico SES constante con alfa 1 y EMA con alfa 0.2 en los doce meses de prueba
+    puntos:
+      - Pronóstico **plano** en los 12 meses
+      - El nivel se actualiza **hasta el mes 60**
+      - "Errores persistentes por fase: falta **estructura** (pendiente, ciclo)"
+    d: |
+      PROFESOR: Si ven errores positivos y negativos que se agrupan por fase del año, el modelo no captura la estacionalidad. Antes de cambiar de método, revisen la ACF residual.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Calcula los niveles para (10, 12, 14) con α = 0.5
+        r: 10, 11 y 12.5
+      - q: Pronostica dos pasos para el caso anterior
+        r: 12.5 y 12.5
+      - q: Con ℓ = 20, e = 5 y α = 0.3, actualiza el nivel
+        r: "21.5"
+      - q: Calcula la varianza en h = 3 para σ² = 4 y α = 0.5
+        r: "4(1 + 0.25 × 2) = 6"
+      - q: ¿Qué ocurre con el SES si α = 1?
+        r: Se convierte en el pronóstico ingenuo (caminata aleatoria)
+      - q: ¿Por qué no se debe optimizar α con la prueba?
+        r: La prueba dejaría de ser una evaluación independiente (fuga de información)
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 16.1 a 16.4 y las preguntas 2 y 5.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - "SES: ℓ_t = ℓ_(t−1) + αe_t; pronóstico **plano**"
+      - α se elige con errores de un paso o, mejor, con **validación** al horizonte de uso
+      - "Espacio de estados: Var = σ²[1 + α²(h − 1)]"
+      - "α = 1 ⇒ **ingenuo**; α = 0 ⇒ nivel constante"
+      - Sirve **sin tendencia ni estacionalidad**
+    siguiente: "Capítulo 17 · Método de Holt: nivel y pendiente, con tendencia amortiguada."
+    d: |
+      TAREA: Proyecto breve del capítulo 16: simulen una variable con nivel cambiante y un salto; cuantifiquen el sesgo y la respuesta del SES frente a media, ingenuo y deriva.
+
+      PROFESOR: La próxima sesión agregamos un segundo estado: la pendiente.

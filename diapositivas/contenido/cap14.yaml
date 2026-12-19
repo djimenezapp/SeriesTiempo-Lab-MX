@@ -1,0 +1,229 @@
+titulo: Regresión lineal temporal
+corto: Regresión temporal
+archivo: Regresion_temporal
+subtitulo: Rectas, calendario, intervalos de predicción y los riesgos de extrapolar
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "P3 | Regresión lineal en el contexto de series de tiempo"
+  - "1.2.4 · 3.4.2 | Pruebas de tendencia; anticipo de regresión con retraso"
+objetivos:
+  - Estimar **rectas temporales** por mínimos cuadrados
+  - Extenderlas con **variables de calendario** (indicadoras y armónicos)
+  - Distinguir **predicción e inferencia**; calcular intervalos bajo supuestos explícitos
+  - Analizar los riesgos de la **extrapolación** y de la regresión espuria
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Hoy formalizamos la regresión con el tiempo como variable explicativa. Ya la usamos en los capítulos 2 y 8; ahora la tratamos como método de pronóstico, con intervalos y con el protocolo común de la Parte III.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo es la base de la práctica 3, regresión lineal en series de tiempo. Las pruebas de tendencia del tema 1.2.4 y la regresión con retraso del 3.4.2, que veremos con ARIMAX, parten de aquí.
+
+      TRANSICIÓN: El modelo.
+  - t: eq
+    titulo: Una tendencia determinista
+    min: 4
+    eqs:
+      - Y_t=\beta_0+\beta_1 t+\varepsilon_t
+    puntos:
+      - "β1 en **unidades por periodo**: de meses a años se multiplica por 12"
+      - El intercepto depende del **origen** y puede no tener sentido fuera del rango
+      - "Distinta de la caminata con deriva: aquí un choque **no** desplaza permanentemente el nivel"
+    d: |
+      PROFESOR: La recta representa un nivel inicial más un cambio constante por periodo. Si t se mide en meses, β1 es el cambio mensual.
+
+      PROFESOR: Recuerden la distinción del capítulo 8: en la tendencia determinista los errores son estacionarios alrededor de la recta; en la caminata con deriva, cada choque se queda. Eso cambia cómo crece la incertidumbre.
+
+      TRANSICIÓN: Los estimadores.
+  - t: eq
+    titulo: Derivación de mínimos cuadrados
+    min: 5
+    eqs:
+      - Tb_0+b_1\sum t=\sum y_t,\qquad b_0\sum t+b_1\sum t^2=\sum t\,y_t
+      - \hat\beta_1=\frac{\sum(t-\bar t)(y_t-\bar y)}{\sum(t-\bar t)^2},\qquad \hat\beta_0=\bar y-\hat\beta_1\bar t
+    puntos:
+      - Se igualan a cero las derivadas de la **suma de cuadrados**
+      - Solución **única** si los tiempos no son todos iguales
+      - "Predicción en t* = T + h: β̂0 + β̂1 t*"
+      - La pendiente usa **todos** los puntos, no solo los extremos como la deriva
+    d: |
+      PROFESOR: Son las ecuaciones normales del capítulo 2, ahora en forma escalar. La segunda forma, con desviaciones respecto de las medias, es la más cómoda para calcular a mano.
+
+      TRANSICIÓN: Un ejemplo pequeño.
+  - t: ejemplo
+    titulo: "Ejemplo 14.1: recta temporal a mano"
+    min: 7
+    enunciado: "Para t = 1, …, 4 y observaciones (10, 12, 13, 17), ajusta la recta y pronostica t = 5 y t = 6."
+    h_en: 1.0
+    tabla:
+      encab: [t, y_t, ŷ_t, e_t]
+      filas:
+        - [1, 10, 9.7, 0.3]
+        - [2, 12, 11.9, 0.1]
+        - [3, 13, 14.1, -1.1]
+        - [4, 17, 16.3, 0.7]
+    pasos:
+      - "t̄ = 2.5, ȳ = 13, Σ(t − t̄)² = **5**"
+      - "Σ(t − t̄)(y − ȳ) = 4.5 + 0.5 + 0 + 6 = **11**"
+      - "β̂1 = 11/5 = **2.2** · β̂0 = 13 − 2.2(2.5) = **7.5**"
+      - "Pronósticos: t = 5 → **18.5** · t = 6 → **20.7**"
+      - "Residuos suman 0; **SCR = 1.8**"
+    resultado: "Las propiedades algebraicas de los residuos **no demuestran** independencia ni validez fuera de muestra."
+    d: |
+      ACTIVIDAD (4 min): Calculen pendiente e intercepto en parejas.
+
+      PROFESOR: Los residuos suman cero porque hay intercepto: es la ortogonalidad del capítulo 2. Su suma de cuadrados, 1.8, la usamos en el siguiente paso para el intervalo.
+
+      TRANSICIÓN: ¿Qué tan seguros estamos del 18.5?
+  - t: eq
+    titulo: Incertidumbre bajo errores independientes
+    min: 5
+    eqs:
+      - s\sqrt{\frac1T+\frac{(t^*-\bar t)^2}{S_{tt}}}\qquad\text{(media)}
+      - s\sqrt{1+\frac1T+\frac{(t^*-\bar t)^2}{S_{tt}}}\qquad\text{(nueva observación)}
+    puntos:
+      - "Supuestos: errores **independientes, normales, homocedásticos**"
+      - "s² = Σe²/(T − 2); cuantil **t(T−2)**"
+      - El intervalo **crece** al alejarse de t̄
+      - El "1 +" es la variabilidad de la **nueva observación**
+    d: |
+      PROFESOR: Dos errores estándar distintos. El primero es para la media de Y en t*: ¿dónde está la recta? El segundo es para una observación nueva: agrega la variabilidad del error. Para pronosticar usamos el segundo.
+
+      PREGUNTA AL GRUPO: ¿Por qué el intervalo se ensancha al extrapolar lejos?
+
+      RESPUESTA ESPERADA: Por el término (t* − t̄)²: un error pequeño en la pendiente se amplifica al alejarnos del centro de los datos.
+
+      TRANSICIÓN: Calculémoslo.
+  - t: ejemplo
+    titulo: "Ejemplo 14.2: intervalo predictivo de la recta"
+    min: 5
+    enunciado: "Con los datos del ejemplo 14.1, construye el intervalo predictivo del 95 % para t* = 5."
+    h_en: 1.0
+    eq:
+      - \sqrt{0.9\Big(1+\tfrac14+\tfrac{(5-2.5)^2}{5}\Big)}=\sqrt{2.25}=1.5
+    pasos:
+      - "s² = 1.8/2 = **0.9** (s ≈ 0.949)"
+      - "Error estándar predictivo: **1.5**"
+      - "Cuantil t(2; 0.975) = **4.303**"
+      - "18.5 ± 4.303(1.5) → **(12.05, 24.95)**"
+    resultado: "La amplitud revela la **escasez** de observaciones: con dos grados de libertad el cuantil es enorme."
+    d: |
+      PROFESOR: Ojo con un detalle que corregimos en el libro: lo que vale 0.9 es s al cuadrado, no s. El error estándar predictivo es exactamente 1.5.
+
+      PROFESOR: El intervalo va de 12 a 25: muy ancho. Con cuatro datos y dos parámetros solo quedan dos grados de libertad, y el cuantil t es 4.3 en lugar de 1.96.
+
+      TRANSICIÓN: Una advertencia fundamental.
+  - t: cuidado
+    titulo: Autocorrelación y regresión espuria
+    min: 3
+    txt: "Si los errores tienen **autocorrelación**, las fórmulas pierden su cobertura nominal. Una regresión entre dos series **no estacionarias** puede ser **espuria** (cap. 10)."
+    puntos:
+      - Modelen la dependencia o calibren con un procedimiento **temporal**
+      - Revisen la **ACF de los residuos** y los errores por horizonte
+    d: |
+      PROFESOR: En series de tiempo, los errores casi nunca son independientes. Si hay autocorrelación positiva, los errores estándar de MCO son demasiado pequeños: los intervalos son más estrechos de lo que deberían y los coeficientes parecen más significativos.
+
+      TRANSICIÓN: Agreguemos el calendario.
+  - t: eq
+    titulo: Regresión con calendario
+    min: 5
+    eqs:
+      - y_t=\beta_0+\beta_1 t+a\sin(2\pi t/m)+b\cos(2\pi t/m)+\varepsilon_t
+      - \bm X^\top\bm X\,\hat{\bm\beta}=\bm X^\top\bm y
+    puntos:
+      - "Indicadoras mensuales (omitiendo una) o **armónicos**; amplitud √(a² + b²)"
+      - Más armónicos = patrones más complejos, **menos** grados de libertad
+      - Usen un **solucionador** de mínimos cuadrados, no la inversa
+      - "Cambio de nivel en c conocido: 1(t ≥ c); de pendiente: (t − c)₊"
+    d: |
+      PROFESOR: Es la regresión armónica del capítulo 8, ahora dentro del protocolo de evaluación. Los cambios de nivel y de pendiente con fecha conocida se agregan como columnas adicionales.
+
+      PROFESOR: Variables externas: las de calendario se conocen en el futuro; una temperatura futura no. Usar su realización daría una evaluación optimista.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: recta y modelo armónico"
+    min: 6
+    fsc: 11.5
+    wc: 7.6
+    codigo: |
+      def regresion(x, h, estacional=False):
+          def diseno(t):
+              cols = [np.ones(len(t)), t]
+              if estacional:
+                  cols += [np.sin(2*np.pi*t/12),
+                           np.cos(2*np.pi*t/12)]
+              return np.column_stack(cols)
+          X = diseno(np.arange(len(x)))
+          b = np.linalg.lstsq(X, x, rcond=None)[0]
+          return diseno(np.arange(len(x), len(x) + h)) @ b
+    salida: |
+      Prueba (meses 61-72)
+                MAE    RMSE
+      Recta     6.945  7.579
+      Armónica  2.151  2.552
+    hs: 2.0
+    puntos:
+      - Diseños fijos; entrenamiento con los **60** primeros meses
+      - Ningún coeficiente se estima con la **prueba**
+    d: |
+      PROFESOR: Una sola función con un interruptor: con estacional=True agrega el par armónico. Se ajusta con los meses 1 a 60 y se pronostican los 12 de prueba.
+
+      PROFESOR: La armónica gana claramente. ¿Por qué? Porque la serie se simuló con tendencia lineal y una onda anual: el modelo coincide con el generador.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Recta y extensión armónica
+    min: 3
+    fig: cap14/fig01_regresion
+    alt: Pronósticos de la recta y de la regresión armónica sobre los doce meses de prueba
+    puntos:
+      - La recta captura el **crecimiento**, no la onda
+      - La armónica captura **ambos**
+      - "Con datos reales: curvaturas, asimetrías, heterocedasticidad"
+      - "Comparen con la referencia **estacional** (MAE 4.788)"
+    d: |
+      PROFESOR: La recta va por el centro y se equivoca en los picos y valles. La armónica sigue ambos.
+
+      PREGUNTA AL GRUPO: La recta (MAE 6.9) le gana a la deriva (7.7) pero pierde contra el ingenuo estacional (4.8). ¿Qué les dice?
+
+      RESPUESTA ESPERADA: Que ignorar la estacionalidad cuesta más que ignorar la tendencia en esta serie.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Ajusta una recta a (t, y) = (1, 4), (2, 6), (3, 8)
+        r: Intercepto 2 y pendiente 2
+      - q: Pronostica t = 5 con la recta anterior
+        r: "12"
+      - q: Calcula la amplitud con a = 3 y b = 4
+        r: "5"
+      - q: Calcula la suma de cuadrados de los residuos (1, −2, 1)
+        r: "6"
+      - q: ¿Qué problema implica una matriz X de rango deficiente?
+        r: Los coeficientes no son identificables de manera única
+      - q: Distingue el intervalo para la media del intervalo predictivo
+        r: El predictivo agrega la varianza de la nueva observación (el "1 +"), por eso es más ancho
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 14.1 a 14.5 y la pregunta 4.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - "β̂1 = Σ(t − t̄)(y − ȳ)/Σ(t − t̄)²; usa todos los puntos"
+      - "Intervalo predictivo: s√(1 + 1/T + (t* − t̄)²/S_tt) × t(T−2)"
+      - Con errores **autocorrelacionados** las fórmulas pierden cobertura
+      - "Calendario conocido: sí · exógenas futuras realizadas: **no**"
+      - La regresión no convierte **asociaciones en efectos causales**
+    siguiente: "Capítulo 15 · Promedios móviles SMA y EMA: filtros causales, retardo y respuesta en frecuencia."
+    d: |
+      TAREA: Práctica 3. Regresión para la demanda de un servicio con variables de calendario; documenten cuáles se conocen al pronosticar, comparen con las referencias del capítulo 13 y grafiquen residuos.
+
+      PROFESOR: La próxima sesión empezamos el suavizamiento con los promedios móviles.

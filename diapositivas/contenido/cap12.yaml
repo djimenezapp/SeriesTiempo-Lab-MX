@@ -1,0 +1,313 @@
+titulo: Autocovarianza, ACF y PACF
+corto: ACF y PACF
+archivo: ACF_PACF
+subtitulo: Medir la memoria de una serie y preparar la identificación de modelos
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.1.3 · 1.1.5 | Medidas de dependencia y estimación de correlación"
+  - "1.2.4 · 2.1 | Ljung–Box; anticipo de los patrones AR y MA"
+objetivos:
+  - Deducir la **autocovarianza** y la **autocorrelación** de un proceso estacionario
+  - Distinguir la **ACF** de la **PACF** y calcularla con **Yule–Walker**
+  - Reconocer los **patrones teóricos** de los procesos AR y MA
+  - Usar **Ljung–Box** como diagnóstico, sin elegir modelos solo por gráficas
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Cerramos la Parte II y la Unidad I con la herramienta más usada en series de tiempo: el correlograma. La ACF y la PACF nos dicen cuánta memoria tiene una serie y con qué forma, y son el punto de partida de la identificación de modelos ARIMA.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: El capítulo desarrolla 1.1.5, estimación de correlación, y completa 1.1.3. La prueba de Ljung–Box cubre la parte de 1.2.4 sobre la función de autocorrelación. Y los patrones AR y MA preparan la Unidad II.
+
+      TRANSICIÓN: Definición poblacional.
+  - t: def
+    titulo: Autocovarianza poblacional
+    min: 5
+    nombre: Autocovarianza y ACF
+    txt: "Para un proceso débilmente estacionario de media μ y varianza positiva, la dependencia es función **solo del rezago k**."
+    eq:
+      - \gamma(k)=\E\big[(Y_t-\mu)(Y_{t-k}-\mu)\big],\qquad \rho(k)=\gamma(k)/\gamma(0)
+    puntos:
+      - "Simétrica: γ(−k) = γ(k); γ(0) = Var(Y_t); ρ(0) = 1 y −1 ≤ ρ(k) ≤ 1"
+      - "La matriz de covarianzas es de **Toeplitz** (elementos γ(i − j)) y **semidefinida positiva**: no cualquier colección es una ACF válida"
+    d: |
+      PROFESOR: La autocovarianza en el rezago k mide cómo covarían observaciones separadas k periodos. Gracias a la estacionariedad, no importa en qué parte de la serie estemos.
+
+      PROFESOR: La estructura de Toeplitz significa que la matriz es constante a lo largo de sus diagonales. Y tiene que ser semidefinida positiva; por eso, por ejemplo, ρ(1) = 0.9 y ρ(2) = −0.9 no pueden ocurrir juntos.
+
+      TRANSICIÓN: Su estimación.
+  - t: ejemplo
+    titulo: "Ejemplo 12.1: ACF de la secuencia de ocho niveles"
+    min: 7
+    enunciado: "Para (10, 12, 15, 18, 20, 22, 25, 28), con media 18.75 y suma de cuadrados centrados 273.5, calcula ρ̂(1) y ρ̂(2)."
+    h_en: 1.2
+    eq:
+      - \hat\rho(k)=\frac{\sum_{t=k+1}^{T}(y_t-\bar y)(y_{t-k}-\bar y)}{\sum_{t=1}^{T}(y_t-\bar y)^2}
+    pasos:
+      - "d_t = (−8.75, −6.75, −3.75, −0.75, 1.25, 3.25, 6.25, 9.25)"
+      - "Σ d_t d_(t−1) = **168.4375** → ρ̂(1) ≈ **0.615859**"
+      - "Σ d_t d_(t−2) = 32.8125 + 5.0625 − 4.6875 − 2.4375 + 7.8125 + 30.0625 = **68.625**"
+      - "ρ̂(2) = 68.625 / 273.5 ≈ **0.250914**"
+    resultado: "Describen una serie con **crecimiento**; no prueban que exista un AR estacionario."
+    d: |
+      PROFESOR: ρ̂(1) ya lo calculamos en el capítulo 4. Para ρ̂(2) multiplicamos cada desviación por la de dos periodos antes.
+
+      ACTIVIDAD (3 min): Verifiquen dos productos: (−3.75)(−8.75) = 32.8125 y (9.25)(3.25) = 30.0625.
+
+      PROFESOR: Advertencia: con faltantes, no calculen la ACF como si las observaciones fueran contiguas. La distancia temporal debe preservarse.
+
+      TRANSICIÓN: La autocorrelación parcial.
+  - t: eq
+    titulo: Autocorrelación parcial y Yule–Walker
+    min: 6
+    eqs:
+      - \bm R_k\,\bm\phi_k=\bm r_k,\qquad (\bm R_k)_{ij}=\rho(|i-j|),\qquad \bm r_k=(\rho(1),\dots,\rho(k))^\top
+      - \phi_{22}=\frac{\rho(2)-\rho(1)^2}{1-\rho(1)^2}
+    puntos:
+      - "La **PACF** mide la asociación entre Y_t y Y_(t−k) **controlando** los intermedios"
+      - "Es el **último coeficiente** φ_kk de la mejor proyección lineal de orden k"
+      - La PACF de rezago uno **coincide** con la ACF
+      - "Con el ejemplo: φ̂22 = (0.250914 − 0.379282)/0.620718 ≈ **−0.2068**"
+    d: |
+      PROFESOR: La ACF de rezago 2 mezcla dos cosas: el efecto directo de Y_(t−2) sobre Y_t y el efecto indirecto a través de Y_(t−1). La PACF aísla el efecto directo.
+
+      PROFESOR: Se calcula resolviendo las ecuaciones de Yule–Walker: una regresión de Y_t sobre sus k rezagos, escrita con autocorrelaciones. El último coeficiente es la PACF de orden k.
+
+      PREGUNTA AL GRUPO: En el ejemplo, ρ̂(2) es positiva pero φ̂22 es negativa. ¿Cómo se interpreta?
+
+      RESPUESTA ESPERADA: Que, una vez controlado el rezago 1, el rezago 2 aporta una asociación lineal residual negativa. Es una lectura algebraica, no una inferencia, porque la serie tiene tendencia y solo ocho datos.
+
+      TRANSICIÓN: Los patrones que buscaremos.
+  - t: eq
+    titulo: Patrones teóricos de los procesos AR y MA
+    min: 6
+    eqs:
+      - \text{AR}(1):\ \rho(k)=\phi^k
+      - \text{MA}(1):\ Y_t=\varepsilon_t+\theta\varepsilon_{t-1},\quad \gamma(0)=(1+\theta^2)\sigma^2,\quad \gamma(1)=\theta\sigma^2
+      - \rho(1)=\frac{\theta}{1+\theta^2},\qquad \gamma(k)=0\ \ (k\ge2)
+    puntos:
+      - "AR(p): ACF **decae**; PACF se **corta** después de p"
+      - "MA(q): ACF se **corta** después de q; PACF suele **decaer**"
+      - "ARMA: ambas **decaen**"
+      - "Anticipo del tema **2.1** (capítulos 19–21)"
+    d: |
+      PROFESOR: Esta es la idea que usaremos en la Unidad II para identificar modelos. Un AR(1) tiene una ACF que decae geométricamente y una PACF con un solo pico. Un MA(1) es al revés: la ACF tiene un solo pico y la PACF decae.
+
+      PROFESOR: ¿Por qué la ACF del MA(1) se corta? Porque Y_t y Y_(t−2) no comparten ningún choque: Y_t depende de ε_t y ε_(t−1); Y_(t−2), de ε_(t−2) y ε_(t−3).
+
+      TRANSICIÓN: Calculemos un MA(1).
+  - t: ejemplo
+    titulo: "Ejemplo 12.2: ACF y PACF de un MA(1)"
+    min: 5
+    enunciado: "Para θ = 0.7 y σ² = 1, calcula γ(0), γ(1), ρ(1) y la PACF de orden dos."
+    h_en: 1.0
+    eq:
+      - \phi_{22}=\frac{-\rho(1)^2}{1-\rho(1)^2}=\frac{-0.22071}{0.77929}\approx-0.2832
+    pasos:
+      - "γ(0) = 1 + 0.49 = **1.49**; γ(1) = **0.7**"
+      - "ρ(1) = 0.7 / 1.49 ≈ **0.4698**"
+      - "ρ(2) = **0** (MA(1))"
+      - "φ22 ≈ **−0.2832**"
+    resultado: "Aunque la ACF de orden dos es **cero**, la PACF de ese orden es **distinta de cero**."
+    d: |
+      ACTIVIDAD (3 min): Calculen ρ(1) y φ22.
+
+      PROFESOR: Fíjense que ρ(1) de un MA(1) nunca puede pasar de 0.5: el máximo de θ/(1 + θ²) es 0.5 en θ = 1. Si ven una ACF de rezago 1 de 0.8 que luego se corta, un MA(1) no la explica.
+
+      TRANSICIÓN: Resumen de patrones.
+  - t: tabla
+    titulo: Patrones poblacionales de la ACF y la PACF
+    min: 3
+    wt: 8.0
+    tabla:
+      encab: [Proceso, ACF poblacional, PACF poblacional]
+      colW: [2.2, 2.9, 2.9]
+      filas:
+        - [Ruido blanco, Cero desde el rezago 1, Cero desde el rezago 1]
+        - [AR(p), Decaimiento, Corte después de p]
+        - [MA(q), Corte después de q, Decaimiento habitual]
+        - [ARMA, Decaimiento, Decaimiento habitual]
+    nota: "Son patrones de **población**. Una muestra finita fluctúa; cancelaciones y parámetros pequeños dificultan la identificación visual."
+    d: |
+      PROFESOR: Esta tabla es una de las más importantes del curso. Cópienla. Pero recuerden: son patrones teóricos. Con 100 datos, una ACF que debería ser cero puede salir de las bandas por azar.
+
+      TRANSICIÓN: Veamos correlogramas simulados.
+  - t: figura
+    titulo: Correlogramas de un AR(1) y un MA(1)
+    min: 5
+    fig: cap12/fig01_correlogramas
+    alt: ACF y PACF muestrales de un AR(1) y de un MA(1) simulados con coeficiente 0.7
+    puntos:
+      - "AR(0.7): ACF **decae**, PACF se **corta** tras el rezago 1"
+      - "MA(0.7): ACF se **corta**, PACF **decae** alternando signo"
+      - "Bandas ±1.96/√T: referencias **puntuales**, no simultáneas"
+      - Raíz unitaria → ACF alta y de **decaimiento lento**; estacional → picos en **múltiplos de m**
+    d: |
+      PROFESOR: Comparen los cuatro paneles con la tabla anterior. Funcionan bien porque las simulaciones son largas y los coeficientes grandes.
+
+      PREGUNTA AL GRUPO: Si ven una ACF que empieza en 0.98 y baja muy lentamente, ¿qué sospechan?
+
+      RESPUESTA ESPERADA: Raíz unitaria o tendencia: primero hay que tratar la no estacionariedad antes de elegir p y q.
+
+      TRANSICIÓN: El código.
+  - t: codigo
+    titulo: "Laboratorio: ACF y PACF por Yule–Walker"
+    min: 6
+    fsc: 11
+    wc: 7.8
+    codigo: |
+      import numpy as np
+      from scipy.linalg import toeplitz
+      def acf(y, K):
+          z = np.asarray(y, dtype=float) - np.mean(y)
+          return np.array([z[k:] @ z[:len(z) - k] / (z @ z)
+                           for k in range(K + 1)])
+      def pacf_yw(y, K):
+          r = acf(y, K)
+          return np.r_[1., [np.linalg.solve(toeplitz(r[:k]),
+                                            r[1:k + 1])[-1]
+                            for k in range(1, K + 1)]]
+      y = [10, 12, 15, 18, 20, 22, 25, 28]
+      print("ACF:", acf(y, 2).round(6))
+      print("PACF:", pacf_yw(y, 2).round(6))
+    salida: |
+      ACF:  [1. 0.615859
+             0.250914]
+      PACF: [1. 0.615859
+            -0.206807]
+    hs: 2.0
+    puntos:
+      - toeplitz(r[:k]) construye la matriz **R_k**
+      - Supone datos completos y matrices **bien condicionadas**
+      - "Otros estimadores: MCO, Burg; documenten cuál usan"
+    d: |
+      PROFESOR: La ACF con denominador común, como en el capítulo 4. La PACF resuelve Yule–Walker para cada orden k y se queda con el último coeficiente.
+
+      ACTIVIDAD: Comparen con statsmodels: plot_acf y plot_pacf con method="yw". Deben coincidir.
+
+      TRANSICIÓN: La prueba conjunta.
+  - t: def
+    titulo: Contraste de Ljung–Box
+    min: 5
+    nombre: Estadístico Q
+    txt: "Examina **conjuntamente** las autocorrelaciones de los primeros K rezagos. Para ruido blanco, Q se aproxima a una ji cuadrada con K grados de libertad."
+    eq:
+      - Q=T(T+2)\sum_{k=1}^{K}\frac{\hat\rho(k)^2}{T-k}\ \sim\ \chi^2_K
+    puntos:
+      - "Residuos de un ARMA: grados de libertad **K − (p + q)**, con K > p + q"
+      - "En modelos estacionales, la corrección debe **justificarse**"
+    d: |
+      PROFESOR: En lugar de mirar rezago por rezago, Ljung–Box suma los cuadrados de las autocorrelaciones, ponderados. Si la serie es ruido blanco, Q es pequeño.
+
+      PROFESOR: El uso principal es diagnosticar residuos: después de ajustar un ARIMA, queremos que Ljung–Box no rechace. Lo usaremos en el capítulo 23, en la etapa de validación de Box–Jenkins.
+
+      TRANSICIÓN: Un cálculo.
+  - t: ejemplo
+    titulo: "Ejemplo 12.3: Ljung–Box a mano"
+    min: 5
+    enunciado: "Para T = 100, K = 2, ρ̂(1) = 0.20 y ρ̂(2) = 0.10, calcula Q y su valor p."
+    h_en: 1.0
+    eq:
+      - Q=100(102)\Big(\frac{0.04}{99}+\frac{0.01}{98}\Big)\approx5.162
+    pasos:
+      - "10200 × (0.000404 + 0.000102) ≈ **5.162**"
+      - "Con χ²(2): p = e^(−5.162/2) ≈ **0.076**"
+      - "No se rechaza al 5 %"
+    resultado: "No rechazar **no demuestra** independencia: Q solo examina correlaciones **lineales**."
+    d: |
+      PROFESOR: Con dos grados de libertad, la ji cuadrada es una exponencial y el valor p tiene fórmula cerrada: e a la −Q/2.
+
+      PREGUNTA AL GRUPO: Recuerden el ruido U_t = Z_t Z_(t−1) del capítulo 10. ¿Qué diría Ljung–Box sobre U_t? ¿Y sobre U_t²?
+
+      RESPUESTA ESPERADA: Sobre U_t probablemente no rechaza; sobre U_t² sí. La dependencia está en los cuadrados.
+
+      TRANSICIÓN: Con datos simulados.
+  - t: codigo
+    titulo: Ljung–Box en una simulación
+    min: 4
+    fsc: 12
+    codigo: |
+      from scipy.stats import chi2
+      def ljung_box(y, K, gl_usados=0):
+          n = len(y)
+          r = acf(y, K)[1:]
+          Q = n * (n + 2) * np.sum(
+              r * r / (n - np.arange(1, K + 1)))
+          return Q, chi2.sf(Q, K - gl_usados)
+    salida: |
+      AR(0.7)       Q = 538.46
+                    p = 2.64e-109
+      innovaciones  Q =  11.41
+                    p = 0.326
+    hs: 2.6
+    puntos:
+      - "600 observaciones, **K = 10**"
+      - Ilustrativo; no son residuos de un modelo **ajustado**
+    d: |
+      PROFESOR: Al AR(0.7) le sobra autocorrelación: Q enorme y valor p prácticamente cero. Sus innovaciones, que son ruido blanco, dan Q = 11.4 con p = 0.33.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Para γ(0) = 4 y γ(1) = 2, calcula ρ(1)
+        r: "0.5"
+      - q: Para ρ(1) = 0.5 y ρ(2) = 0.1, calcula la PACF de orden dos
+        r: (0.1 − 0.25)/0.75 = −0.2
+      - q: Calcula la ACF de orden tres de un AR(1) con coeficiente 0.6
+        r: "0.216"
+      - q: Calcula ρ(1) de un MA(1) con coeficiente 0.5
+        r: "0.4"
+      - q: Para T = 400, obtén las bandas de referencia de ruido blanco
+        r: ±0.098
+      - q: Calcula Q de Ljung–Box con T = 50, K = 1 y ρ̂(1) = 0.2
+        r: 50(52)(0.04)/49 ≈ 2.1224
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 12.1 a 12.6.
+
+      PROFESOR: En el 4: 0.5/(1 + 0.25) = 0.4.
+
+      TRANSICIÓN: El proyecto de cierre de la Parte II.
+  - t: tabla
+    titulo: Proyecto integrador de la Parte II
+    min: 4
+    wt: 7.0
+    tabla:
+      encab: [Criterio, Puntos]
+      colW: [5.6, 1.4]
+      filas:
+        - ["Definición, auditoría y calendario", 15]
+        - [Descomposición y transformaciones, 20]
+        - [Pruebas de estacionariedad e interpretación, 25]
+        - ["ACF, PACF y diagnóstico", 20]
+        - [Reproducibilidad y evaluación temporal, 20]
+        - [Total, 100]
+      negritas: [5]
+    puntos:
+      - Serie positiva sintética o abierta de **periodicidad conocida**
+      - Separen **evidencia, supuestos y explicaciones**
+      - "**No** deduzcan automáticamente un orden ARIMA de una gráfica"
+    d: |
+      PROFESOR: Con este proyecto se cierra la Unidad I. Integra descomposición, transformaciones, pruebas de estacionariedad (práctica 2) y correlogramas.
+
+      PROFESOR: El último punto es importante: la ACF y la PACF orientan, pero el orden de un modelo se decide con estimación, diagnóstico y, sobre todo, evaluación fuera de muestra.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - "γ(k) y ρ(k) dependen solo del rezago; la matriz es Toeplitz y semidefinida positiva"
+      - La **PACF** controla los rezagos intermedios; se calcula con **Yule–Walker**
+      - "AR: PACF se corta · MA: ACF se corta · ARMA: ambas decaen"
+      - Bandas ±1.96/√T son **puntuales**; Ljung–Box examina **conjuntamente** K rezagos
+      - No rechazar Ljung–Box **no prueba** independencia
+    siguiente: "Parte III · Capítulo 13 · Métodos ingenuos de referencia: el comparador mínimo de todo pronóstico."
+    d: |
+      PROFESOR: Terminamos la Unidad I. Ya saben describir, transformar, contrastar estacionariedad y medir la dependencia de una serie.
+
+      PROFESOR: La Parte III pasa al pronóstico con métodos clásicos: referencias ingenuas, regresión y suavizamiento exponencial. Todos con el mismo protocolo de evaluación.

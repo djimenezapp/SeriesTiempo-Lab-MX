@@ -1,0 +1,619 @@
+titulo: Introducción e historia de las series de tiempo
+corto: Introducción
+archivo: Introduccion
+subtitulo: Por qué el orden de los datos lo cambia todo
+parte: Parte I · Fundamentos
+temario:
+  - "1.1 | Naturaleza de series de tiempo"
+  - "1.1.1 · 1.1.2 · 1.1.4 | Primer acercamiento: gráficas, modelos y estacionariedad"
+objetivos:
+  - Distinguir una serie de tiempo de datos transversales y **clasificarla**
+  - Identificar **tendencia, estacionalidad, ciclo e irregular**; elegir modelo aditivo o multiplicativo
+  - Expresar la dependencia con **rezagos, diferencias y tasas de crecimiento**
+  - Distinguir **proceso y realización**, **ruido blanco y caminata aleatoria**
+  - Formular un pronóstico con **origen y horizonte** y evaluarlo con MAE, RMSE y MASE
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Bienvenidos al curso de Análisis de Series de Tiempo. Durante el semestre vamos a usar como guía el libro "Series de Tiempo con Python"; cada sesión corresponde a un capítulo y todo el código está en el repositorio del curso.
+
+      PROFESOR: Hoy es una sesión de panorama: qué es una serie de tiempo, de dónde viene la disciplina, qué componentes buscamos, y cerramos con nuestro primer pronóstico y su evaluación. No se preocupen si algunas ideas quedan a nivel intuitivo: cada una tiene su propio capítulo más adelante.
+
+      TRANSICIÓN: Estos son los objetivos.
+  - t: objetivos
+    min: 3
+    d: |
+      PROFESOR: Cinco objetivos. Fíjense que van de lo descriptivo a lo probabilístico y terminan en el pronóstico. Ese es el recorrido de todo el curso en miniatura.
+
+      PROFESOR: En el temario ESCOM, esto es el tema 1.1, naturaleza de las series de tiempo, y un primer acercamiento a la visualización (1.1.1), a los modelos estadísticos (1.1.2) y a las series estacionarias (1.1.4), que retomaremos en los capítulos 6, 3 y 10.
+
+      TRANSICIÓN: Empecemos con una pregunta.
+  - t: pregunta
+    min: 4
+    pregunta: "La temperatura pasó de 18 °C a 22 °C. Si invierto el orden, de 22 °C a 18 °C, la media y la desviación estándar **no cambian**. ¿Describen el mismo fenómeno?"
+    d: |
+      ACTIVIDAD (2 min): Dejen que respondan a mano alzada.
+
+      RESPUESTA ESPERADA: No. La primera secuencia describe calentamiento y la segunda, enfriamiento. Las estadísticas de resumen son idénticas, pero el fenómeno temporal es opuesto.
+
+      PROFESOR: En estadística básica casi siempre suponemos observaciones independientes, que podemos revolver sin perder información. En series de tiempo ocurre lo contrario: el orden es información. Si hoy el PM2.5 está alto, lo más probable es que mañana también lo esté.
+
+      PREGUNTA AL GRUPO: Denme otros ejemplos de su vida diaria donde el orden importe.
+
+      RESPUESTAS ESPERADAS: Afluencia del Metro, precio del dólar, consultas en un hospital, temperatura, ventas de una tienda.
+
+      TRANSICIÓN: Veamos cómo definen esto distintas disciplinas.
+  - t: tarjetas
+    titulo: Una misma idea, tres disciplinas
+    min: 4
+    items:
+      - cab: Economía
+        txt: Registro metódico de una variable a **intervalos fijos**, recopilado para la planeación y la toma de decisiones.
+      - cab: Matemáticas
+        txt: Conjunto de observaciones tomadas **secuencialmente**; en su versión ideal, una sucesión infinita y cronológica.
+      - cab: Ingeniería
+        txt: Se les llama **señales**. Electrocardiogramas, sismógrafos del SSN, sensores, audio.
+    d: |
+      PROFESOR: Cada disciplina tiene su vocabulario, pero la estructura es la misma: valores ordenados en el tiempo. Un economista habla del PIB trimestral, un matemático de una sucesión, un ingeniero de una señal muestreada.
+
+      PROFESOR: Esto es importante para ustedes como científicos de datos: van a leer artículos de las tres tradiciones y las herramientas se repiten con distinto nombre. Por ejemplo, lo que un ingeniero llama "filtro" un estadístico lo llama "promedio móvil".
+
+      TRANSICIÓN: ¿Para qué analizamos estas series?
+  - t: tarjetas
+    titulo: Cuatro objetivos del análisis
+    min: 4
+    items:
+      - cab: Describir
+        txt: ¿Crece? ¿Se repite un patrón? ¿Hay atípicos o cambios bruscos? (caps. 4–12)
+      - cab: Explicar
+        txt: ¿Qué variables influyen y con qué retraso? Contaminación → consultas respiratorias.
+      - cab: Pronosticar
+        txt: Valores futuros con un **horizonte h** definido y una medida de su incertidumbre.
+      - cab: Monitorear
+        txt: Detectar a tiempo cuando la serie se aparta de lo esperado (sensores, Metro, brotes).
+    d: |
+      PROFESOR: Mucha gente piensa que series de tiempo es solo pronosticar. No. Hay cuatro objetivos y en un proyecto real se combinan.
+
+      PROFESOR: Describir mira al pasado, explicar mira al presente (las relaciones de causa), pronosticar mira al futuro, y monitorear es una vigilancia continua. Por ejemplo, el trabajo de detección de anomalías en la afluencia del Metro es monitoreo, no pronóstico.
+
+      PREGUNTA AL GRUPO: Si la Secretaría de Salud quiere saber cuántas camas necesitará la próxima semana, ¿qué objetivo es? ¿Y si quiere saber si un aumento de casos es un brote?
+
+      RESPUESTAS ESPERADAS: El primero es pronóstico; el segundo, monitoreo.
+
+      TRANSICIÓN: Un poco de historia.
+  - t: seccion
+    num: 1
+    titulo: Historia y definición
+    sub: De los registros astronómicos a Box–Jenkins y el deep learning
+    min: 1
+    d: |
+      PROFESOR: Primera sección: de dónde viene la disciplina y la notación que vamos a usar.
+  - t: tarjetas
+    titulo: Breve historia de la disciplina
+    min: 5
+    items:
+      - cab: Registros
+        txt: Clima, población y astronomía; búsqueda de **regularidades periódicas** antes de la estadística formal.
+      - cab: Procesos estocásticos
+        txt: En el siglo XX se formaliza cómo se relacionan variables aleatorias **a través del tiempo**.
+      - cab: Kalman y Box–Jenkins
+        txt: "1960: estimación recursiva con estados. 1970: identificar, estimar, validar y usar modelos **ARIMA**."
+      - cab: Cómputo
+        txt: Modelos multivariados, no lineales, **machine learning** y redes profundas.
+    d: |
+      PROFESOR: Les doy el panorama en cuatro etapas. Lo importante de Box y Jenkins no es solo el modelo ARIMA, es la estrategia iterativa: identifico un modelo a partir de los datos, estimo, valido y solo entonces lo uso. Si la validación falla, regreso a identificar. Lo estudiaremos a detalle en el capítulo 23 y corresponde al tema 2.4 del programa.
+
+      PROFESOR: Kalman, en 1960, propuso estimar estados que no se observan y actualizarlos cada vez que llega un dato. Es la base del GPS y la veremos en la Unidad III.
+
+      PROFESOR: Y una advertencia: esta historia no es una cronología de reemplazos. Los métodos ingenuos y ARIMA siguen siendo comparadores obligados para cualquier red neuronal.
+
+      TRANSICIÓN: Pasemos a la definición formal.
+  - t: def
+    titulo: Proceso estocástico y realización
+    min: 5
+    nombre: Proceso, realización y serie de tiempo
+    txt: "Un **proceso estocástico** es una familia de variables aleatorias indexadas por el tiempo. La serie observada es **una realización finita** de ese proceso."
+    eq:
+      - '\{Y_t \,:\, t \in \mathcal{T}\}\quad\longrightarrow\quad \bm y = (y_1, y_2, \dots, y_T)^\top'
+    puntos:
+      - "Mayúscula: variable aleatoria (Y_t) · minúscula: valor observado (y_t)"
+      - La **frecuencia** la define el calendario de medición, no el número de observaciones
+      - "Multivariada: vector **Y**_t = (Y_1t, …, Y_dt); espacial: Y_i,t para la región i"
+    d: |
+      PROFESOR: Esta es la distinción conceptual más importante del capítulo. El proceso es el mecanismo que genera los datos, con toda su aleatoriedad. Lo que tenemos en el CSV es una sola trayectoria de ese mecanismo: una realización.
+
+      PROFESOR: Piénsenlo así: la afluencia del Metro de 2025 es una realización. Si pudiéramos repetir 2025 mil veces, con lluvia distinta, eventos distintos, obtendríamos mil series diferentes. El proceso es la distribución de todas ellas.
+
+      PREGUNTA AL GRUPO: Si las consultas se cuentan por día, ¿cuáles son las unidades de y_t?
+
+      RESPUESTA ESPERADA: Consultas por día.
+
+      TRANSICIÓN: Fijemos la notación de todo el curso.
+  - t: tabla
+    titulo: Notación del libro
+    min: 3
+    wt: 8.2
+    tabla:
+      encab: [Símbolo, Interpretación]
+      colW: [2.0, 6.2]
+      filas:
+        - ["t, T", Índice temporal y último periodo observado]
+        - ["Y_t, y_t", Variable aleatoria y observación]
+        - [h, Horizonte de pronóstico]
+        - [k, Rezago o separación entre observaciones]
+        - [m, "Periodo estacional: 12 mensual, 7 diario, 24 horario"]
+        - ["ŷ_{T+h|T}", Pronóstico hecho en el origen T para T+h]
+        - ["e_{T+h}", "Error: y_{T+h} − ŷ_{T+h|T}"]
+        - ["𝓕_T", Información disponible hasta el origen T]
+    nota: "Recomendación: copien esta tabla en la primera hoja de su cuaderno. La usaremos todo el semestre."
+    d: |
+      PROFESOR: No la memoricen hoy, pero ténganla a la mano. Tres letras se confunden mucho: k es un rezago, h es un horizonte y m es el periodo estacional. Por ejemplo, en datos mensuales m vale 12, pero puedo hablar del rezago k igual a 1 y del horizonte h igual a 3.
+
+      PROFESOR: La notación y gorro T más h barra T la vamos a usar todo el curso: pronóstico para T más h, hecho con lo que sé hasta T.
+
+      TRANSICIÓN: Ahora, tipos de series.
+  - t: seccion
+    num: 2
+    titulo: Tipos de series y componentes
+    sub: Flujos y estados, tendencia, estacionalidad, ciclo e irregular
+    min: 1
+    d: |
+      PROFESOR: Segunda sección: cómo clasificar una serie y qué componentes buscar en ella.
+  - t: texto
+    titulo: Tipos de series y calidad temporal
+    min: 5
+    puntos:
+      - "**Univariada** (una variable) o **multivariada** (varias)"
+      - "**Regular** (frecuencia definida) o **irregular** (eventos: transacciones, reportes de baches)"
+      - "**Transversal**: unidades en un instante · **panel**: varias unidades en el tiempo"
+      - "**Flujo**: se acumula en el periodo (consultas del día) · **estado**: se mide en un instante (camas ocupadas)"
+      - "**La ausencia de una fila no equivale a cero**"
+    nota: "**Contrato de datos**: variable, unidad, frecuencia, zona horaria, periodo, duplicados, significado de faltantes y fecha de disponibilidad."
+    d: |
+      PROFESOR: La distinción flujo y estado es muy práctica. Las consultas de un día son un flujo: puedo sumar siete días y obtengo consultas semanales. Las camas ocupadas a medianoche son un estado: si sumo siete días no obtengo camas, obtengo un número sin sentido. Para un estado uso promedio, máximo o valor final.
+
+      PROFESOR: Y el último punto es el que más errores causa: si un día no hay fila, no significa que hubo cero consultas. Puede ser que el sistema no reportó. El cero es un dato; la ausencia es desconocimiento.
+
+      PREGUNTA AL GRUPO: El saldo de su cuenta de nómina al final de cada quincena, ¿es flujo o estado?
+
+      RESPUESTA ESPERADA: Estado; se mide en un instante.
+
+      TRANSICIÓN: Veamos cuatro series que nos acompañarán todo el curso.
+  - t: figura
+    titulo: Cuatro series, cuatro historias
+    min: 5
+    fig: cap01/fig01_ejemplos
+    alt: Cuatro paneles con afluencia del Metro, PM2.5, casos respiratorios y un índice de precios simulados
+    puntos:
+      - "(a) Metro: patrón **semanal** muy marcado"
+      - "(b) PM2.5: estacionalidad **anual** y mucho ruido diario"
+      - "(c) Casos respiratorios: **olas** de distinta altura, sin periodo fijo"
+      - "(d) Índice de precios: casi todo es **tendencia**"
+      - Datos **simulados** que imitan fenómenos de la CDMX
+    d: |
+      PROFESOR: Estas cuatro series son simuladas, para que todo sea reproducible sin internet, pero imitan fenómenos reales de la Ciudad de México.
+
+      ACTIVIDAD (2 min): Pidan que describan cada panel en una frase antes de leer los puntos de la derecha.
+
+      PROFESOR: En el Metro, de lunes a viernes la afluencia ronda los 3.1 millones y cae los sábados y, sobre todo, los domingos. En el PM2.5 hay meses sistemáticamente peores, pero de un día a otro la serie salta mucho. En los casos respiratorios las olas aparecen a intervalos irregulares: eso es un ciclo, no estacionalidad. Y en el índice de precios casi todo es tendencia.
+
+      PROFESOR: Fuentes reales que usaremos: el BIE del INEGI, el SIE de Banxico, el SIMAT, Datos Abiertos CDMX y el CENACE. Siempre guarden la fecha de descarga, porque estas fuentes revisan sus cifras.
+
+      TRANSICIÓN: Formalicemos los componentes.
+  - t: eq
+    titulo: Componentes de una serie
+    min: 5
+    eqs:
+      - Y_t = T_t + S_t + R_t
+      - Y_t = T_t \times S_t \times R_t
+      - \ln Y_t = \ln T_t + \ln S_t + \ln R_t
+    puntos:
+      - "**Tendencia** T_t: movimiento de largo plazo (tendencia-ciclo)"
+      - "**Estacionalidad** S_t: periodo fijo m; S_(t+12) = S_t en datos mensuales"
+      - "**Irregular** R_t: variación no explicada"
+      - "Un **ciclo** tiene duración variable: las olas epidémicas no son estacionales"
+      - El logaritmo convierte el modelo multiplicativo en aditivo (solo para valores positivos)
+    d: |
+      PROFESOR: Primera ecuación, el modelo aditivo: tendencia más estacionalidad más irregular. Segunda, el multiplicativo: los factores estacionales son proporciones alrededor de uno, "en diciembre se vende 8 % más", en lugar de "8 mil piezas más".
+
+      PROFESOR: Tercera: el logaritmo convierte el producto en suma. Por eso, cuando una serie es multiplicativa, sacarle logaritmo la vuelve aditiva. Pero ojo: no se puede aplicar a ceros ni a negativos, algo muy común en conteos epidemiológicos.
+
+      PREGUNTA AL GRUPO: ¿Por qué digo que las olas de casos respiratorios son un ciclo y no estacionalidad?
+
+      RESPUESTA ESPERADA: Porque no se repiten cada número fijo de periodos ni tienen la misma altura.
+
+      TRANSICIÓN: ¿Cómo decido entre aditivo y multiplicativo? Con un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 1.1: series aditiva y multiplicativa"
+    min: 8
+    enunciado: "Tendencia T_t = 100 + 2t (miles de piezas, t en trimestres). Estacionalidad aditiva (−5, +3, +8, −6) y factores multiplicativos (0.95, 1.03, 1.08, 0.94). Calcula el primer y el sexto año y compara la amplitud."
+    h_en: 1.6
+    tabla:
+      encab: [t, T_t, Aditivo, Multiplic.]
+      filas:
+        - [1, 102, 97, 96.90]
+        - [3, 106, 114, 114.48]
+        - [21, 142, 137, 134.90]
+        - [23, 146, 154, 157.68]
+    pasos:
+      - "Tendencia: T_1 = 102, …, T_4 = 108; T_21 = 142, …, T_24 = 148"
+      - "Aditivo: sumo el efecto; por ejemplo 106 + 8 = 114"
+      - "Multiplicativo: multiplico; por ejemplo 106 × 1.08 = 114.48"
+      - "Amplitud aditiva: 114 − 97 = **17** y 154 − 137 = **17**"
+      - "Amplitud multiplicativa: **17.58** el primer año y **22.78** el sexto"
+    resultado: "Si las oscilaciones se abren como un **embudo**, conviene el modelo multiplicativo o el logaritmo."
+    d: |
+      ACTIVIDAD (4 min): En parejas, calculen los ocho valores del primer año (aditivo y multiplicativo). Luego cada pareja calcula un valor del sexto año.
+
+      PROFESOR: Fíjense en el resultado clave. En el aditivo la amplitud, es decir, el máximo menos el mínimo dentro del año, es 17 en el primer año y 17 en el sexto: constante. En el multiplicativo pasa de 17.58 a 22.78: crece con la tendencia.
+
+      PREGUNTA AL GRUPO: Si grafico las ventas de una tienda en línea que crece cada año y veo que los picos de diciembre son cada vez más altos, ¿qué modelo uso?
+
+      RESPUESTA ESPERADA: Multiplicativo, o el aditivo sobre el logaritmo de la serie.
+
+      TRANSICIÓN: Veámoslo gráficamente.
+  - t: figura
+    titulo: Aditivo frente a multiplicativo
+    min: 3
+    fig: cap01/fig03_aditivo_multiplicativo
+    alt: Dos series con la misma tendencia, una con oscilación constante y otra con oscilación creciente
+    puntos:
+      - Misma tendencia, dos formas de combinar la estacionalidad
+      - En el multiplicativo las oscilaciones **crecen con el nivel**
+      - Clasificación práctica en 9 tipos (tabla 1.3) que usaremos en suavizamiento
+    d: |
+      PROFESOR: Esta es la gráfica del "embudo". Memorícenla visualmente: cuando la vean en datos reales, piensen en logaritmo o en modelo multiplicativo.
+
+      PROFESOR: En el libro, la tabla de nueve tipos combina tendencia nula, aditiva o multiplicativa con estacionalidad nula, aditiva o multiplicativa. La vamos a usar en los capítulos 16 a 18 para elegir el método de suavizamiento exponencial.
+
+      TRANSICIÓN: Pasemos a la dependencia temporal.
+  - t: seccion
+    num: 3
+    titulo: Rezagos, diferencias y procesos
+    sub: De los niveles a los cambios; ruido blanco y caminata aleatoria
+    min: 1
+    d: |
+      PROFESOR: Tercera sección: cómo expresar que el presente depende del pasado.
+  - t: eq
+    titulo: Rezagos, diferencias y tasas de crecimiento
+    min: 5
+    eqs:
+      - \Delta y_t = y_t - y_{t-1}
+      - r_t = \frac{y_t - y_{t-1}}{y_{t-1}},\qquad g_t = \ln\frac{y_t}{y_{t-1}} = \ln y_t - \ln y_{t-1}
+      - \sum_{t=2}^{T}(y_t - y_{t-1}) = y_T - y_1
+    puntos:
+      - "**Rezago** k: y_(t−k), disponible si el valor anterior ya se conoce"
+      - La diferencia conserva las **unidades**; el retorno es adimensional
+      - "Para cambios pequeños, g_t ≈ r_t"
+      - "Retornos logarítmicos: **aditivos** en el tiempo y **simétricos**"
+      - La suma de diferencias es **telescópica**
+    d: |
+      PROFESOR: El rezago es simplemente el valor anterior. La diferencia mide el cambio absoluto. El retorno simple es el cambio relativo, y el logarítmico es la diferencia de logaritmos.
+
+      PROFESOR: ¿Por qué nos gustan los retornos logarítmicos? Porque son aditivos: el cambio de un año es la suma de los doce cambios mensuales. Y son simétricos: subir de 100 a 110 y bajar de 110 a 100 dan el mismo valor con signo contrario. Con retornos simples no pasa: +10 % y luego −9.09 %.
+
+      PROFESOR: La propiedad telescópica: al sumar las diferencias, los términos interiores se cancelan y solo quedan el último y el primero. La vamos a usar en la deriva del capítulo 13.
+
+      TRANSICIÓN: Un ejemplo con números.
+  - t: ejemplo
+    titulo: "Ejemplo 1.2: del nivel a la variación"
+    min: 6
+    enunciado: "Ocho observaciones didácticas: 10, 12, 15, 18, 20, 22, 25, 28. Calcula la media de los niveles, las diferencias, su media y los retornos del primer cambio."
+    h_en: 1.5
+    tabla:
+      encab: [t, "1", "2", "3", "4", "5", "6", "7", "8"]
+      filas:
+        - [y_t, 10, 12, 15, 18, 20, 22, 25, 28]
+        - [Δy_t, "–", 2, 3, 3, 2, 2, 3, 3]
+    pasos:
+      - "Media de los niveles: 150 / 8 = **18.75**"
+      - "Cambio total: 28 − 10 = 18"
+      - "Media de las 7 diferencias: 18 / 7 ≈ **2.5714** (telescópica)"
+      - "Retorno simple del primer cambio: 2 / 10 = **0.20**"
+      - "Retorno logarítmico: ln(1.2) ≈ **0.1823**"
+    resultado: "La diferencia **no** es un porcentaje y el retorno **no** tiene las unidades de la variable."
+    d: |
+      ACTIVIDAD (3 min): Que calculen individualmente la fila de diferencias y su media.
+
+      PROFESOR: La media de las diferencias es 18 entre 7. No necesito sumar las siete diferencias: por la propiedad telescópica es el último menos el primero entre el número de diferencias.
+
+      PREGUNTA AL GRUPO: Ahora comparen A = (1, 2, 3, 4) con B = (4, 1, 3, 2). ¿Tienen el mismo histograma? ¿Las mismas diferencias?
+
+      RESPUESTA ESPERADA: Mismo histograma y misma media de 2.5, pero las diferencias de A son (1, 1, 1) y las de B son (−3, 2, −1). Esto es el ejemplo 1.3 del libro: el orden importa.
+
+      TRANSICIÓN: Un ejemplo que todos han oído en las noticias: la inflación.
+  - t: ejemplo
+    titulo: "Ejemplo 1.4: inflación mensual y anualizada"
+    min: 5
+    enunciado: "Un índice de precios pasa de 150.0 en marzo a 150.9 en abril. Calcula la inflación mensual simple, la logarítmica y la tasa anualizada si ese ritmo se mantuviera doce meses."
+    eq:
+      - 100\,r = 100\,\frac{150.9-150.0}{150.0} = 0.600
+      - 100\,g = 100\,\ln\frac{150.9}{150.0} = 0.598
+    pasos:
+      - "Inflación mensual simple: **0.600 %**"
+      - "Logarítmica: **0.598 %**; casi coinciden porque el cambio es pequeño"
+      - "Multiplicar por 12 daría 7.2 %, pero el crecimiento **se compone**"
+      - "Anualizada: 100[(1.006)^12 − 1] = **7.44 %**"
+      - "El INEGI reporta la **tasa anual**: compara con el mismo mes del año anterior"
+    resultado: "La tasa anual 100(y_t − y_(t−12))/y_(t−12) elimina de paso la **estacionalidad**."
+    d: |
+      PROFESOR: Este ejemplo conecta con algo que leen en las noticias. Cuando el INEGI dice "la inflación fue de 4 %", se refiere a la tasa anual: el INPC de este mes contra el del mismo mes del año pasado.
+
+      PREGUNTA AL GRUPO: ¿Por qué no basta con multiplicar 0.6 por 12?
+
+      RESPUESTA ESPERADA: Porque cada mes el aumento se aplica sobre un precio que ya subió: es interés compuesto.
+
+      PROFESOR: Y noten que comparar con el mismo mes del año anterior elimina la estacionalidad, porque diciembre se compara con diciembre. Es, aproximadamente, la diferencia de doce meses del logaritmo.
+
+      TRANSICIÓN: Ahora, el lado probabilístico.
+  - t: def
+    titulo: Estacionariedad débil
+    min: 5
+    nombre: Proceso débilmente estacionario
+    txt: "Media constante, varianza finita y constante, y autocovarianza que depende solo del **rezago k**, no del tiempo absoluto."
+    eq:
+      - \E(Y_t)=\mu,\qquad \Var(Y_t)=\sigma^2<\infty,\qquad \Cov(Y_t,Y_{t-k})=\gamma(k)
+      - \rho(k) = \frac{\Cov(Y_t, Y_{t-k})}{\Var(Y_t)}
+    puntos:
+      - Solo tenemos **una realización**; promediar en el tiempo sustituye a promediar entre "historias paralelas"
+      - Una serie con tendencia o con estacionalidad **no** es estacionaria (caps. 11 y 12)
+    d: |
+      PROFESOR: Aquí hay un problema filosófico interesante. Para estimar la media de Y_t el 15 de marzo necesitaría muchas observaciones del 15 de marzo: muchas Ciudades de México paralelas. Solo tengo una. La salida es suponer que el proceso es estable en el tiempo, para que promediar a lo largo del tiempo sustituya a promediar entre historias.
+
+      PROFESOR: Eso es la estacionariedad débil: media constante, varianza constante y una autocovarianza que solo depende de qué tan separadas están las observaciones.
+
+      PREGUNTA AL GRUPO: ¿La afluencia del Metro es estacionaria?
+
+      RESPUESTA ESPERADA: No en sentido estricto: la media del domingo es distinta de la del lunes, hay estacionalidad semanal.
+
+      TRANSICIÓN: Los dos procesos de referencia: ruido blanco y caminata.
+  - t: eq
+    titulo: Ruido blanco y caminata aleatoria
+    min: 6
+    eqs:
+      - \varepsilon_t \sim \mathrm{RB}(0,\sigma^2)
+      - Y_t = Y_{t-1} + \varepsilon_t = \sum_{j=1}^{t}\varepsilon_j
+      - \E(Y_t) = 0,\qquad \Var(Y_t) = t\,\sigma^2
+    puntos:
+      - "**Ruido blanco**: media cero, varianza constante, sin covarianza entre tiempos distintos"
+      - "Es la serie **sin memoria**: queremos que los residuos se le parezcan"
+      - "**Caminata aleatoria**: acumula ruido; su varianza **crece con t**"
+      - "Es **no estacionaria**: el modelo más simple de **tendencia estocástica**"
+      - "Ruido blanco ≠ independencia (salvo normalidad conjunta)"
+    d: |
+      PROFESOR: El ruido blanco es el proceso sin memoria: el pasado no ayuda a predecir el futuro. Cuando ajustemos un modelo, lo que queremos es que los residuos se parezcan a ruido blanco. Si conservan estructura, dejamos información sin usar.
+
+      PROFESOR: La caminata aleatoria acumula ruido. Como los choques no están correlacionados, la varianza de la suma es la suma de las varianzas: t por sigma cuadrada. Por eso no es estacionaria: su varianza depende del tiempo.
+
+      PREGUNTA AL GRUPO: Si sigma cuadrada vale 4, ¿cuánto vale la varianza de la caminata en t = 5?
+
+      RESPUESTA ESPERADA: 20. Es el ejercicio 1.7.
+
+      TRANSICIÓN: Veámoslo en una gráfica y en un cálculo a mano.
+  - t: figura
+    titulo: El ruido oscila, la caminata deambula
+    min: 4
+    fig: cap01/fig04_ruido_caminata
+    alt: Ruido blanco gaussiano y caminata aleatoria construida con los mismos choques, 200 observaciones
+    puntos:
+      - Los **mismos choques** en ambos paneles
+      - El ruido regresa siempre a cero
+      - La caminata se aleja de su punto de partida
+      - "Ejemplo: y_0 = 10 y choques (0.5, −1.2, 0.8, 1.5, −0.3) dan **10.5, 9.3, 10.1, 11.6, 11.3**"
+      - Diferenciar la caminata **recupera los choques**
+    d: |
+      PROFESOR: Los dos paneles usan exactamente los mismos números aleatorios. Arriba los veo tal cual; abajo los voy sumando.
+
+      ACTIVIDAD (2 min): Calculen la caminata del ejemplo 1.5: empiecen en 10 y vayan sumando los choques. Luego calculen las diferencias.
+
+      RESPUESTA ESPERADA: 10.5, 9.3, 10.1, 11.6 y 11.3; las diferencias son exactamente los choques.
+
+      PROFESOR: Esta idea, que diferenciar una caminata la convierte en ruido blanco, es el corazón de los modelos ARIMA del capítulo 22. La "I" de ARIMA significa integrado: una serie que se vuelve estacionaria al diferenciarla.
+
+      TRANSICIÓN: Llegamos al pronóstico.
+  - t: seccion
+    num: 4
+    titulo: De la descripción al pronóstico
+    sub: Media condicional, referencias ingenuas y métricas de error
+    min: 1
+    d: |
+      PROFESOR: Cuarta sección: cómo se formula y se evalúa un pronóstico.
+  - t: eq
+    titulo: El pronóstico óptimo es la media condicional
+    min: 5
+    eqs:
+      - \hat y_{T+h\mid T} = \E\big[Y_{T+h}\mid\mathcal F_T\big]
+      - \E\big[(Y_{T+h}-c)^2\mid\mathcal F_T\big] = \Var(Y_{T+h}\mid\mathcal F_T) + \big(\E[Y_{T+h}\mid\mathcal F_T]-c\big)^2
+    puntos:
+      - Bajo **pérdida cuadrática**, el mejor pronóstico es la media condicional
+      - Bajo **pérdida absoluta**, la mediana condicional
+      - La función de pérdida expresa **qué error importa**
+      - Un pronóstico puntual no basta; el **intervalo predictivo** describe la incertidumbre
+    d: |
+      PROFESOR: La segunda ecuación es la descomposición del riesgo. El primer término es la varianza: no la puedo reducir, es la incertidumbre del futuro. El segundo término es el sesgo al cuadrado de mi predicción c respecto de la media condicional. Solo se anula si c es la media condicional. Por eso es el pronóstico óptimo.
+
+      PREGUNTA AL GRUPO: Si me penalizan igual por equivocarme 10 arriba que 10 abajo, pero no al cuadrado sino en valor absoluto, ¿qué debo pronosticar?
+
+      RESPUESTA ESPERADA: La mediana condicional.
+
+      TRANSICIÓN: En la práctica no conozco la media condicional; empiezo por referencias simples.
+  - t: eq
+    titulo: Referencias ingenuas y métricas de error
+    min: 4
+    eqs:
+      - \hat y_{T+h\mid T} = y_T\qquad\quad \hat y_{T+h\mid T} = y_{T+h-m}\ (1\le h\le m)
+      - \mathrm{MAE}=\frac1H\sum_{j=1}^H|e_j|,\qquad \mathrm{RMSE}=\sqrt{\frac1H\sum_{j=1}^H e_j^2}
+      - q=\frac{1}{n-1}\sum_{t=2}^{n}|y_t-y_{t-1}|,\qquad \mathrm{MASE}=\frac{\mathrm{MAE}}{q}
+    puntos:
+      - "**Ingenuo**: repite la última observación"
+      - "**Ingenuo estacional**: repite el último ciclo"
+      - "Regla del curso: **antes de un modelo sofisticado, compáralo con un ingenuo**"
+      - "Si q = 0, el MASE no está definido"
+    d: |
+      PROFESOR: Estas son las dos referencias que vamos a usar desde hoy. El capítulo 13 las amplía con la media y la deriva.
+
+      PROFESOR: MAE y RMSE se miden en las unidades de la serie. El RMSE penaliza más los errores grandes porque los eleva al cuadrado. El MASE divide entre la escala del ingenuo dentro del entrenamiento; sirve para comparar series de distinta escala.
+
+      TRANSICIÓN: Apliquemos todo en un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 1.6: evaluación fuera de muestra"
+    min: 7
+    enunciado: "Con la serie 10, 12, 15, 18, 20, 22, 25, 28, usa los primeros seis valores como entrenamiento y reserva (25, 28) para prueba. Calcula el pronóstico ingenuo, el MAE, el RMSE y el MASE."
+    h_en: 1.6
+    pasos:
+      - "Origen T = 6; último valor conocido: 22. Pronóstico **(22, 22)**: no se actualiza con la prueba"
+      - "Errores: (25 − 22, 28 − 22) = **(3, 6)**"
+      - "MAE = (3 + 6)/2 = **4.5**; RMSE = √22.5 ≈ **4.7434**"
+      - "Diferencias del entrenamiento: 2, 3, 3, 2, 2 → q = **2.4**"
+      - "MASE = 4.5 / 2.4 = **1.875**"
+    resultado: "MASE > 1: el error de prueba supera la escala ingenua del entrenamiento; no implica que otro método sea mejor."
+    d: |
+      ACTIVIDAD (4 min): Resuelvan individualmente. El error más común es actualizar el pronóstico con el 25 para pronosticar el 28: eso es usar información de prueba.
+
+      PROFESOR: El origen es T = 6. Con origen fijo, el pronóstico para los dos periodos es 22. Los errores son 3 y 6. El MAE es 4.5 y el RMSE, raíz de 22.5.
+
+      PROFESOR: Para el MASE uso solo las diferencias del entrenamiento: 2, 3, 3, 2, 2, cuyo promedio es 2.4.
+
+      PREGUNTA AL GRUPO: ¿Por qué el RMSE es mayor que el MAE?
+
+      RESPUESTA ESPERADA: Porque el error de 6 pesa más al elevarlo al cuadrado. El RMSE siempre es mayor o igual que el MAE.
+
+      TRANSICIÓN: Veamos el mismo cálculo en Python.
+  - t: codigo
+    titulo: "Laboratorio: el ejemplo 1.6 desde cero"
+    min: 5
+    fsc: 11.5
+    codigo: |
+      import math
+      y = [10, 12, 15, 18, 20, 22, 25, 28]
+      entrena, prueba = y[:6], y[6:]
+      pronostico = [entrena[-1]] * len(prueba)  # origen T = 6
+      errores = [a - p for a, p in zip(prueba, pronostico)]
+      mae = sum(abs(e) for e in errores) / len(errores)
+      rmse = math.sqrt(sum(e * e for e in errores) / len(errores))
+      dif = [b - a for a, b in zip(entrena[:-1], entrena[1:])]
+      q = sum(abs(d) for d in dif) / len(dif)   # escala ingenua
+      mase = mae / q if q > 0 else float("nan")  # nunca cero
+      print(errores, mae, round(rmse, 4), q, mase)
+    salida: |
+      [3, 6] 4.5 4.7434 2.4 1.875
+    puntos:
+      - Solo biblioteca estándar, para **transparentar** las operaciones
+      - El MASE con q = 0 devuelve **NaN**, no cero
+      - "Archivo: codigo/cap01/cap01_ejemplos.py"
+    d: |
+      PROFESOR: Este primer listado no usa numpy ni pandas a propósito: quiero que vean cada operación. Fíjense en la línea del MASE: si q vale cero, devuelvo "no es un número", nunca cero, porque cero significaría un pronóstico perfecto.
+
+      ACTIVIDAD: Ejecútenlo y verifiquen que obtienen los mismos valores que a mano.
+
+      TRANSICIÓN: Ahora con datos más realistas y pandas.
+  - t: codigo
+    titulo: "Laboratorio: cargar y completar el calendario"
+    min: 6
+    fsc: 11
+    codigo: |
+      metro = pd.read_csv(DATOS / "metro_afluencia_simulada.csv",
+                          parse_dates=["fecha"], index_col="fecha")
+      assert metro.index.is_unique and metro.index.is_monotonic_increasing
+      metro = metro.asfreq("D")   # calendario diario completo
+      print("Observaciones:", len(metro),
+            "| faltantes:", int(metro.isna().sum().iloc[0]))
+
+      dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+      por_dia = metro.groupby(metro.index.dayofweek)["afluencia_mill"].mean()
+      por_dia.index = dias
+      print(por_dia.round(2).to_dict())
+    salida: |
+      Observaciones: 731 | faltantes: 0
+      {'Lun': 3.12, 'Mar': 3.11,
+       'Mié': 3.12, 'Jue': 3.13,
+       'Vie': 3.14, 'Sáb': 2.37,
+       'Dom': 1.87}
+    puntos:
+      - asfreq("D") hace visibles los faltantes como **NaN**, no como ceros
+      - "Domingo ≈ 40 % menos que un día hábil: estacionalidad **m = 7**"
+    d: |
+      PROFESOR: En pandas una serie de tiempo es un DataFrame cuyo índice son fechas. Dos verificaciones antes de todo: que el índice no tenga duplicados y que esté ordenado. Después, asfreq completa el calendario: si faltan fechas aparecen como NaN, desconocidas.
+
+      PROFESOR: Con groupby por día de la semana vemos el patrón: entre semana unos 3.1 millones, sábado 2.4 y domingo 1.9. Esa es una estacionalidad de periodo 7.
+
+      PREGUNTA AL GRUPO: Si faltara un día y lo rellenaran con interpolate(), ¿estarían usando información futura?
+
+      RESPUESTA ESPERADA: Sí, la interpolación usa el valor del día siguiente. Rellenar con el mismo día de la semana anterior, shift(7), solo usa el pasado. Es el ejercicio de programación 1.22.
+
+      TRANSICIÓN: Comparemos las dos referencias en una serie mensual.
+  - t: figura
+    titulo: Evaluación cronológica de dos referencias
+    min: 4
+    fig: cap01/fig07_evaluacion
+    alt: Serie mensual simulada con 48 meses de entrenamiento, 12 de prueba y dos pronósticos de referencia
+    puntos:
+      - 48 meses de entrenamiento y 12 de prueba
+      - "Ingenuo: MAE **6.52**, RMSE 7.92"
+      - "Ingenuo estacional: MAE **5.22**, RMSE 5.66"
+      - El estacional captura el ciclo anual pero **no la tendencia**
+      - Un solo origen no permite generalizar (cap. 34)
+    d: |
+      PROFESOR: La serie mensual tiene tendencia de 0.45 por mes, amplitud estacional 8 y ruido con desviación estándar 2. Reservamos los últimos doce meses.
+
+      PROFESOR: Gana el ingenuo estacional, porque captura el patrón anual. Pero vean que queda sistemáticamente por debajo: no reproduce la tendencia creciente. Esa es la motivación para Holt-Winters.
+
+      PREGUNTA AL GRUPO: ¿Podemos concluir que el ingenuo estacional es mejor en general?
+
+      RESPUESTA ESPERADA: No; es una sola realización y un solo origen. Se necesitan varios orígenes y horizontes.
+
+      TRANSICIÓN: Cierro con los errores más frecuentes.
+  - t: cuidado
+    titulo: Errores frecuentes y fuga de información
+    min: 4
+    txt: "**Nunca** dividan entrenamiento y prueba **al azar**: si el modelo ve el 15 de marzo al entrenar y se evalúa con el 14 y el 16, el error será engañosamente bajo."
+    puntos:
+      - Ordenar por valor en lugar de por fecha · tratar una ausencia como cero
+      - Usar una media móvil **centrada** para pronosticar (usa valores posteriores)
+      - Normalizar con estadísticas de **toda** la serie
+      - Afirmar causalidad a partir de una correlación o de una predicción puntual
+    d: |
+      PROFESOR: Esta diapositiva resume lo que más les voy a corregir en las prácticas. El primero de la lista, la partición al azar, es el hábito que traen de machine learning y aquí es incorrecto.
+
+      PROFESOR: El segundo más sutil: normalizar con la media y la desviación estándar de toda la serie. Parece inocente, pero la media incluye la prueba. La normalización se calcula solo con el entrenamiento.
+
+      TRANSICIÓN: Practiquemos.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 8
+    items:
+      - q: Calcula la media y las diferencias de (8, 11, 10, 14, 17)
+        r: Media 12; diferencias (3, −1, 4, 3)
+      - q: Calcula el retorno simple y el logarítmico al pasar de 80 a 92
+        r: 0.15 y ln(1.15) ≈ 0.1398
+      - q: "Indica flujo o estado, frecuencia y periodo estacional: energía por hora en la CDMX; pasajeros diarios del AICM"
+        r: "Energía: flujo, horaria, m = 24 y patrón semanal. AICM: flujo, diaria, m = 7 y patrón anual de vacaciones"
+      - q: Un ruido blanco tiene varianza 4. Calcula Var(Y_25) y Cov(Y_10, Y_25) de la caminata
+        r: Var(Y_25) = 100; Cov(Y_10, Y_25) = Var(Y_10) = 40
+      - q: Con (12, 13, 15, 14, 16), reserva los dos últimos; calcula el ingenuo y el MAE
+        r: Pronóstico (15, 15); MAE 1
+      - q: Serie trimestral (10, 13, 18, 12, 11, 15, 19, 14). Pronostica 4 trimestres con el ingenuo estacional
+        r: (11, 15, 19, 14)
+    d: |
+      ACTIVIDAD (6 min): Son los ejercicios 1.1, 1.3, 1.5, 1.8, 1.9 y 1.12 del libro. Resuelvan en parejas y revisamos.
+
+      PROFESOR: Pista para el 4: escriban Y_25 como Y_10 más la suma de los choques del 11 al 25. Los choques futuros no se correlacionan con Y_10, así que la covarianza es la varianza de Y_10, que es 10 por 4.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 3
+    puntos:
+      - El **orden** y el **calendario** definen el problema temporal
+      - Una serie es **una realización** de un proceso estocástico
+      - Tendencia, estacionalidad (periodo fijo), ciclo (duración variable) e irregular
+      - "Ruido blanco: estacionario y sin memoria · caminata: Var(Y_t) = tσ²"
+      - El pronóstico óptimo bajo pérdida cuadrática es la **media condicional**
+      - Evaluación **cronológica** y sin fuga de información, siempre contra un ingenuo
+    siguiente: "Capítulo 2 · Fundamentos matemáticos: sumatorias, álgebra lineal y mínimos cuadrados."
+    d: |
+      PROFESOR: Si hoy se llevan una sola idea, que sea esta: en series de tiempo el orden es información, y cualquier evaluación debe respetarlo.
+
+      TAREA: Proyecto integrador del capítulo 1. Un notebook con una serie mensual (pueden usar la afluencia del Metro de Datos Abiertos CDMX), exploración, doce meses reservados, los dos métodos ingenuos y sus métricas. La rúbrica está en el libro.
+
+      PROFESOR: La próxima sesión repasamos las herramientas matemáticas que vamos a necesitar: sumatorias, matrices y mínimos cuadrados.

@@ -1,0 +1,296 @@
+titulo: Probabilidad y procesos estocásticos
+corto: Probabilidad y procesos
+archivo: Probabilidad_procesos
+subtitulo: Momentos, información disponible y procesos con distinta memoria
+parte: Parte I · Fundamentos
+temario:
+  - "1.1.2 | Modelos estadísticos de series de tiempo"
+  - "1.2.3 · 2.1.1 | Estacionariedad en sentido amplio; anticipo del AR(1)"
+objetivos:
+  - Interpretar **variables aleatorias**, distribuciones, esperanza y varianza
+  - Usar **probabilidad condicional** y la información disponible 𝓕_t
+  - Calcular **covarianzas** y reconocer que correlación cero no es independencia
+  - Distinguir procesos **estacionarios** de no estacionarios
+  - Simular **ruido blanco, caminata aleatoria y AR(1)**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: En el capítulo 1 dijimos que una serie es una realización de un proceso estocástico. Hoy le damos contenido a esa frase: qué es una variable aleatoria, cómo se miden la dependencia y la incertidumbre, y cómo se comporta un proceso con memoria.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo es el tema 1.1.2 del programa, modelos estadísticos de series de tiempo. Además, adelanta dos cosas: la estacionariedad en sentido amplio, tema 1.2.3, y el modelo autorregresivo, tema 2.1.1.
+
+      TRANSICIÓN: Empecemos por lo básico.
+  - t: def
+    titulo: Proceso estocástico y trayectoria
+    min: 5
+    nombre: Proceso, trayectoria y distribución
+    txt: "Un **proceso estocástico** es una colección {Y_t} definida en un espacio de probabilidad común. Una **trayectoria** es una sola realización."
+    eq:
+      - p(y)=P(Y=y),\ \ \sum_y p(y)=1\qquad\qquad P(a\le Y\le b)=\int_a^b f(y)\,dy
+    puntos:
+      - "Discreta (conteos): función de masa · continua: densidad; P(Y = y) = 0"
+      - "La **normal** admite negativos: puede ser inadecuada para conteos pequeños"
+      - "**Poisson**: esperanza = varianza; no imponerla si hay sobredispersión"
+    d: |
+      PROFESOR: Repaso rápido. Una variable discreta, como el número de consultas en un día, tiene función de masa. Una continua, como la temperatura, tiene densidad, y la probabilidad de un valor exacto es cero.
+
+      PROFESOR: La elección de distribución importa. Si modelan casos diarios de una enfermedad rara con una normal, el modelo puede predecir casos negativos. La Poisson tiene soporte en enteros no negativos, pero obliga a que la media y la varianza sean iguales; en datos epidemiológicos casi siempre la varianza es mayor: sobredispersión.
+
+      TRANSICIÓN: Los momentos.
+  - t: eq
+    titulo: Esperanza, varianza y linealidad
+    min: 4
+    eqs:
+      - \E[Y]=\sum_y y\,p(y)\qquad\text{o}\qquad \int y\,f(y)\,dy
+      - \Var(Y)=\E\big[(Y-\mu)^2\big]=\E[Y^2]-\mu^2
+      - \E[aY+b]=a\mu+b,\qquad \Var(aY+b)=a^2\Var(Y)
+    puntos:
+      - La esperanza es lineal **sin necesidad** de independencia
+      - La desviación estándar conserva las **unidades**; la varianza las eleva al cuadrado
+      - La esperanza **no necesariamente** pertenece al soporte
+    d: |
+      PROFESOR: La esperanza es el promedio ponderado por probabilidades. La varianza, el promedio de las desviaciones al cuadrado. La fórmula E[Y²] − μ² es la que más usamos a mano.
+
+      PREGUNTA AL GRUPO: Si convierto temperaturas de Celsius a Fahrenheit, F = 1.8C + 32, ¿qué le pasa a la varianza?
+
+      RESPUESTA ESPERADA: Se multiplica por 1.8 al cuadrado, 3.24; el 32 no influye.
+
+      TRANSICIÓN: Un ejemplo con conteos.
+  - t: ejemplo
+    titulo: "Ejemplo 3.1: conteos"
+    min: 5
+    enunciado: "Sea P(Y = 0) = 0.2, P(Y = 1) = 0.5 y P(Y = 2) = 0.3. Calcula E[Y] y Var(Y)."
+    h_en: 1.0
+    eq:
+      - \E[Y]=0(0.2)+1(0.5)+2(0.3)=1.1
+      - \E[Y^2]=0+0.5+4(0.3)=1.7
+    pasos:
+      - "Esperanza: **1.1**"
+      - "Segundo momento: **1.7**"
+      - "Varianza: 1.7 − 1.1² = **0.49**"
+      - "Desviación estándar: 0.7 eventos"
+    resultado: "Ninguna jornada tendrá exactamente 1.1 eventos: la esperanza es un **promedio probabilístico**."
+    d: |
+      ACTIVIDAD (3 min): Resuélvanlo individualmente.
+
+      PROFESOR: Fíjense en el mensaje: 1.1 no es un valor posible de un conteo. Cuando un modelo pronostica 1.1 consultas, no está diciendo que llegarán 1.1 personas: está dando el promedio de la distribución predictiva.
+
+      TRANSICIÓN: La información disponible.
+  - t: texto
+    titulo: Probabilidad condicional e información disponible
+    min: 6
+    puntos:
+      - "𝓕_t: todo lo conocido **hasta el instante t**"
+      - "El pronóstico E[Y_(t+1) | 𝓕_t] **cambia** al llegar nuevos datos"
+      - "Ejemplo 3.2: P(A) = 0.4, P(B) = 0.5, P(A ∩ B) = 0.3 → P(A|B) = 0.6, **no independientes**"
+      - Dependencia **no** demuestra causalidad
+      - "La media condicional m minimiza la pérdida cuadrática: el término cruzado se anula"
+    eq:
+      - P(A\mid B)=\frac{P(A\cap B)}{P(B)}
+      - \E\big[(Y_{t+1}-g)^2\mid\mathcal F_t\big]=\Var(Y_{t+1}\mid\mathcal F_t)+(m-g)^2
+    d: |
+      PROFESOR: En series de tiempo la información crece con el tiempo. 𝓕_t es todo lo que sé hasta hoy. Mañana sabré más, y mi pronóstico se actualiza.
+
+      PROFESOR: En el ejemplo, P(A ∩ B) es 0.3, pero el producto de las marginales es 0.2. Como no coinciden, los eventos no son independientes: saber que ocurrió B cambia la probabilidad de A de 0.4 a 0.6.
+
+      PROFESOR: La segunda fórmula ya la vimos en el capítulo 1. Para demostrarla, sumen y resten m dentro del cuadrado; el término cruzado tiene esperanza condicional cero. Es un buen ejercicio de examen.
+
+      TRANSICIÓN: Medir la dependencia entre variables.
+  - t: eq
+    titulo: Covarianza y correlación
+    min: 5
+    eqs:
+      - \Cov(X,Y)=\E\big[(X-\E X)(Y-\E Y)\big],\qquad \rho=\frac{\Cov(X,Y)}{\sigma_X\sigma_Y}
+      - \Var(X+Y)=\Var(X)+\Var(Y)+2\Cov(X,Y)
+    puntos:
+      - "−1 ≤ ρ ≤ 1 por Cauchy–Schwarz; ρ es **adimensional**"
+      - Independencia ⇒ covarianza cero, pero **no al revés**
+      - "Var 4 y 9, Cov 3: Var(X + Y) = **19**, Var(X − Y) = **7**"
+      - Con observaciones correlacionadas, las varianzas **no se suman** directamente
+    d: |
+      PROFESOR: La covarianza tiene unidades raras, por ejemplo grados por consultas. La correlación las elimina dividiendo entre las desviaciones estándar.
+
+      PREGUNTA AL GRUPO: Denme un ejemplo donde la covarianza sea cero pero las variables sí dependan una de otra.
+
+      RESPUESTA ESPERADA: X uniforme entre −1 y 1, y Y = X². Y está determinada por X, pero la covarianza es cero porque la relación no es lineal.
+
+      PROFESOR: La tercera fórmula es la razón por la que, en series de tiempo, no podemos tratar las observaciones como independientes: aparecen términos de covarianza.
+
+      TRANSICIÓN: Llegamos a la estacionariedad.
+  - t: def
+    titulo: Estacionariedad estricta y débil
+    min: 5
+    nombre: Dos nociones de estabilidad
+    txt: "**Estricta**: las distribuciones conjuntas no cambian al desplazar el tiempo. **Débil**: media constante, varianza finita y γ(k) que depende solo del rezago."
+    eq:
+      - \gamma(k)=\Cov(Y_t,Y_{t-k})
+    puntos:
+      - Con segundos momentos finitos, estricta ⇒ débil; en procesos **gaussianos**, también débil ⇒ estricta
+      - "**Ruido blanco débil**: media cero, varianza constante, sin autocovarianza; **no** exige independencia"
+      - "Ruido blanco **i.i.d.**: sí exige independencia e idéntica distribución"
+    d: |
+      PROFESOR: La estricta pide mucho: que toda la distribución sea invariante. La débil solo pide los dos primeros momentos. En la práctica trabajamos con la débil.
+
+      PROFESOR: ¿Por qué en el caso gaussiano son equivalentes? Porque una normal multivariada queda determinada por su media y su matriz de covarianzas.
+
+      PROFESOR: Y una distinción que aparece en el capítulo 27: un ruido blanco débil puede tener dependencia en la varianza, como los rendimientos financieros. No están correlacionados, pero no son independientes. Eso motiva los modelos ARCH y GARCH.
+
+      TRANSICIÓN: Comparemos dos procesos con distinta memoria.
+  - t: tarjetas
+    titulo: Dos procesos con diferente memoria
+    min: 5
+    items:
+      - cab: Caminata aleatoria
+        txt: "Y_t = Y_(t−1) + ε_t. Var(Y_t) = tσ² y Cov(Y_s, Y_t) = sσ² para s ≤ t. **No estacionaria**: la incertidumbre crece sin límite."
+      - cab: AR(1) con |φ| < 1
+        txt: "Y_t = c + φY_(t−1) + ε_t. Media y varianza **constantes**; la incertidumbre crece hasta un **techo**."
+    eq:
+      - \Var(Y_t)=t\,\sigma^2
+      - \gamma(0)=\frac{\sigma^2}{1-\phi^2}
+    d: |
+      PROFESOR: Aquí está la diferencia clave entre un proceso no estacionario y uno estacionario. En la caminata, cada choque se queda para siempre: la varianza del error de pronóstico crece linealmente con el horizonte.
+
+      PROFESOR: En el AR(1), cada choque se olvida poco a poco, a razón φ por periodo. La varianza tiene un techo: σ² entre uno menos φ².
+
+      PREGUNTA AL GRUPO: ¿Por qué Cov(Y_s, Y_t) = sσ² en la caminata?
+
+      RESPUESTA ESPERADA: Porque las dos sumas comparten exactamente los primeros s choques.
+
+      TRANSICIÓN: Deduzcamos las propiedades del AR(1).
+  - t: eq
+    titulo: "El AR(1) estacionario"
+    min: 6
+    eqs:
+      - Y_t-\mu=\sum_{j=0}^{\infty}\phi^j\varepsilon_{t-j},\qquad \mu=\frac{c}{1-\phi}
+      - \gamma(0)=\sigma^2\sum_{j=0}^{\infty}\phi^{2j}=\frac{\sigma^2}{1-\phi^2},\qquad \rho(k)=\phi^k
+      - \hat Y_{T+h}=\mu+\phi^h(Y_T-\mu),\qquad \Var(e_h)=\sigma^2\sum_{j=0}^{h-1}\phi^{2j}
+    puntos:
+      - Solución causal como **suma de innovaciones pasadas**
+      - La ACF **decae geométricamente**
+      - El pronóstico **regresa a la media** μ
+      - "Anticipo del tema **2.1.1** (capítulo 19)"
+    d: |
+      PROFESOR: Sustituyendo hacia atrás, el AR(1) se escribe como una suma infinita de choques pasados con pesos φ a la j. Como |φ| < 1, los pesos se hacen pequeños y la suma converge.
+
+      PROFESOR: La varianza sale de una serie geométrica con razón φ². La autocorrelación es φ a la k: decae geométricamente. Esa forma de la ACF es la huella del AR(1) que buscaremos en el capítulo 12.
+
+      PROFESOR: El pronóstico regresa exponencialmente a la media. Compárenlo con la caminata, donde el pronóstico se queda en Y_T.
+
+      TRANSICIÓN: Calculemos.
+  - t: ejemplo
+    titulo: "Ejemplo 3.3: pronóstico con un AR(1)"
+    min: 7
+    enunciado: "Si c = 2, φ = 0.5, σ² = 1 y Y_T = 10, calcula la media, la varianza estacionaria, los pronósticos a uno, dos y tres pasos, la varianza del error a tres pasos y ρ(3)."
+    h_en: 1.6
+    pasos:
+      - "μ = 2 / (1 − 0.5) = **4**; γ(0) = 1 / (1 − 0.25) = **4/3**"
+      - "Y_T − μ = 6"
+      - "Ŷ_(T+1) = 4 + 0.5(6) = **7** · Ŷ_(T+2) = 4 + 0.25(6) = **5.5** · Ŷ_(T+3) = **4.75**"
+      - "Varianza del error a 3 pasos: 1 + 0.25 + 0.0625 = **1.3125**"
+      - "ρ(3) = 0.5³ = **0.125**"
+    resultado: "La varianza a 3 pasos (1.3125) ya está cerca de γ(0) ≈ 1.333: la incertidumbre tiene **techo**."
+    d: |
+      ACTIVIDAD (4 min): En parejas.
+
+      PROFESOR: La desviación respecto de la media es 6. Cada paso se multiplica por 0.5: 3, 1.5, 0.75. Sumando la media obtengo 7, 5.5 y 4.75.
+
+      PREGUNTA AL GRUPO: ¿A qué valor converge el pronóstico cuando h tiende a infinito?
+
+      RESPUESTA ESPERADA: A la media, 4.
+
+      PROFESOR: Y la varianza del error converge a 4/3. Compárenlo con una caminata con σ² = 1: a tres pasos tendría varianza 3 y seguiría creciendo.
+
+      TRANSICIÓN: Veámoslo en simulación.
+  - t: figura
+    titulo: La caminata se dispersa; el AR(1) regresa
+    min: 3
+    fig: cap03/fig01_memoria
+    alt: Ocho trayectorias de una caminata aleatoria y ocho de un AR(1) estacionario
+    puntos:
+      - Ocho trayectorias de cada proceso
+      - La caminata se abre como un **abanico**
+      - El AR(1) oscila alrededor de **cero**
+      - Las escalas verticales **difieren**
+    d: |
+      PROFESOR: Observen la forma. La caminata se abre como abanico: la dispersión entre trayectorias crece con t. El AR(1) se queda en una franja alrededor de cero.
+
+      PROFESOR: Cuidado con la escala: la caminata llega a ±20 y el AR(1) no pasa de ±4. Siempre revisen los ejes antes de comparar gráficas.
+
+      TRANSICIÓN: El código.
+  - t: codigo
+    titulo: "Laboratorio: simular 400 trayectorias"
+    min: 6
+    fsc: 12
+    codigo: |
+      import numpy as np
+      rng = np.random.default_rng(123)
+      n, paths, phi = 100, 400, .7
+      eps = rng.normal(0, 1, (paths, n))
+      rw = np.cumsum(eps, axis=1)
+      ar = np.zeros_like(eps)
+      # inicialización estacionaria
+      ar[:, 0] = eps[:, 0] / np.sqrt(1 - phi**2)
+      for t in range(1, n):
+          ar[:, t] = phi * ar[:, t - 1] + eps[:, t]
+      print(round(rw[:, -1].var(), 2),
+            round(ar[:, -1].var(), 2))
+    salida: |
+      95.3 1.75
+    hs: 1.5
+    puntos:
+      - "Teóricos: 100 y 1/(1 − 0.7²) ≈ **1.96**"
+      - La diferencia es **variabilidad Monte Carlo**
+      - Varianza **entre trayectorias** en un mismo t, no la de una sola trayectoria
+    d: |
+      PROFESOR: Simulamos una matriz de 400 trayectorias por 100 periodos. cumsum por renglón da las caminatas. Para el AR, la primera observación se toma de su distribución estacionaria; si empezáramos en cero habría un transitorio.
+
+      PROFESOR: Las varianzas en t = 100 son 95.3 y 1.75, cerca de los valores teóricos 100 y 1.96. No son exactas porque 400 trayectorias es una muestra finita.
+
+      PREGUNTA AL GRUPO: ¿Qué cambiaría si en lugar de 400 trayectorias usara 40,000?
+
+      RESPUESTA ESPERADA: Las varianzas empíricas se acercarían más a las teóricas.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 8
+    items:
+      - q: Si P(X = 1) = 0.7 y P(X = 0) = 0.3, calcula esperanza y varianza
+        r: 0.7 y 0.21
+      - q: Para Var(X) = 4, Var(Y) = 9 y Cov(X, Y) = −2, calcula Var(X + Y)
+        r: "9"
+      - q: Varianza en t = 20 de una caminata iniciada en cero con innovaciones de varianza 3
+        r: "60"
+      - q: AR(1) estacionario con c = 3, φ = 0.25 y σ² = 2. Calcula media y varianza
+        r: Media 4 y varianza 32/15
+      - q: En el mismo AR, calcula ρ(2) y el pronóstico a dos pasos si Y_T = 8
+        r: ρ(2) = 0.0625; pronóstico 4 + 0.0625(4) = 4.25
+      - q: Explica por qué un valor puntual no expresa toda la incertidumbre
+        r: Es solo un resumen (la media) de la distribución predictiva; no dice qué tan dispersos son los valores posibles
+    d: |
+      ACTIVIDAD (6 min): Son los ejercicios 3.1 a 3.5 del libro y la pregunta 5.
+
+      PROFESOR: Para el ejercicio 4: μ = 3 entre 0.75, que es 4; varianza 2 entre 1 − 1/16, que es 2 entre 15/16, o 32/15.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Los momentos describen una **distribución**, no los valores de una muestra
+      - Covarianza cero **no implica** independencia
+      - La media condicional es el pronóstico óptimo; la incertidumbre depende del **horizonte**
+      - Ruido blanco débil **no siempre** es independiente
+      - "Caminata: incertidumbre sin límite · AR(1): techo σ²/(1 − φ²)"
+      - Simular investiga propiedades, pero **no sustituye** la validación empírica
+    siguiente: "Capítulo 4 · Estadística descriptiva temporal: resúmenes, ventanas móviles y autocorrelación muestral."
+    d: |
+      PROFESOR: Hoy vimos la diferencia entre un proceso que olvida, el AR(1), y uno que acumula, la caminata. Esa diferencia es la base de toda la Unidad II.
+
+      TAREA: Proyecto breve del capítulo 3: un simulador de ruido blanco, caminata y AR(1) con semilla, varianza, longitud e inicialización configurables; comparen momentos empíricos y teóricos.
+
+      PROFESOR: La próxima sesión regresamos a los datos: estadística descriptiva con ventanas móviles y una primera mirada a la autocorrelación.

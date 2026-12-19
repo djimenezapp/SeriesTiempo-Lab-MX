@@ -1,0 +1,359 @@
+titulo: Estacionariedad, raíces unitarias y pruebas de ruptura
+corto: Estacionariedad y pruebas
+archivo: Estacionariedad_pruebas
+subtitulo: ADF, KPSS, Phillips–Perron, Chow y Goldfeld–Quandt sin automatizar decisiones
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.2 · 1.2.1–1.2.4 | Estacionariedad y sus pruebas estadísticas"
+  - "P2 | Práctica de pruebas de estacionariedad"
+objetivos:
+  - Relacionar **raíces del polinomio AR**, persistencia y orden de integración
+  - Formular las hipótesis de **ADF, KPSS y Phillips–Perron**
+  - Calcular los estadísticos con **MCO** y **varianza de largo plazo**
+  - Contrastar **rupturas en la media** y **homocedasticidad**
+  - Interpretar resultados **concordantes y discordantes**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Esta sesión cubre todo el tema 1.2 del programa y es la base de la práctica 2. Vamos a responder con pruebas estadísticas la pregunta que dejamos abierta: ¿esta serie es estacionaria o tiene una raíz unitaria?
+
+      PROFESOR: Y desde ahora les adelanto el mensaje: las pruebas son herramientas con limitaciones, no máquinas de decisión.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Cinco objetivos que corresponden a los subtemas 1.2.1 a 1.2.4: alcances de las pruebas, estacionariedad de la media y homocedasticidad, razones de la estacionariedad y pruebas de tendencia y ruptura.
+
+      TRANSICIÓN: Empezamos por las raíces.
+  - t: def
+    titulo: Raíces de un polinomio autorregresivo
+    min: 6
+    nombre: Estacionariedad y orden de integración
+    txt: "Un AR(p) es causal y estacionario si **todas las raíces** de Φ(z) están **fuera del círculo unitario**. Un proceso **I(d)** necesita exactamente d diferencias."
+    eq:
+      - (1-\phi B)\,Y_t=\varepsilon_t,\qquad 1-\phi z=0\ \Rightarrow\ z=1/\phi
+      - \Phi(z)=1-\phi_1z-\cdots-\phi_pz^p
+    puntos:
+      - "|φ| < 1 ⇔ raíz fuera del círculo · φ = 1: caminata · φ = −1: persistencia **oscilante**"
+      - Sin estacionariedad, los promedios temporales **no estiman** momentos fijos
+    d: |
+      PROFESOR: Escribimos el AR(1) con el operador B: (1 − φB) Y_t = ε_t. El polinomio 1 − φz tiene raíz 1/φ. Si |φ| < 1, la raíz es mayor que uno en valor absoluto: está fuera del círculo unitario.
+
+      PROFESOR: Esta forma de verlo generaliza a AR(p): calculo las p raíces del polinomio y verifico que todas estén fuera del círculo. Lo usaremos en el capítulo 19.
+
+      PREGUNTA AL GRUPO: ¿Por qué nos importa tanto la estacionariedad?
+
+      RESPUESTA ESPERADA: Porque solo así la media y las autocorrelaciones muestrales estiman algo estable, y la incertidumbre del pronóstico tiene un techo.
+
+      TRANSICIÓN: Un ejemplo numérico.
+  - t: tabla
+    titulo: "Ejemplo 11.1: raíces y persistencia"
+    min: 4
+    wt: 7.6
+    tabla:
+      encab: [φ, Raíz 1/φ, "ρ(50) = φ⁵⁰", Lectura]
+      colW: [1.0, 1.6, 1.8, 3.2]
+      filas:
+        - ["0.8", "1.25", "≈ 0", "Estacionario, memoria corta"]
+        - ["0.99", "1.0101", "≈ 0.61", "Estacionario, memoria muy larga"]
+        - ["1", "1", "–", Raíz unitaria (caminata)]
+    puntos:
+      - "0.99 y 1 son **casi indistinguibles** en muestras pequeñas"
+      - "Un contraste **no garantiza** identificar el proceso verdadero"
+    d: |
+      PROFESOR: Con φ = 0.99, la raíz está fuera del círculo, apenas: 1.0101. Técnicamente es estacionario, pero después de 50 periodos todavía conserva 61 % de correlación.
+
+      PROFESOR: En 100 observaciones, un AR con 0.99 y una caminata se ven prácticamente iguales. Ninguna prueba puede distinguirlos con seguridad. Esa es la limitación de potencia que veremos en el laboratorio.
+
+      TRANSICIÓN: La primera prueba: Dickey–Fuller.
+  - t: eq
+    titulo: Dickey–Fuller y Dickey–Fuller aumentado
+    min: 7
+    eqs:
+      - \Delta Y_t=\alpha+(\phi-1)Y_{t-1}+u_t=\alpha+\gamma Y_{t-1}+u_t
+      - \Delta Y_t=\alpha+\beta t+\gamma Y_{t-1}+\sum_{i=1}^{p}\psi_i\,\Delta Y_{t-i}+u_t
+      - \tau=\hat\gamma/\operatorname{se}(\hat\gamma)
+    puntos:
+      - "**H0: γ = 0** (raíz unitaria) frente a H1: γ < 0"
+      - "τ **no** sigue la t de Student: el regresor no es estacionario"
+      - "ADF agrega ΔY rezagadas para absorber la **dependencia serial**"
+      - Elegir **términos deterministas** y orden p **antes** de ver el resultado
+    d: |
+      PROFESOR: El truco de Dickey y Fuller es restar Y_(t−1) a ambos lados del AR(1). Así, γ = φ − 1, y la raíz unitaria φ = 1 se vuelve γ = 0.
+
+      PROFESOR: El estadístico se calcula como una t, pero su distribución bajo la nula no es t de Student: es la distribución de Dickey–Fuller, con colas más pesadas a la izquierda. Por eso los valores críticos son más negativos: alrededor de −2.9 en lugar de −1.65.
+
+      PROFESOR: La versión aumentada incluye rezagos de las diferencias para que los errores queden sin autocorrelación. Pocos rezagos dejan dependencia; demasiados quitan potencia.
+
+      TRANSICIÓN: Un cálculo rápido.
+  - t: ejemplo
+    titulo: "Ejemplo 11.2: estadístico ADF"
+    min: 3
+    enunciado: "Un ajuste ADF con intercepto produce γ̂ = −0.24 con error estándar 0.08. Si el valor crítico pertinente al 5 % fuese −2.90, ¿qué se concluye?"
+    h_en: 1.4
+    pasos:
+      - "τ = −0.24 / 0.08 = **−3**"
+      - "−3 < −2.90: se **rechaza** la nula de raíz unitaria"
+      - "El umbral **no** se reutiliza para otro tamaño de muestra o especificación"
+    resultado: "La prueba es de **cola izquierda**: solo valores muy negativos dan evidencia contra la raíz unitaria."
+    d: |
+      PROFESOR: Fácil, pero noten la dirección: rechazamos porque −3 es más negativo que el crítico.
+
+      PREGUNTA AL GRUPO: Si el estadístico fuera +1.5, ¿qué concluyo?
+
+      RESPUESTA ESPERADA: No rechazo la raíz unitaria. Un valor positivo no es evidencia de estacionariedad.
+
+      TRANSICIÓN: Una prueba con la hipótesis al revés.
+  - t: eq
+    titulo: La prueba KPSS
+    min: 6
+    eqs:
+      - u_t=Y_t-\bar Y,\qquad S_t=\sum_{i=1}^{t}u_i,\qquad \eta=\frac{\sum_{t=1}^{T}S_t^2}{T^2\,\hat\omega^2}
+      - \hat\omega^2=\hat\gamma(0)+2\sum_{j=1}^{L}\Big(1-\frac{j}{L+1}\Big)\hat\gamma(j)
+    puntos:
+      - "**H0: estacionariedad** (nivel o tendencia) frente a raíz unitaria"
+      - Valores **altos** son evidencia contra la nula
+      - "ω̂²: varianza de **largo plazo** con pesos de Bartlett y banda L"
+      - Una ω̂² muy pequeña con errores persistentes causa **exceso de rechazos**
+    d: |
+      PROFESOR: KPSS invierte las hipótesis: la nula es que la serie es estacionaria. La idea es intuitiva: si la serie es estacionaria alrededor de su media, las sumas parciales de las desviaciones oscilan; si tiene raíz unitaria, se acumulan y crecen.
+
+      PROFESOR: El denominador es la varianza de largo plazo, que corrige por autocorrelación. Los pesos de Bartlett bajan linealmente: el rezago 1 pesa casi completo, el rezago L pesa poco.
+
+      TRANSICIÓN: Calculemos uno pequeño.
+  - t: ejemplo
+    titulo: "Ejemplo 11.3: KPSS a mano"
+    min: 4
+    enunciado: "Para los residuos centrados (1, −1, 2, −2) y L = 0, calcula η."
+    h_en: 1.0
+    pasos:
+      - "Sumas parciales: **(1, 0, 2, 0)** → ΣS_t² = **5**"
+      - "Con L = 0: ω̂² = (1 + 1 + 4 + 4)/4 = **2.5**"
+      - "η = 5 / (16 × 2.5) = **0.125**"
+    resultado: "Cuatro observaciones son insuficientes para una inferencia fiable; el valor crítico depende de la distribución nula."
+    d: |
+      ACTIVIDAD (2 min): Calculen las sumas parciales.
+
+      PROFESOR: Con L = 0, la varianza de largo plazo es simplemente la varianza de los residuos. T al cuadrado es 16.
+
+      TRANSICIÓN: La tercera prueba.
+  - t: eq
+    titulo: Phillips–Perron
+    min: 5
+    eqs:
+      - Y_t=\alpha+\rho Y_{t-1}+u_t
+      - Z_\tau=\sqrt{\frac{\hat\gamma_0}{\hat\omega^2}}\,\frac{\hat\rho-1}{s_\rho}-\frac12\,\frac{\hat\omega^2-\hat\gamma_0}{\hat\omega}\,\frac{n\,s_\rho}{s}
+    puntos:
+      - "Misma nula que ADF: **raíz unitaria**"
+      - Corrige **no paramétricamente** heterocedasticidad y dependencia débil
+      - ADF agrega rezagos a la regresión; PP **corrige el estadístico**
+      - "Con L = 0, ω̂² = γ̂_0 y la corrección **desaparece** (DF no aumentado)"
+    d: |
+      PROFESOR: Phillips y Perron toman otra estrategia: en lugar de agregar rezagos, estiman la regresión simple y corrigen el estadístico con la varianza de largo plazo. El primer término reescala; el segundo resta un sesgo.
+
+      PREGUNTA AL GRUPO: ¿Qué ventaja puede tener PP sobre ADF?
+
+      RESPUESTA ESPERADA: No hay que elegir el número de rezagos de la regresión, y es robusta a heterocedasticidad. Pero sí hay que elegir la banda L.
+
+      TRANSICIÓN: Otro tipo de no estacionariedad: rupturas.
+  - t: eq
+    titulo: Rupturas en la media y homocedasticidad
+    min: 6
+    eqs:
+      - F=\frac{\big[SCR-(SCR_1+SCR_2)\big]/k}{(SCR_1+SCR_2)/(n-2k)}\sim F_{k,\,n-2k}
+      - F=s_2^2/s_1^2\sim F_{n_2-1,\,n_1-1}
+    puntos:
+      - Serie estacionaria **por tramos**; un cambio de nivel no modelado parece raíz unitaria
+      - "**Chow**: fecha τ conocida **de antemano**; si se elige mirando los datos, la F deja de valer"
+      - "Fecha desconocida: CUSUM, Quandt, Bai–Perron (cap. 50)"
+      - "**Goldfeld–Quandt**: razón de varianzas de dos tramos"
+    d: |
+      PROFESOR: Una serie puede tener media 5 antes de una fecha y media 10 después. Dentro de cada tramo es estacionaria. Pero ADF, aplicado a toda la serie, tiende a no rechazar la raíz unitaria: confunde el salto con persistencia.
+
+      PROFESOR: La prueba de Chow compara la suma de cuadrados de un modelo común con la de dos modelos separados. Si separar reduce mucho el error, hay ruptura. Requiere que la fecha se conozca por razones externas: un cambio de ley, una pandemia, una nueva línea.
+
+      TRANSICIÓN: Un ejemplo completo.
+  - t: ejemplo
+    titulo: "Ejemplo 11.4: prueba de Chow para un cambio de media"
+    min: 7
+    enunciado: "Serie (5, 6, 5, 7, 6, 9, 10, 9, 11, 10) con cambio de operación conocido tras t = 5. Contrasta la ruptura en la media (k = 1) y la igualdad de varianzas."
+    h_en: 1.5
+    eq:
+      - F=\frac{(45.6-5.6)/1}{5.6/8}=\frac{40}{0.7}\approx57.14
+    pasos:
+      - "Media común 7.8 → **SCR = 45.6**"
+      - "Tramo 1: media 5.8, **SCR_1 = 2.8**; tramo 2: media 9.8, **SCR_2 = 2.8**"
+      - "F ≈ 57.14 > F(1, 8; 0.95) ≈ 5.32 (p ≈ 0.00007): **hay ruptura**"
+      - "Varianzas de tramo: 2.8/4 = 0.7 y 0.7 → F = **1**: sin evidencia de heterocedasticidad"
+    resultado: "No es raíz unitaria: es **estacionaria en cada tramo** con un cambio de nivel."
+    d: |
+      ACTIVIDAD (4 min): Calculen la SCR común: las desviaciones respecto de 7.8 al cuadrado.
+
+      PROFESOR: La reducción de 45.6 a 5.6 es enorme: separar en dos tramos explica casi toda la variabilidad.
+
+      PREGUNTA AL GRUPO: ¿Qué esperarían de ADF aplicado a esta serie completa?
+
+      RESPUESTA ESPERADA: Probablemente no rechazaría la raíz unitaria, por confundir el escalón con persistencia.
+
+      TRANSICIÓN: ¿Cómo leemos varias pruebas juntas?
+  - t: tabla
+    titulo: Cómo interpretar las pruebas conjuntamente
+    min: 5
+    wt: 8.0
+    tabla:
+      encab: [ADF/PP, KPSS, Lectura tentativa]
+      colW: [1.6, 1.6, 4.8]
+      filas:
+        - [Rechaza, No rechaza, Compatible con estacionariedad especificada]
+        - [No rechaza, Rechaza, Compatible con raíz unitaria]
+        - [Rechaza, Rechaza, "Conflicto: revisar rupturas, banda, tendencia"]
+        - [No rechaza, No rechaza, "Inconcluso: posible baja potencia"]
+    nota: "**Alcances (1.2.1)**: no rechazar no es aceptar. La estacionariedad depende de la **escala**: logaritmos o niveles, un año o diez."
+    d: |
+      PROFESOR: Esta tabla es la que les voy a pedir en la práctica 2. Como las nulas son opuestas, lo ideal es que las pruebas coincidan: ADF rechaza y KPSS no, o al revés.
+
+      PROFESOR: Cuando discrepan, no voten. Revisen rupturas, la banda, si hace falta tendencia, la estacionalidad. Y cuando ninguna rechaza, puede ser simplemente que hay pocos datos.
+
+      PREGUNTA AL GRUPO: ¿Por qué "no rechazar" no es lo mismo que "aceptar"?
+
+      RESPUESTA ESPERADA: Porque la prueba puede no tener potencia suficiente para detectar la alternativa; ausencia de evidencia no es evidencia de ausencia.
+
+      TRANSICIÓN: Veamos todo en una simulación.
+  - t: codigo
+    titulo: "Laboratorio: ADF, KPSS y PP desde cero"
+    min: 7
+    fsc: 9.5
+    wc: 8.0
+    codigo: |
+      def adf(y, p=2):               # intercepto y p diferencias rezagadas
+          d = np.diff(y)
+          X = np.column_stack([np.ones(len(d) - p), y[p:-1]]
+                              + [d[p-j:len(d)-j] for j in range(1, p+1)])
+          b, _, _, se = mco(X, d[p:])
+          return b[1] / se[1]
+      def largo_plazo(u, L):         # Bartlett
+          n = len(u)
+          return (u @ u + 2*sum((1 - j/(L+1)) * (u[j:] @ u[:-j])
+                                for j in range(1, L+1))) / n
+      def kpss(y, L=4):
+          u = y - y.mean()
+          return np.sum(np.cumsum(u)**2) / (len(y)**2 * largo_plazo(u, L))
+      def pp(y, L=4):
+          X = np.column_stack([np.ones(len(y) - 1), y[:-1]])
+          b, u, s2, se = mco(X, y[1:])
+          n = len(u); g0, lr = u @ u / n, largo_plazo(u, L)
+          return (np.sqrt(g0/lr) * (b[1] - 1) / se[1]
+                  - .5*(lr - g0)/np.sqrt(lr) * n*se[1]/np.sqrt(s2))
+    salida: |
+      Críticos Monte Carlo 5 %
+      ADF  -2.934
+      KPSS  0.446
+      PP   -2.967
+    hs: 2.3
+    puntos:
+      - "mco devuelve coeficientes, residuos, s² y errores estándar"
+      - Críticos con **1500 trayectorias** de longitud 120
+    d: |
+      PROFESOR: Implementamos las tres pruebas con mínimos cuadrados y numpy, sin bibliotecas especializadas. La función mco es la del capítulo 14: devuelve coeficientes, residuos, varianza y errores estándar.
+
+      PROFESOR: Como no usamos tablas, calibramos los valores críticos por Monte Carlo: simulamos 1500 caminatas para ADF y PP, y 1500 ruidos i.i.d. para KPSS, y tomamos el percentil del 5 %.
+
+      TRANSICIÓN: Resultados.
+  - t: tabla
+    titulo: Resultados de la simulación (semilla 11)
+    min: 5
+    wt: 7.4
+    tabla:
+      encab: [Serie, ADF, KPSS, PP]
+      filas:
+        - [Crítico 5 %, -2.934, 0.446, -2.967]
+        - [AR(0.6), -3.933, 0.365, -4.838]
+        - [Caminata, -0.953, 0.556, -0.929]
+    puntos:
+      - "AR(0.6): ADF y PP **rechazan**, KPSS **no**: concordante"
+      - "Caminata: ADF y PP **no rechazan**, KPSS **sí**: concordante"
+      - KPSS calibrado con un AR(0.6) sube a **0.63**
+      - Otras semillas pueden dar **conflictos**; no se cambia la semilla para forzar
+    d: |
+      PROFESOR: En esta realización todo funciona como esperamos. Pero fíjense en el último punto de la derecha: si calibro KPSS con un AR(0.6), su crítico sube a 0.63. Es decir, la nula i.i.d. es más estrecha que "estacionario". Con otra trayectoria persistente, KPSS podría rechazar frente al umbral i.i.d. y no frente al calibrado.
+
+      PROFESOR: Y una regla ética: si con otra semilla los resultados se contradicen, no cambian la semilla hasta que "salgan bien". Reportan lo que obtienen.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: AR(1) estacionario frente a caminata aleatoria
+    min: 3
+    fig: cap11/fig01_trayectorias
+    alt: Trayectorias simuladas de un AR(1) estacionario y de una caminata aleatoria
+    puntos:
+      - El AR(0.6) **regresa** a su media
+      - La caminata **deambula**
+      - La apariencia visual **no determina** el resultado de un contraste
+    d: |
+      PROFESOR: Aquí son fáciles de distinguir a simple vista, porque φ = 0.6 está lejos de uno. Repitan el experimento con φ = 0.99 (ejercicio de programación 11.8) y verán que ya no.
+
+      TRANSICIÓN: Cómo hacerlo con bibliotecas.
+  - t: codigo
+    titulo: Uso de bibliotecas especializadas
+    min: 4
+    fsc: 12
+    codigo: |
+      from statsmodels.tsa.stattools import adfuller, kpss
+      from arch.unitroot import PhillipsPerron
+
+      adf_res = adfuller(y, maxlag=2, regression="c",
+                         autolag=None)
+      kpss_res = kpss(y, regression="c", nlags=4)
+      pp_res = PhillipsPerron(y, lags=4, trend="c")
+      print(adf_res[:2], kpss_res[:2])
+      print(pp_res.stat, pp_res.pvalue)
+    puntos:
+      - Fijen **regression** ("c" o "ct") y los rezagos **antes** de ver resultados
+      - "El valor p **no** es la probabilidad de la nula"
+      - KPSS puede devolver **límites** tabulados en vez de un p exacto
+      - Registren las **versiones** instaladas
+    d: |
+      PROFESOR: En la práctica 2 usarán estas funciones. Comparen sus estadísticos con los de nuestra implementación manual para verificar que entienden qué calculan.
+
+      PROFESOR: Si KPSS les da un aviso de "p-value is smaller than the indicated p-value", no lo ignoren: significa que el estadístico está fuera de la tabla.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 8
+    items:
+      - q: Calcula la raíz del AR(1) con φ = −0.5
+        r: "−2"
+      - q: Para γ̂ = −0.16 con error estándar 0.04, obtén el estadístico ADF
+        r: "−4"
+      - q: Si el crítico fuese −3.0, interpreta el caso anterior
+        r: Se rechaza la nula de raíz unitaria
+      - q: Calcula KPSS con los residuos (2, −2, 1, −1) y L = 0
+        r: "0.125"
+      - q: Interpreta el caso en que ni ADF ni KPSS rechazan
+        r: Inconcluso (posible baja potencia)
+      - q: Para (3, 4, 3, 4, 8, 9, 8, 9) con ruptura tras t = 4, calcula el estadístico de Chow
+        r: SCR = 52, SCR_1 = SCR_2 = 1, F = (52 − 2)/(2/6) = 150
+    d: |
+      ACTIVIDAD (6 min): Ejercicios 11.1 a 11.4, 11.6 y 11.7.
+
+      PROFESOR: En el 4, las sumas parciales son (2, 0, 1, 0), suma de cuadrados 5; ω̂² = 10/4 = 2.5; η = 5/(16·2.5) = 0.125. Mismo resultado que el ejemplo por simetría.
+
+      PROFESOR: En el 6, la media común es 6 y las desviaciones al cuadrado suman 52.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 3
+    puntos:
+      - "Estacionario ⇔ raíces **fuera** del círculo unitario; I(d) necesita d diferencias"
+      - "ADF y PP: H0 **raíz unitaria** · KPSS: H0 **estacionariedad**"
+      - Distribuciones no estándar; valores críticos según **especificación y muestra**
+      - "Un cambio de nivel **parece** raíz unitaria: contrasten rupturas (Chow con fecha conocida)"
+      - "No rechazar ≠ aceptar; lean las pruebas **juntas** y sin votar"
+    siguiente: "Capítulo 12 · Autocorrelación ACF y PACF: Yule–Walker, bandas y Ljung–Box."
+    d: |
+      TAREA: Práctica 2. Apliquen ADF, KPSS y PP a una serie real y a sus diferencias, fijen las especificaciones de antemano, contrasten una ruptura con fecha conocida y presenten la tabla de lectura conjunta.
+
+      PROFESOR: La próxima sesión cerramos la Parte II con la ACF y la PACF, las herramientas de identificación de la Unidad II.

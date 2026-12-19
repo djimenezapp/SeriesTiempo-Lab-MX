@@ -1,0 +1,253 @@
+titulo: Método de Holt-Winters
+corto: Holt-Winters
+archivo: Holt_Winters
+subtitulo: Nivel, pendiente y ciclo estacional; comparación integrada de la Parte III
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "P4 | Suavizamiento de series de tiempo (cierre)"
+  - "1.1 | Estacionalidad aditiva y multiplicativa"
+objetivos:
+  - Actualizar conjuntamente **nivel, pendiente y ciclo estacional**
+  - Distinguir estacionalidad **aditiva** y **multiplicativa**
+  - **Inicializar** los estados con ciclos completos
+  - Comparar todos los métodos clásicos bajo un **protocolo común**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Llegamos al método más completo de la familia de suavizamiento exponencial: Holt-Winters, con tres estados. Y al final haremos la comparación de los trece métodos de la Parte III sobre los mismos datos.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Con este capítulo cerramos la práctica 4. La elección entre aditivo y multiplicativo retoma la tabla de nueve tipos de series del capítulo 1.
+
+      TRANSICIÓN: El modelo aditivo.
+  - t: def
+    titulo: Holt-Winters aditivo
+    min: 6
+    nombre: Tres estados, tres parámetros
+    txt: "Parámetros α (nivel), β* (tendencia) y γ* (estacionalidad) en [0, 1]. El pronóstico reutiliza la **fase** del último ciclo."
+    eq:
+      - \ell_t=\alpha(y_t-s_{t-m})+(1-\alpha)(\ell_{t-1}+b_{t-1})
+      - b_t=\beta^*(\ell_t-\ell_{t-1})+(1-\beta^*)b_{t-1},\qquad s_t=\gamma^*(y_t-\ell_t)+(1-\gamma^*)s_{t-m}
+      - \hat y_{T+h\mid T}=\ell_T+h\,b_T+s_{T-m+1+((h-1)\bmod m)}
+    puntos:
+      - "Identidad: s_t = s_(t−m) + γ*(1 − α)e_t"
+    d: |
+      PROFESOR: El nivel se actualiza con la observación desestacionalizada, y − s. La pendiente, igual que en Holt. Y cada índice estacional se actualiza solo cuando vuelve a aparecer su estación, cada m periodos.
+
+      PROFESOR: La identidad de abajo muestra que el coeficiente de innovación estacional es γ*(1 − α), no γ*. Cuidado al comparar con otras parametrizaciones.
+
+      TRANSICIÓN: Un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 18.1: actualización aditiva a mano"
+    min: 7
+    enunciado: "m = 4, ℓ = 100, b = 2, s_(t−4) = −10, y_t = 95, α = 0.4, β* = 0.3, γ* = 0.2. Actualiza y pronostica uno y cuatro pasos si el índice de la fase siguiente es +5."
+    h_en: 1.4
+    pasos:
+      - "Pronóstico previo: 100 + 2 − 10 = **92**"
+      - "ℓ_t = 0.4(95 + 10) + 0.6(102) = **103.2**"
+      - "b_t = 0.3(3.2) + 0.7(2) = **2.36**"
+      - "s_t = 0.2(95 − 103.2) + 0.8(−10) = **−9.64**"
+      - "Un paso: 103.2 + 2.36 + 5 = **110.56**"
+      - "Cuatro pasos: 103.2 + 4(2.36) − 9.64 = **103**"
+    resultado: "En h = 4 se recupera el índice **recién actualizado** de la misma estación."
+    d: |
+      ACTIVIDAD (5 min): Calculen los tres estados en parejas.
+
+      PROFESOR: El dato 95 fue mayor que el pronóstico 92: el nivel sube y el índice estacional se vuelve un poco menos negativo, de −10 a −9.64.
+
+      TRANSICIÓN: La versión multiplicativa.
+  - t: eq
+    titulo: Holt-Winters multiplicativo
+    min: 5
+    eqs:
+      - \ell_t=\alpha\,\frac{y_t}{s_{t-m}}+(1-\alpha)(\ell_{t-1}+b_{t-1}),\qquad s_t=\gamma^*\frac{y_t}{\ell_t}+(1-\gamma^*)s_{t-m}
+      - \hat y_{T+h\mid T}=(\ell_T+h\,b_T)\,s_{T-m+1+((h-1)\bmod m)}
+    puntos:
+      - La amplitud del ciclo es **proporcional** al nivel
+      - Exige **positividad** de observaciones, factores y niveles
+      - "Ejemplo: (120 + 2)(1.10) = **134.2**; (120 + 4)(0.85) = **105.4**"
+      - Estacionalidad multiplicativa **≠** error multiplicativo
+    d: |
+      PROFESOR: Se desestacionaliza dividiendo y el índice es un cociente. Un factor de 1.10 significa 10 % arriba del nivel extrapolado, no diez unidades.
+
+      PROFESOR: Si la pendiente es negativa y lleva el nivel futuro a cero o negativo, el pronóstico multiplicativo pierde sentido; la implementación debe rechazar esa extrapolación.
+
+      TRANSICIÓN: ¿Cómo arrancar los estados?
+  - t: eq
+    titulo: Inicialización con dos ciclos completos
+    min: 5
+    eqs:
+      - b=\frac{\bar y^{(2)}-\bar y^{(1)}}{m},\qquad \ell=\bar y^{(2)}+\frac{m-1}{2}\,b
+      - s_i=y_i-\bar y^{(1)}\ \ \text{(aditivo)}\qquad s_i=y_i/\bar y^{(1)}\ \ \text{(multiplicativo)}
+    puntos:
+      - "ȳ(1), ȳ(2): medias de los dos primeros ciclos"
+      - "El ajuste (m − 1)b/2 sitúa el nivel al **final** del segundo ciclo"
+      - Se actualiza desde el **tercer** ciclo
+      - Las actualizaciones **no renormalizan** los índices
+    d: |
+      PROFESOR: La heurística es sencilla: la pendiente inicial es el cambio entre las medias de los dos primeros ciclos dividido entre m. Los índices iniciales son las desviaciones del primer ciclo respecto de su media.
+
+      PREGUNTA AL GRUPO: Si las medias de dos ciclos trimestrales son 30 y 38, ¿cuál es la pendiente inicial?
+
+      RESPUESTA ESPERADA: 8/4 = 2 por trimestre. Es el ejercicio 18.3.
+
+      TRANSICIÓN: El código.
+  - t: codigo
+    titulo: "Laboratorio: Holt-Winters aditivo y multiplicativo"
+    min: 6
+    fsc: 9.5
+    wc: 8.2
+    codigo: |
+      def holt_winters(x, h, a, b, g, m=12, tipo="aditivo"):
+          x = np.asarray(x, float)
+          c1, c2 = x[:m].mean(), x[m:2*m].mean()
+          pendiente = (c2 - c1) / m
+          nivel = c2 + (m - 1) / 2 * pendiente
+          s = (x[:m] - c1 if tipo == "aditivo" else x[:m] / c1).copy()
+          for j in range(2*m, len(x)):
+              i, previo, sp = j % m, nivel, s[j % m]
+              if tipo == "aditivo":
+                  nivel = a*(x[j] - sp) + (1 - a)*(nivel + pendiente)
+                  pendiente = b*(nivel - previo) + (1 - b)*pendiente
+                  s[i] = g*(x[j] - nivel) + (1 - g)*sp
+              else:
+                  nivel = a*(x[j] / sp) + (1 - a)*(nivel + pendiente)
+                  pendiente = b*(nivel - previo) + (1 - b)*pendiente
+                  s[i] = g*(x[j] / nivel) + (1 - g)*sp
+          tendencia = nivel + np.arange(1, h + 1) * pendiente
+          futuro = np.array([s[(len(x) + j) % m] for j in range(h)])
+          return (tendencia + futuro if tipo == "aditivo"
+                  else tendencia * futuro)
+    puntos:
+      - "Validación elige **(0.2, 0.1, 0.6)** para ambas variantes"
+      - "Aditivo: MAE **2.252** · multiplicativo: **2.366**"
+      - Los m índices se reutilizan **circularmente**
+    d: |
+      PROFESOR: Una función para ambas variantes. Fíjense en el índice j % m: cada estación tiene su casilla en el arreglo s y se actualiza cuando le toca.
+
+      PROFESOR: Con la rejilla de α, β* y γ*, la validación elige los mismos parámetros para las dos variantes. El aditivo gana ligeramente, coherente con el generador, que es aditivo.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Ingenuo estacional y Holt-Winters
+    min: 3
+    fig: cap18/fig01_holt_winters
+    alt: Pronósticos del ingenuo estacional y de Holt-Winters aditivo y multiplicativo en la prueba
+    puntos:
+      - "Holt-Winters sigue la **onda** y el **crecimiento**"
+      - El ingenuo estacional sigue la onda pero **no crece**
+      - Aditivo y multiplicativo casi **coinciden** aquí
+    d: |
+      PROFESOR: Por fin un método que captura todo: Holt-Winters está casi encima de los datos de prueba. El ingenuo estacional repite el año anterior y queda sistemáticamente por debajo.
+
+      TRANSICIÓN: La tabla final.
+  - t: tabla
+    titulo: Comparación integrada de la Parte III
+    min: 7
+    wt: 8.2
+    fs: 12.5
+    tabla:
+      encab: [Método, MAE, RMSE, MASE]
+      colW: [2.9, 1.75, 1.75, 1.8]
+      rowH: 0.33
+      filas:
+        - [Media, 18.444, 19.537, 2.746]
+        - [Ingenuo, 8.021, 10.188, 1.194]
+        - [Estacional, 4.788, 5.247, 0.713]
+        - [Deriva, 7.717, 9.033, 1.149]
+        - [Recta, 6.945, 7.579, 1.034]
+        - [Armónica, 2.151, 2.552, 0.320]
+        - [SMA (w = 12), 6.537, 8.476, 0.973]
+        - [EMA (α = 0.2), 7.948, 10.103, 1.183]
+        - [SES (α = 1), 8.021, 10.188, 1.194]
+        - [Holt lineal, 6.935, 8.018, 1.033]
+        - [Holt amortiguado, 7.811, 8.531, 1.163]
+        - [HW aditivo, 2.252, 2.819, 0.335]
+        - [HW multiplicativo, 2.366, 3.061, 0.352]
+      negritas: [5, 11]
+    puntos:
+      - Gana la **armónica**, muy cerca de **HW aditivo**
+      - Solo los métodos que modelan el **ciclo anual** bajan de MASE 1
+      - La diferencia pequeña **no prueba** superioridad (cap. 34)
+      - Tabla **descriptiva**: no se elige ganador con la prueba
+    d: |
+      PROFESOR: Esta es la tabla que resume la Parte III. Leámosla por grupos. Las referencias: la media es pésima, la estacional es la mejor. Los suavizadores sin estacionalidad (SMA, EMA, SES, Holt) quedan entre 6.5 y 8: no le ganan a la estacional.
+
+      PROFESOR: Solo tres métodos modelan el ciclo anual explícitamente: la armónica y los dos Holt-Winters. Son los únicos con MASE muy por debajo de uno.
+
+      PREGUNTA AL GRUPO: ¿Por qué gana la armónica?
+
+      RESPUESTA ESPERADA: Porque el generador es exactamente una recta más una onda senoidal: la regresión armónica es el modelo verdadero. Con datos reales no tiene por qué ganar.
+
+      TRANSICIÓN: Una advertencia.
+  - t: cuidado
+    titulo: Pronóstico puntual no es distribución predictiva
+    min: 3
+    txt: "Para Holt-Winters, un intervalo requiere un **modelo estocástico** explícito o un procedimiento de **simulación y calibración** temporal. Diferencias de MAE no bastan para inferir una ventaja universal."
+    puntos:
+      - Cualquier nueva selección requiere **otra prueba independiente**
+      - Comparaciones formales con varios orígenes en el **capítulo 34**
+    d: |
+      PROFESOR: Si después de ver esta tabla deciden "uso la armónica", y luego reportan su MAE de 2.15 como desempeño esperado, están sesgando el resultado. Para eso se necesita otra prueba.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Con nivel 50, pendiente 2 e índice aditivo −6, pronostica un paso
+        r: "46"
+      - q: Repite con factor multiplicativo 0.9
+        r: "(50 + 2)(0.9) = 46.8"
+      - q: Si las medias de dos ciclos trimestrales son 30 y 38, calcula la pendiente inicial
+        r: 2 por trimestre
+      - q: Índice aditivo del primer trimestre si y_1 = 26 y la media del ciclo es 30
+        r: "−4"
+      - q: Índice multiplicativo del mismo ejemplo
+        r: 26/30 ≈ 0.8667
+      - q: ¿Por qué el mejor MAE puede no coincidir con el mejor RMSE?
+        r: El RMSE penaliza más los errores grandes; un método con pocos errores grandes puede tener menor MAE pero mayor RMSE
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 18.1 a 18.5 y la pregunta 5.
+
+      TRANSICIÓN: El proyecto de la Parte III.
+  - t: tabla
+    titulo: Proyecto integrador de la Parte III
+    min: 4
+    wt: 7.0
+    tabla:
+      encab: [Criterio, Puntos]
+      colW: [5.6, 1.4]
+      filas:
+        - ["Datos, frecuencia y horizonte documentados", 20]
+        - [Referencias y métodos implementados, 25]
+        - [Validación temporal sin contaminación, 25]
+        - [Comparación e interpretación de resultados, 20]
+        - [Reproducibilidad y comunicación, 10]
+        - [Total, 100]
+      negritas: [5]
+    puntos:
+      - Serie mensual de **movilidad, energía, contaminación o salud**
+      - "Referencias, regresión, SMA, SES, Holt y Holt-Winters"
+      - Hiperparámetros **solo** con validación; misma prueba y métricas
+    d: |
+      PROFESOR: El proyecto de la Parte III es reproducir esta tabla con datos reales. Si no encuentran datos abiertos adecuados, pueden usar la demanda sintética del libro.
+
+      TRANSICIÓN: Cerramos la Parte III.
+  - t: cierre
+    min: 2
+    puntos:
+      - "Holt-Winters: **nivel, pendiente y estacionalidad** que se corrigen con cada error"
+      - "Aditivo: amplitud constante · multiplicativo: **proporcional** al nivel"
+      - Inicialización con **dos ciclos**; actualización desde el tercero
+      - Solo los métodos con **ciclo anual** superan claramente a la referencia estacional
+      - Las comparaciones son **descriptivas**; la inferencia formal viene después
+    siguiente: "Parte IV · Capítulo 19 · Modelos autorregresivos AR(p) (Unidad II del programa)."
+    d: |
+      PROFESOR: Terminamos la Parte III. Tenemos una caja de herramientas de pronóstico y, sobre todo, un protocolo honesto para compararlas.
+
+      PROFESOR: La Parte IV, que es la Unidad II del programa, explica los modelos AR, MA, ARMA y ARIMA, que representan la dependencia temporal de forma probabilística. Conserven las referencias de esta parte: las usaremos para evaluar los nuevos modelos.

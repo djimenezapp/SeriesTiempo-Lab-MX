@@ -1,0 +1,251 @@
+titulo: Componentes de una serie de tiempo
+corto: Componentes
+archivo: Componentes
+subtitulo: Descomposición aditiva, multiplicativa, clásica y STL
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.1 · 1.1.2 | Componentes y modelos estadísticos de series"
+  - "P4 | Suavizamiento y descomposición"
+objetivos:
+  - Distinguir **tendencia, estacionalidad, ciclo y residuo**
+  - Formular descomposiciones **aditivas y multiplicativas**
+  - Obtener una **descomposición clásica** por medias móviles 2×m
+  - Reconocer el problema de **identificación** y reconstruir una serie en Python
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Empezamos la Parte II, dedicada a la estructura de una serie. Hoy tomamos los componentes que presentamos en el capítulo 1 y aprendemos a estimarlos a partir de los datos.
+
+      PROFESOR: La idea clave: los componentes no se observan. Lo que obtenemos al descomponer es una estimación que depende de supuestos y convenciones.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo profundiza el tema 1.1 y es la base teórica de la práctica 4, de suavizamiento y descomposición.
+
+      TRANSICIÓN: Repasemos qué buscamos separar.
+  - t: tarjetas
+    titulo: Separar mecanismos, no solamente curvas
+    min: 5
+    items:
+      - cab: Tendencia
+        txt: Variación **persistente** del nivel.
+      - cab: Estacionalidad
+        txt: Patrón que se repite en **periodos conocidos** del calendario.
+      - cab: Ciclo
+        txt: Oscilación de duración y amplitud **variables** (fluctuaciones económicas).
+      - cab: Residuo
+        txt: Lo que no explica la estructura elegida. **No es necesariamente** ruido blanco.
+    d: |
+      PROFESOR: Piensen en las consultas diarias de un hospital: hay crecimiento de largo plazo porque crece la población atendida, un patrón semanal porque los domingos hay menos consultas, y picos extraordinarios en temporada de influenza.
+
+      PROFESOR: Fíjense en la cuarta tarjeta. El residuo es "lo que sobra", y puede tener estructura: anomalías, dependencia, cambios de régimen. No asuman que es ruido blanco sin revisarlo.
+
+      TRANSICIÓN: Las dos formas de combinar componentes.
+  - t: ejemplo
+    titulo: "Ejemplo 7.1: sumas y productos"
+    min: 5
+    enunciado: "Aditivo: tendencia 100, estacionalidad 15, residuo −5. Multiplicativo: tendencia 100, factor estacional 1.15 y residual 0.95. ¿Qué pasa si la tendencia sube a 200?"
+    h_en: 1.4
+    eq:
+      - Y_t = T_t + S_t + R_t\qquad Y_t = T_t\,S_t\,R_t
+    pasos:
+      - "Aditivo: 100 + 15 − 5 = **110**"
+      - "Multiplicativo: 100(1.15)(0.95) = **109.25**"
+      - "Con T = 200, el efecto estacional multiplicativo es 200(0.15) = **30**, no 15"
+      - "Para datos positivos: ln Y_t = ln T_t + ln S_t + ln R_t"
+    resultado: "No se deben intercambiar sumas y productos: los factores son **relativos** al nivel."
+    d: |
+      PROFESOR: Mismos números aparentes, interpretación distinta. En el aditivo, la estacionalidad suma 15 unidades siempre. En el multiplicativo, suma 15 % del nivel: con nivel 200, son 30 unidades.
+
+      PREGUNTA AL GRUPO: Si en el modelo multiplicativo el residuo es 0.95, ¿qué significa?
+
+      RESPUESTA ESPERADA: Que ese periodo quedó 5 % por debajo de lo que predicen la tendencia y la estacionalidad.
+
+      TRANSICIÓN: Un problema teórico importante: la identificación.
+  - t: eq
+    titulo: Los componentes no son únicos sin restricciones
+    min: 5
+    eqs:
+      - T_t' = T_t + a,\qquad S_t' = S_t - a\ \ \Rightarrow\ \ T_t'+S_t' = T_t + S_t
+      - S_{t+m} = S_t,\qquad \sum_{j=1}^{m} S_j = 0
+    puntos:
+      - Puedo pasar una constante de un componente a otro **sin cambiar la serie**
+      - La restricción de **suma cero** fija la localización
+      - "Multiplicativo: factores con **media aritmética uno**"
+      - "En escala log, suma cero = media **geométrica** uno (no es lo mismo)"
+      - Una descomposición **no identifica causas**
+    d: |
+      PROFESOR: Si sumo 5 a la tendencia y resto 5 a cada valor estacional, la serie no cambia. Hay infinitas descomposiciones equivalentes. Para elegir una, imponemos que los efectos estacionales sumen cero en un ciclo.
+
+      PROFESOR: Y la advertencia del último punto: una oscilación semanal en casos notificados puede deberse a que los laboratorios no reportan en fin de semana, no a que la gente se enferme menos. La descomposición no distingue demanda real de artefactos de registro.
+
+      TRANSICIÓN: ¿Cómo se estima la tendencia? Con medias móviles centradas.
+  - t: eq
+    titulo: Media móvil centrada y filtro 2×m
+    min: 6
+    eqs:
+      - \hat T_t=\frac1m\sum_{j=-h}^{h}y_{t+j}\qquad (m=2h+1)
+      - \hat T_t=\frac1m\Big(\tfrac12 y_{t-h}+\sum_{j=-h+1}^{h-1}y_{t+j}+\tfrac12 y_{t+h}\Big)\qquad (m=2h)
+    puntos:
+      - Un ciclo completo **cancela** la estacionalidad de suma cero
+      - Con m par, la media de m datos queda **entre dos instantes**
+      - Promediar dos medias contiguas la centra en un tiempo entero
+      - "Pesos 1/(2m) en los extremos y 1/m en el interior"
+    d: |
+      PROFESOR: Con periodo impar es fácil: tomo h valores a cada lado y promedio. Como la ventana cubre un ciclo completo y la estacionalidad suma cero, la estacionalidad se cancela y queda la tendencia.
+
+      PROFESOR: Con periodo par, como 12 o 4, la media de m valores cae a la mitad entre dos tiempos. Promediando dos medias contiguas obtengo un filtro de m + 1 pesos, con medio peso en los extremos. Eso es la media 2 por m.
+
+      PREGUNTA AL GRUPO: ¿Cuántos pesos tiene el filtro 2×12 y cuánto valen los de los extremos?
+
+      RESPUESTA ESPERADA: 13 pesos; los extremos valen 1/24 y los internos 1/12.
+
+      TRANSICIÓN: Un ejemplo trimestral.
+  - t: ejemplo
+    titulo: "Ejemplo 7.2: media centrada 2×4 a mano"
+    min: 8
+    enunciado: "Serie trimestral con tendencia T_t = 20 + 2t, perfil estacional (−3, 2, 4, −3) y residuo cero. Estima la tendencia en t = 3."
+    h_en: 1.2
+    tabla:
+      encab: [t, "1", "2", "3", "4", "5", "6", "7", "8"]
+      filas:
+        - [T_t, 22, 24, 26, 28, 30, 32, 34, 36]
+        - [S_t, -3, 2, 4, -3, -3, 2, 4, -3]
+        - [y_t, 19, 26, 30, 25, 27, 34, 38, 33]
+    pasos:
+      - "Primera media de 4: (19 + 26 + 30 + 25)/4 = **25**, situada en t = 2.5"
+      - "Siguiente: (26 + 30 + 25 + 27)/4 = **27**, en t = 3.5"
+      - "Promedio: **26** en t = 3, la tendencia verdadera"
+      - "Igual se obtienen 28, 30 y 32 en t = 4, 5, 6"
+      - "Luego: restar tendencia, promediar por estación, **centrar** el perfil y obtener el residuo"
+    resultado: "Los dos primeros y los dos últimos periodos **no tienen** tendencia centrada sin suponer valores adicionales."
+    d: |
+      ACTIVIDAD (5 min): Calculen la tendencia en t = 4, 5 y 6. Luego calculen y_t menos la tendencia en t = 3 a 6 y comparen con el perfil estacional.
+
+      RESPUESTA ESPERADA: Tendencia 28, 30, 32; desviaciones 4, −3, −3, 2: exactamente el perfil.
+
+      PROFESOR: Sin ruido, el método recupera los componentes exactamente en las posiciones válidas. Con datos reales, necesitamos varios ciclos para promediar las desviaciones de cada estación y reducir el ruido.
+
+      TRANSICIÓN: Cuando la estacionalidad cambia, la clásica no basta.
+  - t: tarjetas
+    titulo: STL y estacionalidad cambiante
+    min: 4
+    items:
+      - cab: Qué es
+        txt: Descomposición con suavizados locales **LOESS** (Cleveland et al., 1990).
+      - cab: Ventajas
+        txt: La estacionalidad puede **cambiar gradualmente**; variante **robusta** ante atípicos.
+      - cab: Límites
+        txt: "No es un modelo de pronóstico. Una sola componente no capta **varias periodicidades** (semanal y anual)."
+    d: |
+      PROFESOR: La descomposición clásica supone un perfil estacional fijo para toda la serie. STL lo deja evolucionar lentamente: por ejemplo, si el pico de consumo eléctrico se desplaza de junio a mayo con los años.
+
+      PROFESOR: En statsmodels es STL(serie, period=12).fit(). Con robust=True reduce la influencia de picos aislados. Pero ojo: no resuelve cambios estructurales ni errores de registro.
+
+      PREGUNTA AL GRUPO: Para la afluencia diaria del Metro, ¿cuántas periodicidades hay?
+
+      RESPUESTA ESPERADA: Al menos dos: la semanal (7) y la anual (vacaciones). Se necesita MSTL u otro método con varias estaciones.
+
+      TRANSICIÓN: El código de la descomposición clásica.
+  - t: codigo
+    titulo: "Laboratorio: descomposición clásica 2×12"
+    min: 7
+    fsc: 10.5
+    wc: 7.8
+    codigo: |
+      rng = np.random.default_rng(7)
+      t = np.arange(72)
+      y = pd.Series(100 + .7*t + 12*np.sin(2*np.pi*t/12)
+                    + rng.normal(0, 2, 72))
+      m = 12
+      w = np.r_[.5, np.ones(m - 1), .5] / m       # filtro 2x12
+      tendencia = np.full(len(y), np.nan)
+      tendencia[m//2:-m//2] = np.convolve(y, w, "valid")
+      d = y.to_numpy() - tendencia
+      perfil = np.array([np.nanmean(d[t % m == j])
+                         for j in range(m)])
+      perfil -= perfil.mean()                     # suma cero
+      estacion = perfil[t % m]
+      residuo = y - tendencia - estacion
+      print("perfil:", perfil.round(2))
+      print("faltantes:", int(np.isnan(tendencia).sum()))
+    salida: |2
+        0.30   6.90   9.89
+       11.47  10.09   6.49
+       -1.51  -5.45 -10.78
+      -12.60  -8.93  -5.88
+      faltantes: 12
+    hs: 2.4
+    puntos:
+      - "Máximo ≈ 12 en el **cuarto mes**, mínimo ≈ −12 en el décimo"
+      - Los extremos quedan **NaN**, no cero
+    d: |
+      PROFESOR: El filtro 2×12 se construye con np.r_: medio, once unos y medio, todo entre 12. La convolución "valid" deja seis valores sin calcular en cada extremo.
+
+      PROFESOR: Después restamos la tendencia, promediamos por mes con nanmean y centramos el perfil para que sume cero. El perfil estimado reproduce la onda 12 sen(2πt/12): máximo cerca de 12 en el cuarto mes, mínimo cerca de −12 en el décimo.
+
+      ACTIVIDAD: Ejecuten el script y comparen con seasonal_decompose de statsmodels.
+
+      TRANSICIÓN: Veamos los componentes.
+  - t: figura
+    titulo: Descomposición clásica aditiva
+    min: 4
+    fig: cap07/fig01_descomposicion
+    alt: Serie mensual sintética con su tendencia, componente estacional y residuo estimados
+    puntos:
+      - Los extremos de tendencia y residuo **permanecen ausentes**
+      - "Reconstrucción: T̂ + Ŝ + R̂ = y en las posiciones válidas"
+      - El residuo debe revisarse con su **ACF** (cap. 12)
+    d: |
+      PROFESOR: Cuatro paneles: serie, tendencia, estacionalidad y residuo. El residuo se ve como ruido, pero verificarlo requiere la ACF y la prueba de Ljung–Box, que veremos en el capítulo 12.
+
+      TRANSICIÓN: Una advertencia crucial.
+  - t: cuidado
+    titulo: La media centrada usa el futuro
+    min: 3
+    txt: "Una media centrada usa observaciones **posteriores** a t. Sirve para reconstruir una historia completa, **no** para generar una característica disponible en tiempo real."
+    puntos:
+      - En validación temporal, estimen el patrón **solo con el entrenamiento**
+      - Definan explícitamente cómo **extrapolar** los componentes
+    d: |
+      PROFESOR: Un error que veo cada semestre: aplican seasonal_decompose a toda la serie, usan la tendencia como característica y evalúan. El resultado es espectacular y falso, porque la tendencia en t usa datos de t + 6.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Para T = 75, S = −8 y R = 3, calcula la observación aditiva
+        r: "70"
+      - q: Para T = 120, factor estacional 1.2 y residual 0.9, calcula la observación
+        r: "129.6"
+      - q: Centra el perfil estacional aditivo (1, 5, −2, 4)
+        r: (−1, 3, −4, 2)
+      - q: Obtén la media centrada de longitud tres para (4, 8, 12)
+        r: "8"
+      - q: Calcula los pesos de un filtro 2×6 y verifica que suman uno
+        r: Extremos 1/12 y cinco interiores 1/6; 2/12 + 5/6 = 1
+      - q: ¿Cuántas posiciones faltantes tiene una tendencia centrada de periodo 12 en 60 meses?
+        r: Doce (seis en cada extremo)
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 7.1 a 7.6 del libro.
+
+      PROFESOR: En el 3, la media del perfil es 2; se resta a cada valor.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Tendencia, estacionalidad, ciclo y residuo representan **mecanismos distintos**
+      - Aditivo en unidades; multiplicativo en **proporciones** del nivel
+      - Sin restricciones (suma cero) los componentes **no son únicos**
+      - "Media centrada 2×m: estima la tendencia y cancela la estacionalidad"
+      - STL permite estacionalidad **cambiante**; ninguna descomposición pronostica por sí sola
+    siguiente: "Capítulo 8 · Tendencia, ciclos y estacionalidad: regresión con indicadoras y armónicos."
+    d: |
+      TAREA: Proyecto breve del capítulo 7: simulen una serie aditiva y una multiplicativa, recuperen sus componentes y compárenlos con los verdaderos.
+
+      PROFESOR: La próxima sesión modelamos la tendencia y la estacionalidad con regresión, lo que sí nos permite pronosticar.

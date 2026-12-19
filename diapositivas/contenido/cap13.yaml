@@ -1,0 +1,349 @@
+titulo: Métodos ingenuos de referencia
+corto: Métodos ingenuos
+archivo: Metodos_ingenuos
+subtitulo: El comparador mínimo que todo modelo de pronóstico debe superar
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "2.2 | Pronósticos con modelos ARMA: el comparador mínimo"
+  - "P3 · P4 | Protocolo común de las prácticas"
+objetivos:
+  - Construir las referencias de **media, persistencia, repetición estacional y deriva**
+  - Relacionar el pronóstico ingenuo con una **caminata aleatoria**
+  - Distinguir **origen y horizonte** de un pronóstico
+  - Calcular **MAE, RMSE y MASE** sin usar información futura
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Buenos días. Hoy abrimos la Parte III del curso, la de métodos clásicos de pronóstico. Antes de hablar de ARIMA, de redes neuronales o de cualquier modelo sofisticado, vamos a construir los pronósticos más sencillos que existen. Y les adelanto la idea central de la sesión: un modelo caro tiene que demostrar que le gana a uno barato.
+
+      PROFESOR: Abran el capítulo 13 del libro y tengan a la mano el cuaderno con Python; al final vamos a correr el laboratorio.
+
+      TRANSICIÓN: Veamos qué vamos a lograr hoy.
+  - t: objetivos
+    min: 3
+    d: |
+      PROFESOR: Son cuatro objetivos. Primero, construir cuatro referencias: la media, la persistencia o ingenuo, la estacional y la deriva. Segundo, entender por qué el ingenuo no es un capricho: es el mejor pronóstico posible si la serie es una caminata aleatoria. Tercero, separar dos ideas que se confunden mucho: el origen, que es hasta dónde conozco los datos, y el horizonte, que es cuántos pasos adelante pronostico. Y cuarto, medir errores con MAE, RMSE y MASE sin hacer trampa con el futuro.
+
+      PROFESOR: En el temario ESCOM esto no es un tema aislado, pero es la base de 2.2, pronósticos con ARMA, y de las prácticas 3 y 4: en todas vamos a comparar contra estas referencias.
+
+      TRANSICIÓN: Empiezo con una pregunta para ustedes.
+  - t: pregunta
+    min: 4
+    pregunta: "Una clínica atendió 1,240 consultas este mes. Sin ningún modelo, ¿qué número darían para el **próximo mes**?"
+    opciones:
+      - El promedio de todos los meses anteriores
+      - "1,240: lo mismo que este mes"
+      - Lo que hubo el **mismo mes del año pasado**
+      - Este mes más el crecimiento promedio
+    d: |
+      ACTIVIDAD (2 min): Pidan que voten levantando la mano por A, B, C o D. Anoten en el pizarrón cuántos votos tiene cada opción.
+
+      PREGUNTA AL GRUPO: ¿Por qué eligieron esa opción? ¿Qué tendría que pasar con la serie para que su opción fuera la mejor?
+
+      RESPUESTAS ESPERADAS: Si la demanda es estable, la media. Si cambia poco a poco y sin patrón, lo mismo que este mes. Si hay temporada de enfermedades respiratorias, el mismo mes del año pasado. Si la clínica está creciendo, sumar el crecimiento.
+
+      PROFESOR: Fíjense que acaban de inventar las cuatro referencias del capítulo. Ninguna es "tonta": cada una es razonable bajo una hipótesis distinta sobre la serie. Esa es la lección de hoy.
+
+      TRANSICIÓN: Formalicemos esa intuición.
+  - t: seccion
+    num: 1
+    titulo: El valor de una referencia
+    sub: Media, persistencia, repetición estacional y deriva
+    min: 1
+    d: |
+      PROFESOR: Primera sección: qué es una referencia y cómo se escribe cada una con notación precisa.
+  - t: texto
+    titulo: Toda predicción necesita un punto de comparación
+    min: 5
+    puntos:
+      - Un modelo costoso debe justificar **qué gana** frente a alternativas sencillas
+      - Una referencia **no es un mal modelo**: puede ser óptima bajo hipótesis particulares
+      - "**Origen** T: último dato conocido · **horizonte** h ≥ 1: pasos hacia adelante"
+      - La barra vertical recuerda que el pronóstico usa **solo** la información hasta T
+      - Si los datos se revisan después, se usa la versión disponible **al emitir** el pronóstico
+    eq: \hat y_{T+h\mid T} = f(y_1,\dots,y_T)
+    nota: "Ejemplo: con datos hasta diciembre (T), pronosticar marzo es h = 3."
+    d: |
+      PROFESOR: La notación que vamos a usar todo el semestre es y gorro sub T más h barra T. Léanla así: "el pronóstico del valor en T más h, hecho con lo que sé hasta T". La barra es muy importante: es un recordatorio de que no puedo usar nada posterior a T.
+
+      PROFESOR: Pongan atención al último punto. En salud y en economía los datos se revisan: el INEGI publica una cifra preliminar del PIB y meses después la corrige. Si yo evalúo mi modelo con la cifra corregida, le estoy dando información que no tenía cuando pronosticó.
+
+      PREGUNTA AL GRUPO: Si hoy es 31 de diciembre y quiero el pronóstico de marzo, ¿cuánto valen T y h?
+
+      RESPUESTA ESPERADA: T es diciembre y h vale 3.
+
+      TRANSICIÓN: Ahora sí, las cuatro referencias.
+  - t: tarjetas
+    titulo: Cuatro referencias, cuatro hipótesis sobre la serie
+    min: 6
+    items:
+      - cab: Media
+        txt: Pronostica el promedio histórico. Útil si el **nivel no cambia** y el pasado es representativo.
+      - cab: Ingenuo
+        txt: Repite la **última observación**. Óptimo si la serie es una caminata aleatoria.
+      - cab: Estacional
+        txt: Repite el **último ciclo completo**. Útil con patrón anual o semanal marcado.
+      - cab: Deriva
+        txt: Extiende el **cambio medio** por periodo. Útil si hay crecimiento sostenido.
+    eq:
+      - \bar y_T
+      - y_T
+      - y_{T-m+1+((h-1)\bmod m)}
+      - y_T + h\,\hat d
+    d: |
+      PROFESOR: Aquí están, con su fórmula abajo de cada tarjeta, en el mismo orden. Cada una corresponde a una creencia sobre cómo se comporta la serie.
+
+      PROFESOR: La media cree que nada cambia. El ingenuo cree que el mejor resumen del futuro es el último dato. El estacional cree que el año se repite. La deriva cree que la tendencia reciente continúa.
+
+      PREGUNTA AL GRUPO: Piensen en la afluencia diaria del Metro. ¿Qué referencia usarían para pronosticar el próximo lunes?
+
+      RESPUESTA ESPERADA: El ingenuo estacional con periodo 7: el lunes anterior. Un domingo se parece poco a un lunes, así que el ingenuo simple fallaría.
+
+      TRANSICIÓN: Veamos por qué la media y el ingenuo son óptimos en ciertos casos.
+  - t: eq
+    titulo: Media histórica y persistencia
+    min: 6
+    eqs:
+      - \hat y_{T+h\mid T} = \bar y_T = \frac{1}{T}\sum_{t=1}^{T} y_t
+      - Y_t = Y_{t-1} + \varepsilon_t \;\Rightarrow\; Y_{T+h} = Y_T + \sum_{j=1}^{h}\varepsilon_{T+j}
+      - \E(Y_{T+h}\mid\mathcal F_T)=Y_T,\qquad \Var = h\,\sigma^2
+    puntos:
+      - La media **minimiza** la suma de cuadrados respecto de una constante
+      - En una caminata aleatoria, el ingenuo es la **mejor predicción** bajo pérdida cuadrática
+      - La incertidumbre **crece con √h**
+      - "Intervalo del 95 %: y_T ± 1.96 σ √h (gaussiano, σ conocida)"
+    d: |
+      PROFESOR: Dos resultados rápidos. Primero, la media: si derivo la suma de cuadrados de y_t menos c respecto de c e igualo a cero, me sale c igual a la media. Por eso la media es el mejor valor constante. Háganlo en su cuaderno, es una línea.
+
+      PROFESOR: Segundo, la persistencia. Si la serie es una caminata aleatoria, el valor en T más h es el valor actual más la suma de h choques futuros que tienen media cero. Entonces la esperanza condicional es simplemente y_T. Pero la varianza se acumula: h veces sigma cuadrada.
+
+      PREGUNTA AL GRUPO: Si sigma vale 2, ¿cuál es la desviación estándar del error a cuatro pasos?
+
+      RESPUESTA ESPERADA: 2 por raíz de 4, o sea 4. Este es el ejercicio 13.5 del libro.
+
+      PROFESOR: Ojo: el intervalo de 1.96 por sigma por raíz de h supone normalidad y sigma conocida. Con parámetros estimados es solo una aproximación.
+
+      TRANSICIÓN: Faltan la estacional y la deriva.
+  - t: eq
+    titulo: Referencia estacional y deriva
+    min: 5
+    eqs:
+      - \hat y_{T+h\mid T} = y_{T-m+1+((h-1)\bmod m)}
+      - \hat d = \frac{y_T - y_1}{T-1},\qquad \hat y_{T+h\mid T} = y_T + h\,\hat d
+    puntos:
+      - m = 12 en series mensuales con ciclo anual; m = 7 en diarias con patrón semanal
+      - El periodo sale del **calendario real**, no del número de filas
+      - La deriva es la **media de las primeras diferencias** (suma telescópica)
+      - Es frágil porque depende de **solo dos observaciones**
+    d: |
+      PROFESOR: La fórmula estacional parece complicada, pero solo dice: "ve al último ciclo completo y toma la misma fase". El módulo hace que, si h es mayor que m, el ciclo se repita.
+
+      PROFESOR: Un error típico en las prácticas: tienen datos diarios con huecos, ponen m igual a 7 y cuentan filas. Si faltan días, la fila de hace 7 posiciones ya no es el mismo día de la semana. Primero se regulariza el calendario.
+
+      PROFESOR: La deriva: el promedio de las diferencias y_t menos y_{t-1} se reduce, por cancelación telescópica, al último menos el primero entre T menos 1. Por eso, aunque parece usar todas las diferencias, en realidad solo dependen de los extremos.
+
+      PREGUNTA AL GRUPO: ¿Qué pasa con la deriva si el primer dato de la serie es atípico?
+
+      RESPUESTA ESPERADA: La pendiente queda sesgada y todos los pronósticos se desplazan.
+
+      TRANSICIÓN: Hagamos un ejemplo completo a mano.
+  - t: ejemplo
+    titulo: "Ejemplo 13.1: cuatro referencias a mano"
+    min: 10
+    enunciado: "Serie trimestral (20, 24, 30, 26, 24, 28, 34, 30), con T = 8 y m = 4. Calcula los pronósticos de las cuatro referencias para los cuatro trimestres siguientes."
+    h_en: 1.3
+    tabla:
+      encab: [Método, h=1, h=2, h=3, h=4]
+      filas:
+        - [Media, 27, 27, 27, 27]
+        - [Ingenuo, 30, 30, 30, 30]
+        - [Estacional, 24, 28, 34, 30]
+        - [Deriva, 31.43, 32.86, 34.29, 35.71]
+    pasos:
+      - "Media: 216 / 8 = **27**"
+      - "Ingenuo: última observación = **30**"
+      - "Estacional: último ciclo = **(24, 28, 34, 30)**"
+      - "Deriva: (30 − 20) / 7 = 10/7 ≈ **1.4286** por trimestre"
+      - "Deriva a h pasos: 30 + h · 1.4286"
+      - "Si el primer trimestre futuro vale 26: error del ingenuo = **−4**; del estacional = **2**"
+    resultado: "La calidad en los demás horizontes **no se conoce** hasta observarlos."
+    d: |
+      ACTIVIDAD (5 min): Antes de mostrar la solución, pidan que en parejas calculen las cuatro filas de la tabla. Den 4 minutos. Pueden tapar la columna de la solución si proyectan.
+
+      PROFESOR: Vamos paso a paso. La suma es 216, entre 8 da 27. El ingenuo es el último dato, 30. El estacional toma el último ciclo de cuatro trimestres: 24, 28, 34 y 30, en ese orden. La deriva es 30 menos 20 entre 7, que es 10 séptimos, más o menos 1.43 por trimestre.
+
+      PREGUNTA AL GRUPO: ¿Cuánto vale la deriva a dos pasos?
+
+      RESPUESTA ESPERADA: 30 más 2 por 1.4286, que es 32.86.
+
+      PROFESOR: Ahora supongamos que el primer trimestre futuro vale 26. Error significa observado menos pronosticado: para el ingenuo, 26 menos 30 es menos 4; para el estacional, 26 menos 24 es 2. En un paso gana el estacional. Pero noten la última línea: no sabemos qué pasa en los demás horizontes hasta observarlos. No declaren ganador con un solo dato.
+
+      TRANSICIÓN: Pensemos qué dice esta serie de sí misma.
+  - t: pregunta
+    min: 4
+    etiqueta: ACTIVIDAD EN PAREJAS
+    pregunta: "En la serie del ejemplo, los terceros trimestres (30 y 34) siempre son los más altos. ¿Qué referencia esperarían que gane a largo plazo, y qué riesgo tiene la deriva aquí?"
+    fsp: 26
+    d: |
+      ACTIVIDAD (3 min): Discutan en parejas y luego pidan a dos parejas que compartan.
+
+      RESPUESTAS ESPERADAS: Hay un patrón estacional claro y un ligero crecimiento entre años (el primer año promedia 25 y el segundo 29). La estacional captura el patrón pero no el crecimiento; la deriva captura el crecimiento pero ignora el patrón, y además su pendiente se calculó con el 20 y el 30, que están en fases distintas del ciclo.
+
+      PROFESOR: Esta discusión anticipa Holt-Winters, que combina las dos cosas: un estado de pendiente y un estado estacional. Lo veremos en el capítulo 18.
+
+      TRANSICIÓN: ¿Cómo decidimos con números quién gana? Con métricas.
+  - t: seccion
+    num: 2
+    titulo: Evaluación temporal y métricas
+    sub: MAE, RMSE y MASE con un protocolo que no use el futuro
+    min: 1
+    d: |
+      PROFESOR: Segunda sección: cómo medir y cómo organizar los datos para que la medición sea honesta.
+  - t: texto
+    titulo: Tres métricas para comparar pronósticos
+    min: 6
+    puntos:
+      - "**MAE**: error absoluto medio, en las unidades de la variable"
+      - "**RMSE**: raíz del error cuadrático medio; penaliza más los errores grandes"
+      - "**MASE**: MAE dividido entre el error ingenuo medio **dentro de la historia**"
+      - Se usa m = 1 (escala no estacional) o el periodo pertinente
+      - Si el denominador es cero, el MASE **no está definido**
+    eq:
+      - e_h = y_{T+h} - \hat y_{T+h\mid T}
+      - \text{MASE}=\frac{\text{MAE}}{\frac{1}{T-m}\sum_{t=m+1}^{T}|y_t-y_{t-m}|}
+    d: |
+      PROFESOR: MAE y RMSE ya los conocen del capítulo 1. Lo nuevo es el MASE de Hyndman y Koehler. La idea es escalar: divido mi MAE de prueba entre lo que se equivocaría el ingenuo, en promedio, dentro de la historia. Así puedo comparar series de distinta escala, por ejemplo consultas y temperaturas.
+
+      PROFESOR: Un detalle fino que viene en el libro: MASE menor que uno significa que mi MAE de prueba es menor que el error ingenuo medio en la historia. No significa automáticamente que le gané al ingenuo en esa misma prueba. Para eso comparo los MAE directamente.
+
+      PREGUNTA AL GRUPO: ¿Cuándo el denominador vale cero?
+
+      RESPUESTA ESPERADA: Cuando la historia es constante con periodo m: todas las diferencias estacionales son cero. En ese caso el MASE no está definido y no se le suma una constante arbitraria.
+
+      TRANSICIÓN: Ahora el protocolo que usaremos en toda la Parte III.
+  - t: def
+    titulo: Protocolo común de la Parte III
+    min: 5
+    nombre: Simulación y división temporal
+    txt: "72 meses de demanda ficticia, semilla 13: tendencia lineal, ciclo anual y ruido gaussiano."
+    eq: y_t = 80 + 0.55\,t + 9\sin(2\pi t/12) + \varepsilon_t,\qquad \varepsilon_t \iid N(0,4)
+    puntos:
+      - "Meses **1–48** entrenamiento · **49–60** validación de hiperparámetros · **61–72** prueba, una sola vez"
+      - Tras elegir hiperparámetros se **reajusta con 1–60** y se pronostican los 12 meses de prueba de una vez
+      - Ningún modelo se actualiza con las observaciones de prueba
+    d: |
+      PROFESOR: Este protocolo es el corazón de las prácticas 3 y 4. Simulamos 72 meses: una recta que crece 0.55 por mes, una onda anual de amplitud 9 y ruido con varianza 4. Usamos la semilla 13 para que todos obtengan exactamente los mismos números.
+
+      PROFESOR: Tres bloques. Con los primeros 48 meses entreno; con los meses 49 a 60 elijo hiperparámetros, por ejemplo la ventana de un promedio; y con los últimos 12 evalúo una sola vez. Si después de ver la prueba cambio el modelo, la prueba ya no es prueba.
+
+      PREGUNTA AL GRUPO: ¿Por qué no podemos revolver los meses al azar, como en un train_test_split de machine learning?
+
+      RESPUESTA ESPERADA: Porque estaríamos entrenando con el futuro para predecir el pasado; la dependencia temporal rompe el supuesto de observaciones intercambiables.
+
+      TRANSICIÓN: Veamos el código.
+  - t: codigo
+    titulo: "Laboratorio: las cuatro referencias en Python"
+    min: 6
+    codigo: |
+      import numpy as np
+
+      def referencias(x, h, m=12):
+          x = np.asarray(x)
+          return {
+              "Media": np.repeat(x.mean(), h),
+              "Ingenuo": np.repeat(x[-1], h),
+              "Estacional": np.resize(x[-m:], h),
+              "Deriva": x[-1] + np.arange(1, h + 1)
+                        * (x[-1] - x[0]) / (len(x) - 1),
+          }
+    salida: |
+      MAE de prueba (meses 61-72)
+      Media        18.444
+      Ingenuo       8.021
+      Estacional    4.788
+      Deriva        7.717
+    puntos:
+      - Supone T ≥ m, T > 1 y **sin faltantes**
+      - np.resize repite el ciclo si h > m
+      - "Archivo: codigo/parte3/metodos_clasicos.py"
+    d: |
+      PROFESOR: Todo cabe en una función. Fíjense en np.resize: toma el último ciclo y lo repite tantas veces como haga falta para llenar h posiciones. Por eso funciona aunque pronostique más de un año.
+
+      PROFESOR: En la salida, la referencia estacional gana con MAE de 4.8, y la media es por mucho la peor, 18.4. ¿Por qué tan mala? Porque ignora un crecimiento de 0.55 por 12, unas 6.6 unidades por año.
+
+      ACTIVIDAD: Pidan que ejecuten python codigo/parte3/metodos_clasicos.py y verifiquen que obtienen los mismos números. Si alguien obtiene otros, probablemente cambió la semilla o la división.
+
+      TRANSICIÓN: Veámoslo en una gráfica.
+  - t: figura
+    titulo: Las cuatro referencias en el horizonte de prueba
+    min: 5
+    fig: cap13/fig01_referencias
+    alt: Serie mensual simulada con los pronósticos de media, ingenuo, estacional y deriva para los meses 61 a 72
+    puntos:
+      - La línea vertical separa **historia** y **futuro**
+      - La estacional sigue la forma de la onda anual
+      - Media e ingenuo son **líneas horizontales**
+      - La deriva crece, pero **no oscila**
+      - Con otra semilla el orden **puede cambiar**
+    d: |
+      PROFESOR: Observen la gráfica. La media queda muy por debajo porque promedia desde el mes 1. El ingenuo y la deriva son casi rectas; la estacional es la única que reproduce la onda.
+
+      PREGUNTA AL GRUPO: ¿Por qué digo que con otra semilla el orden puede cambiar?
+
+      RESPUESTA ESPERADA: Porque el resultado depende de un solo bloque de 12 meses. El ruido del último ciclo y la fase en que cae el origen influyen. Un experimento serio evalúa en varios orígenes, como veremos en el capítulo 34.
+
+      TRANSICIÓN: Un par de advertencias antes de los ejercicios.
+  - t: cuidado
+    titulo: Errores frecuentes al evaluar referencias
+    min: 4
+    txt: "Detectar el periodo, una ruptura o el mejor parámetro **mirando toda la serie** antes de dividirla es fuga de información: la evaluación resulta optimista."
+    puntos:
+      - Comparar con una sola referencia (siempre incluyan la **estacional** si hay ciclo)
+      - Usar la versión revisada de los datos en lugar de la disponible al emitir el pronóstico
+      - "Interpretar MASE < 1 como \"le gané al ingenuo en la prueba\""
+    d: |
+      PROFESOR: La fuga de información es el error más común en sus prácticas. Si grafican toda la serie, ven el pico del mes 65 y luego eligen un modelo que lo capture, ya contaminaron la prueba.
+
+      PROFESOR: En el reporte de la práctica 3 les voy a pedir que siempre incluyan las cuatro referencias en la tabla. Un modelo que no le gana a la estacional no se entrega como solución.
+
+      TRANSICIÓN: Pasemos a practicar.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 8
+    items:
+      - q: Calcula los pronósticos por media e ingenuo para (4, 6, 8, 10)
+        r: Media 7, ingenuo 10
+      - q: Calcula la deriva y pronostica dos pasos para esa serie
+        r: Deriva 2; pronósticos 12 y 14
+      - q: Con m = 2 y (4, 6, 8, 10), pronostica tres pasos con el ingenuo estacional
+        r: 8, 10 y 8
+      - q: Con errores (2, −1, 3), calcula MAE y RMSE
+        r: MAE 2; RMSE √(14/3) ≈ 2.160
+      - q: Calcula la desviación estándar predictiva a cuatro pasos para σ = 2 en una caminata
+        r: "4"
+      - q: ¿Cuándo no está definido el MASE?
+        r: Cuando la historia es constante con periodo m (denominador cero)
+    d: |
+      ACTIVIDAD (6 min): Resuelvan individualmente los seis ejercicios; son los del libro, sección 13.7. Después revisamos en voz alta. Las respuestas están abajo en estas notas.
+
+      PROFESOR: Para el ejercicio 3, recuerden la fórmula: el último ciclo de longitud 2 es (8, 10), y se repite: 8, 10, 8.
+
+      PROFESOR: Para el 4, el RMSE es raíz de (4 + 1 + 9) entre 3, que es raíz de 14 tercios.
+
+      TRANSICIÓN: Cerremos con las ideas clave.
+  - t: cierre
+    min: 3
+    puntos:
+      - Toda evaluación de pronósticos necesita **referencias sencillas**
+      - Cada referencia es óptima bajo **una hipótesis distinta** sobre la serie
+      - El ingenuo es la mejor predicción de una **caminata aleatoria**
+      - Se evalúa con un **protocolo temporal**: entrenar, validar y probar una sola vez
+      - El MASE permite comparar series de **distinta escala**
+    siguiente: "Capítulo 14 · Regresión lineal temporal: tendencias, calendario e intervalos de predicción."
+    d: |
+      PROFESOR: Resumiendo: hoy construimos el piso. A partir de ahora, cada modelo que veamos lo vamos a poner en la misma tabla contra estas cuatro referencias.
+
+      TAREA: Proyecto breve del capítulo 13. Elijan una serie mensual con calendario completo, documenten fuente, fecha de corte y unidad, construyan las cuatro referencias y guarden las predicciones antes de revelar la prueba.
+
+      PROFESOR: La próxima sesión veremos la regresión lineal con el tiempo como variable: cómo agregar el calendario y cómo construir intervalos de predicción. Nos vemos.

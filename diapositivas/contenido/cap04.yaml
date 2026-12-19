@@ -1,0 +1,277 @@
+titulo: Estadística descriptiva temporal
+corto: Estadística descriptiva
+archivo: Estadistica_descriptiva
+subtitulo: Resúmenes, ventanas móviles y una primera medida de dependencia
+parte: Parte I · Fundamentos
+temario:
+  - "1.1.3 | Medidas de dependencia (versión descriptiva)"
+  - "1.1.5 | Anticipo: estimación formal de la correlación (cap. 12)"
+objetivos:
+  - Calcular medidas de **localización, dispersión y posición**
+  - Distinguir la **varianza muestral** de la **autocovarianza**
+  - Analizar **ventanas móviles** y resúmenes por calendario
+  - Interpretar una **autocorrelación descriptiva** sin atribuirle causalidad
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Hoy volvemos a los datos. Las medidas descriptivas que conocen de Estadística (media, mediana, varianza) siguen siendo útiles, pero en series de tiempo tienen límites: no ven el orden. Por eso agregamos ventanas móviles y la autocorrelación.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo cubre el tema 1.1.3 del programa, medidas de dependencia, en su versión descriptiva. La parte formal, con bandas de significancia y pruebas, es el tema 1.1.5 y la vemos en el capítulo 12.
+
+      TRANSICIÓN: Una pregunta para empezar.
+  - t: pregunta
+    min: 3
+    pregunta: "Dos semanas tienen la **misma temperatura media**: 20 °C. Una fue de calentamiento y la otra de enfriamiento. ¿Qué medida o gráfica las distinguiría?"
+    d: |
+      ACTIVIDAD (2 min): Respuestas libres.
+
+      RESPUESTAS ESPERADAS: La gráfica de línea en orden temporal; las diferencias Δy_t (positivas en una, negativas en la otra); la pendiente de una regresión contra el tiempo.
+
+      PROFESOR: Exacto. La media, la mediana y la varianza son invariantes a permutaciones: si revuelvo los días, no cambian. Para describir una serie necesitamos medidas que dependan del orden.
+
+      TRANSICIÓN: Primero, las medidas clásicas.
+  - t: texto
+    titulo: Localización y dispersión
+    min: 5
+    puntos:
+      - "La **mediana** es robusta ante extremos; la media no"
+      - "**IQR** = Q3 − Q1 resume la dispersión central; especifiquen el método de cuantiles"
+      - "**MAD** = mediana(|y_t − ỹ|); × 1.4826 estima σ bajo normalidad"
+      - No confundan esta MAD con el **error absoluto medio** de un pronóstico
+      - "Denominador T (describir) o T − 1 (estimar bajo i.i.d.); con dependencia serial, **ninguno** es insesgado"
+    eq:
+      - \bar y=\frac1T\sum_{t=1}^{T}y_t,\qquad s^2=\frac{1}{T-1}\sum_{t=1}^{T}(y_t-\bar y)^2
+    d: |
+      PROFESOR: Repasemos rápido. La mediana resiste valores extremos; la MAD es la versión robusta de la desviación estándar.
+
+      PROFESOR: Un detalle que les va a aparecer en pandas y numpy: pandas usa T − 1 por defecto en std, numpy usa T. Siempre declaren cuál usan.
+
+      PROFESOR: Y la sutileza del último punto: el T − 1 corrige el sesgo cuando las observaciones son independientes. En una serie con autocorrelación positiva, la varianza muestral tiende a subestimar la del proceso aunque usen T − 1.
+
+      TRANSICIÓN: Calculemos todo para una serie conocida.
+  - t: ejemplo
+    titulo: "Ejemplo 4.1: medidas descriptivas"
+    min: 7
+    enunciado: "Para (10, 12, 15, 18, 20, 22, 25, 28) calcula media, mediana, varianzas, cuartiles, IQR y MAD."
+    h_en: 0.9
+    tabla:
+      encab: [y_t, y_t − 18.75, Cuadrado]
+      filas:
+        - [10, -8.75, 76.5625]
+        - [15, -3.75, 14.0625]
+        - [20, 1.25, 1.5625]
+        - [28, 9.25, 85.5625]
+        - [Total (8), "0", 273.5]
+    pasos:
+      - "Media 150/8 = **18.75**; mediana (18 + 20)/2 = **19**"
+      - "Varianza con T: 273.5/8 = **34.1875**; con T − 1: **39.0714** (s = 6.2507)"
+      - "Q1 = 12 + 0.75(3) = **14.25**; Q3 = 22 + 0.25(3) = **22.75**; IQR = **8.5**"
+      - "|y − 19| = (9, 7, 4, 1, 1, 3, 6, 9) → ordenadas (1, 1, 3, 4, 6, 7, 9, 9)"
+      - "MAD = (4 + 6)/2 = **5**"
+    resultado: "La tabla muestra cuatro de las ocho filas; la suma de los ocho cuadrados es **273.5**."
+    d: |
+      ACTIVIDAD (4 min): Calculen media, mediana y MAD individualmente; la varianza háganla con la tabla del libro.
+
+      PROFESOR: Los cuartiles con interpolación lineal en la posición (T − 1)p con base cero. Para Q1, la posición es 7 por 0.25, 1.75: entre el segundo valor, 12, y el tercero, 15, a tres cuartos del camino. Por eso 12 + 0.75 por 3.
+
+      PREGUNTA AL GRUPO: Si cambio el 28 por 280, ¿qué medidas cambian mucho y cuáles casi nada?
+
+      RESPUESTA ESPERADA: La media y la desviación estándar cambian mucho; la mediana y la MAD no cambian.
+
+      TRANSICIÓN: Ahora, medidas que sí ven el tiempo: las ventanas móviles.
+  - t: eq
+    titulo: Estadísticas móviles
+    min: 5
+    eqs:
+      - \bar y_t^{(m)}=\frac1m\sum_{j=0}^{m-1}y_{t-j}
+      - s_t^{(m)}=\sqrt{\frac{1}{m-1}\sum_{j=0}^{m-1}\big(y_{t-j}-\bar y_t^{(m)}\big)^2}
+    puntos:
+      - "Ventana **retrospectiva** de longitud m ≥ 2"
+      - Con faltantes, declaren **cuántos valores válidos** exigen
+      - "Para **describir** pueden incluir y_t; para **predecir** y_t deben terminar en t − 1"
+      - "Siete filas **no siempre** son siete días: depende del calendario"
+    d: |
+      PROFESOR: Las estadísticas móviles calculan la media y la desviación estándar en una ventana que se desplaza. Así vemos cómo cambian el nivel y la dispersión a lo largo del tiempo.
+
+      PROFESOR: El último punto: si su serie diaria tiene huecos, rolling(7) toma siete filas, que pueden abarcar diez días. En pandas pueden usar rolling("7D") para una ventana de duración fija.
+
+      TRANSICIÓN: Calculemos una ventana de tres.
+  - t: ejemplo
+    titulo: "Ejemplo 4.2: ventana de longitud tres"
+    min: 5
+    enunciado: "Calcula la media y la desviación estándar móviles de longitud 3 para la serie (10, 12, 15, 18, 20, 22, 25, 28)."
+    h_en: 1.0
+    tabla:
+      encab: [t, Último, Media, Desv. est.]
+      filas:
+        - [3, 15, 12.333, 2.517]
+        - [4, 18, 15.000, 3.000]
+        - [5, 20, 17.667, 2.517]
+        - [6, 22, 20.000, 2.000]
+        - [7, 25, 22.333, 2.517]
+        - [8, 28, 25.000, 3.000]
+    pasos:
+      - "En t = 3: (10, 12, 15), media 37/3 = **12.333**"
+      - "Desviación: √[(5.444 + 0.111 + 7.111)/2] ≈ **2.5166**"
+      - "En t = 4: (12, 15, 18), media **15** y desviación **3**"
+      - Las dos primeras posiciones **no tienen** ventana completa
+    resultado: "La media móvil **va detrás** de la serie: en t = 8 vale 25 cuando el dato es 28."
+    d: |
+      PROFESOR: Calculen ustedes t = 5: los valores 15, 18 y 20.
+
+      RESPUESTA ESPERADA: Media 53/3 = 17.667 y desviación 2.517.
+
+      PREGUNTA AL GRUPO: ¿Por qué la media móvil siempre queda por debajo del último valor en esta serie?
+
+      RESPUESTA ESPERADA: Porque la serie crece y la ventana promedia valores anteriores, más bajos. Es el retraso de la media móvil, que estudiaremos formalmente en el capítulo 15.
+
+      TRANSICIÓN: Veámoslo en la serie del laboratorio.
+  - t: figura
+    titulo: Media y desviación estándar móviles de 12 meses
+    min: 4
+    fig: cap04/fig01_movil
+    alt: Serie mensual sintética con su media móvil y su desviación estándar móvil de 12 meses
+    puntos:
+      - Las ventanas incompletas **no se dibujan**
+      - La media móvil de 12 meses **elimina el ciclo anual**
+      - La dispersión móvil mezcla **ruido, tendencia y estacionalidad**
+      - Ventana pequeña responde rápido pero es ruidosa; grande, estable pero lenta
+    d: |
+      PROFESOR: Con una ventana de 12 meses, la media móvil borra la onda anual y deja ver la tendencia. Esa es la idea de la descomposición clásica del capítulo 7.
+
+      PROFESOR: La desviación estándar móvil no es solo el ruido: dentro de cada ventana de 12 meses hay un ciclo completo y algo de tendencia. Por eso no es una medida de la incertidumbre del pronóstico.
+
+      TRANSICIÓN: La medida que sí captura la dependencia: la autocorrelación.
+  - t: def
+    titulo: Autocovarianza y autocorrelación muestrales
+    min: 5
+    nombre: ACF muestral
+    txt: "Mide la asociación entre la serie y su propia versión desplazada k periodos, usando **una sola media** global y denominador T."
+    eq:
+      - \hat\gamma(k)=\frac1T\sum_{t=k+1}^{T}(y_t-\bar y)(y_{t-k}-\bar y),\qquad \hat\rho(k)=\frac{\hat\gamma(k)}{\hat\gamma(0)}
+    puntos:
+      - Otros estimadores usan T − k; **no los mezclen** sin documentarlo
+      - La correlación de Pearson entre vectores desplazados **no coincide** necesariamente con esta ACF
+    d: |
+      PROFESOR: Esta es la definición que usaremos todo el curso, la de statsmodels. Fíjense en dos detalles: se centra con la media global, no con la media de cada vector desplazado, y se divide entre T, no entre T − k.
+
+      PROFESOR: ¿Por qué entre T? Porque garantiza que la matriz de autocovarianzas sea semidefinida positiva, algo que necesitaremos al estimar modelos AR en el capítulo 12.
+
+      PREGUNTA AL GRUPO: Si calculo np.corrcoef(y[1:], y[:-1]), ¿obtengo exactamente ρ̂(1)?
+
+      RESPUESTA ESPERADA: No; Pearson centra cada vector con su propia media y normaliza con sus propias desviaciones.
+
+      TRANSICIÓN: Calculémosla a mano.
+  - t: ejemplo
+    titulo: "Ejemplo 4.3: autocorrelación de rezago uno"
+    min: 6
+    enunciado: "Calcula ρ̂(1) para la serie de ocho valores, usando las desviaciones d_t = y_t − 18.75 del ejemplo 4.1."
+    h_en: 1.2
+    eq:
+      - \hat\rho(1)=\frac{168.4375}{273.5}\approx 0.6159
+    pasos:
+      - "Productos d_t · d_(t−1): 59.0625, 25.3125, 2.8125, −0.9375, 4.0625, 20.3125, 57.8125"
+      - "Suma: **168.4375**"
+      - "Denominador: suma de cuadrados **273.5**"
+      - "ρ̂(1) ≈ **0.6159**: asociación positiva"
+    resultado: "Una **tendencia** produce autocorrelación alta aunque los errores sean independientes: no prueba AR(1) ni causalidad."
+    d: |
+      ACTIVIDAD (3 min): Verifiquen dos de los productos: por ejemplo (−6.75)(−8.75) = 59.0625.
+
+      PROFESOR: El resultado, 0.62, dice que valores altos tienden a seguir a valores altos. Pero ojo con la interpretación: esta serie es casi una recta. La autocorrelación alta viene de la tendencia, no de una "memoria" del proceso.
+
+      PREGUNTA AL GRUPO: ¿Qué esperan que pase con ρ̂(1) si la calculo sobre las primeras diferencias?
+
+      RESPUESTA ESPERADA: Baja mucho, porque las diferencias (2, 3, 3, 2, 2, 3, 3) oscilan sin tendencia. Es el ejercicio de programación 4.8.
+
+      TRANSICIÓN: Resúmenes por calendario.
+  - t: cuidado
+    titulo: Resúmenes por calendario y valores extremos
+    min: 4
+    txt: "Una media por grupo (mes, día de la semana) debe acompañarse de su **número de observaciones**: una media de dos lunes no tiene el respaldo de una de cincuenta."
+    puntos:
+      - Con un solo año, diciembre puede superar a enero **solo por la tendencia**
+      - "Q3 + 1.5 IQR **identifica** valores para investigar; no justifica borrarlos"
+      - Un umbral global en una serie estacional marca como anómalos los **picos habituales**
+    d: |
+      PROFESOR: Estos tres puntos aparecen mucho en los proyectos. El primero: si solo tienen un año y la serie crece, comparar meses mezcla estacionalidad y tendencia.
+
+      PROFESOR: El tercero es importante para detección de anomalías: en el Metro, la afluencia de un domingo es "atípica" respecto de toda la serie, pero es completamente normal para un domingo. El umbral debe ser condicional al calendario.
+
+      TRANSICIÓN: El código.
+  - t: codigo
+    titulo: "Laboratorio: resumen estadístico en Python"
+    min: 6
+    fsc: 11.5
+    codigo: |
+      import numpy as np
+      import pandas as pd
+      y = np.array([10, 12, 15, 18, 20, 22, 25, 28])
+      s = pd.Series(y, index=pd.date_range("2026-01-01",
+                                           periods=8, freq="D"))
+      print(s.describe().round(4))
+      print(pd.DataFrame({
+          "media3": s.rolling(3).mean(),
+          "desv3": s.rolling(3).std(ddof=1)}).round(3))
+      z = y - y.mean()
+      rho1 = (z[1:] @ z[:-1]) / (z @ z)
+      print("rho1 =", round(rho1, 4))
+    salida: |
+      mean     18.7500
+      std       6.2507
+      25%      14.2500
+      50%      19.0000
+      75%      22.7500
+      ...
+      rho1 = 0.6159
+    hs: 3.1
+    puntos:
+      - rolling produce **NaN** sin historia suficiente
+      - La ACF manual controla **exactamente** la convención
+    d: |
+      PROFESOR: describe() da en una línea lo que hicimos a mano; noten que std usa T − 1 y los cuartiles coinciden con los nuestros porque pandas usa interpolación lineal por defecto.
+
+      PROFESOR: Las dos últimas líneas calculan la ACF de rezago uno con productos punto: el numerador es el producto de la serie centrada con su versión desplazada.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Calcula media, mediana y varianza muestral de (2, 4, 6)
+        r: 4, 4 y 4
+      - q: Calcula la MAD sin escalar de (1, 2, 3, 4, 100)
+        r: "1"
+      - q: Calcula las medias móviles de dos valores de (2, 5, 9, 10)
+        r: 3.5, 7 y 9.5
+      - q: Calcula ρ̂(1), con la convención del capítulo, para (1, 2, 3)
+        r: "0 (productos (−1)(0) + (0)(1) = 0)"
+      - q: ¿Cuántos valores válidos produce una media móvil de 7 en una serie completa de 30?
+        r: "24"
+      - q: ¿Por qué la ACF de una serie con tendencia puede ser positiva y alta?
+        r: Porque los valores alejados de la media global se agrupan al inicio y al final; la tendencia induce la asociación
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 4.1 a 4.5 y la pregunta 5.
+
+      PROFESOR: El ejercicio 4 tiene truco: la serie (1, 2, 3) es una recta perfecta, pero con la convención de denominador T y media global, ρ̂(1) da cero. Con tan pocos datos, la ACF muestral es muy poco confiable.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Media, mediana, IQR y MAD resumen nivel y dispersión; **mediana y MAD** son robustas
+      - Declaren el **denominador**; con dependencia serial ninguno es insesgado
+      - Las estadísticas móviles describen cambios locales; como predictores terminan en **t − 1**
+      - La ACF muestral mide asociación serial; **una tendencia basta** para que sea alta
+    siguiente: "Capítulo 5 · Manipulación de datos temporales con Python: calendarios, auditoría, agregación y características sin fuga."
+    d: |
+      PROFESOR: Lo que se llevan: las medidas clásicas no ven el orden; las ventanas y la ACF sí, pero hay que interpretarlas con cuidado.
+
+      TAREA: Proyecto breve del capítulo 4: estadísticos globales y por ventana de una serie real, una tabla por calendario con número de registros y la ACF con su convención explícita.
+
+      PROFESOR: La próxima sesión es muy práctica: cómo pasar de registros crudos a una serie limpia en pandas, sin fugas de información.

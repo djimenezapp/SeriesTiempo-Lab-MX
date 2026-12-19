@@ -1,0 +1,214 @@
+titulo: Método de Holt
+corto: Método de Holt
+archivo: Holt
+subtitulo: Nivel y pendiente como estados dinámicos; tendencia lineal y amortiguada
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "P4 | Suavizamiento de series de tiempo"
+  - "1.1.2 | Tendencia determinista y estocástica"
+objetivos:
+  - Representar **nivel y pendiente** como estados dinámicos
+  - Calcular pronósticos **lineales** y **amortiguados**
+  - Estimar parámetros con **validación**
+  - Reconocer el riesgo de **extrapolar** una tendencia reciente
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: El SES se queda atrás cuando la serie crece porque solo tiene un nivel. Holt le agrega un segundo estado, la pendiente, que también se actualiza con cada dato.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Seguimos en la práctica 4 y retomamos la distinción entre tendencia determinista y estocástica del tema 1.1.2: la pendiente de Holt no es fija como en la regresión, cambia con el tiempo.
+
+      TRANSICIÓN: Las ecuaciones.
+  - t: def
+    titulo: Del nivel a una pendiente cambiante
+    min: 6
+    nombre: Método de Holt lineal
+    txt: "Dos parámetros en [0, 1]: **α** para el nivel y **β*** para la pendiente. El pronóstico es una recta que parte del último nivel."
+    eq:
+      - \hat y_{t\mid t-1}=\ell_{t-1}+b_{t-1}
+      - \ell_t=\alpha y_t+(1-\alpha)(\ell_{t-1}+b_{t-1}),\qquad b_t=\beta^*(\ell_t-\ell_{t-1})+(1-\beta^*)b_{t-1}
+      - \hat y_{T+h\mid T}=\ell_T+h\,b_T
+    puntos:
+      - Si la pendiente es cero y se mantiene, Holt se reduce a **SES**
+      - β* grande reacciona rápido a cambios de pendiente… **y al ruido**
+    d: |
+      PROFESOR: El nivel combina la observación con el nivel extrapolado, ℓ + b. La pendiente combina el cambio reciente del nivel con la pendiente anterior.
+
+      PROFESOR: El asterisco en β distingue este parámetro de otras parametrizaciones; en statsmodels se llama smoothing_trend.
+
+      PREGUNTA AL GRUPO: ¿En qué se diferencia de la regresión del capítulo 14?
+
+      RESPUESTA ESPERADA: En la regresión la pendiente es fija para toda la muestra; en Holt se actualiza localmente con cada dato.
+
+      TRANSICIÓN: Forma de innovaciones.
+  - t: eq
+    titulo: Recursión en forma de innovaciones
+    min: 4
+    eqs:
+      - e_t=y_t-\ell_{t-1}-b_{t-1}
+      - \ell_t=\ell_{t-1}+b_{t-1}+\alpha e_t,\qquad b_t=b_{t-1}+\alpha\beta^* e_t
+    puntos:
+      - "El coeficiente de innovación de la pendiente es **αβ***, no β*"
+      - Útil al comparar fórmulas entre textos y bibliotecas
+    d: |
+      PROFESOR: Si sustituyen ℓ_t − ℓ_(t−1) = b_(t−1) + αe_t en la ecuación de pendiente, sale b_t = b_(t−1) + αβ* e_t. Háganlo como ejercicio: son dos líneas.
+
+      TRANSICIÓN: Un ejemplo completo.
+  - t: ejemplo
+    titulo: "Ejemplo 17.1: Holt a mano"
+    min: 7
+    enunciado: "α = 0.5, β* = 0.25, ℓ_1 = 10, b_1 = 2. Actualiza con y_2 = 13, y_3 = 16, y_4 = 18 y pronostica uno y dos pasos."
+    h_en: 1.1
+    tabla:
+      encab: [t, y_t, Pronóst., Nivel, Pendiente]
+      colW: [0.4, 0.5, 1.1, 1.1, 1.2]
+      filas:
+        - [1, 10, "–", 10.0000, 2.0000]
+        - [2, 13, 12.0000, 12.5000, 2.1250]
+        - [3, 16, 14.6250, 15.3125, 2.2969]
+        - [4, 18, 17.6094, 17.8047, 2.3457]
+    pasos:
+      - "t = 2: pronóstico 12, error 1 → ℓ = 12.5, b = 2 + 0.5(0.25)(1) = **2.125**"
+      - "t = 3: pronóstico 14.625, error 1.375 → ℓ = **15.3125**, b = **2.296875**"
+      - "t = 4: ℓ = **17.8047**, b = **2.3457**"
+      - "Pronósticos: **20.1504** y **22.4961**"
+    resultado: "El pronóstico es una **recta** cuyo intercepto en el origen es el último nivel."
+    d: |
+      ACTIVIDAD (5 min): En parejas, verifiquen la fila de t = 3 con la forma de innovaciones.
+
+      PROFESOR: La pendiente sube porque los errores han sido positivos: la serie crece más rápido de lo que Holt esperaba.
+
+      TRANSICIÓN: ¿Y si el crecimiento no va a durar?
+  - t: eq
+    titulo: Tendencia amortiguada
+    min: 5
+    eqs:
+      - \hat y_{T+h\mid T}=\ell_T+b_T\sum_{j=1}^{h}\phi^j
+      - \sum_{j=1}^{h}\phi^j=\frac{\phi(1-\phi^h)}{1-\phi}\ \longrightarrow\ \frac{\phi}{1-\phi}
+    puntos:
+      - "0 < φ ≤ 1; con φ = 1 se recupera el modelo lineal"
+      - La pendiente se **aplana** con el horizonte
+      - Evita prolongar el crecimiento **indefinidamente**
+      - Muy competitiva en estudios empíricos (Gardner, 1985)
+    d: |
+      PROFESOR: En muchos fenómenos, el crecimiento reciente no continúa para siempre: una epidemia, la adopción de una app, las ventas de un producto nuevo. La amortiguación multiplica la pendiente por φ en cada paso futuro, y la suma converge.
+
+      TRANSICIÓN: Calculemos.
+  - t: ejemplo
+    titulo: "Ejemplo 17.2: pronóstico amortiguado"
+    min: 4
+    enunciado: "Con ℓ_T = 100, b_T = 4 y φ = 0.8, calcula el pronóstico a tres pasos y el nivel límite."
+    h_en: 0.9
+    pasos:
+      - "100 + 4(0.8 + 0.64 + 0.512) = **107.808**"
+      - "Sin amortiguación: 100 + 3(4) = **112**"
+      - "Límite del término de tendencia: 4 × 0.8/0.2 = **16**"
+      - "Nivel límite: **116**"
+    resultado: "La convergencia es del pronóstico **puntual**, no de cada trayectoria aleatoria."
+    d: |
+      PROFESOR: Sin amortiguación, a 100 pasos el pronóstico sería 500. Con φ = 0.8 nunca pasa de 116.
+
+      TRANSICIÓN: Incertidumbre.
+  - t: eq
+    titulo: Inicialización e incertidumbre
+    min: 5
+    eqs:
+      - \Var(Y_{T+h}-\hat y_{T+h\mid T})=\sigma^2\Big[1+\alpha^2\sum_{k=1}^{h-1}(1+k\beta^*)^2\Big]
+    puntos:
+      - "En la práctica: ℓ_1 = y_1 y **b_1 = y_2 − y_1**"
+      - Una diferencia aislada es **sensible al ruido**
+      - La varianza crece **más rápido** que en el SES cuando la pendiente se actualiza
+      - "No incluye incertidumbre de **estimación**, rupturas ni estacionalidad residual"
+    d: |
+      PROFESOR: Cada choque futuro mueve el nivel y también la pendiente; el efecto en la pendiente se acumula con el horizonte. Por eso aparece (1 + kβ*) al cuadrado.
+
+      PREGUNTA AL GRUPO: Con β* = 0, ¿a qué se reduce la fórmula?
+
+      RESPUESTA ESPERADA: A σ²[1 + α²(h − 1)], la del SES.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: Holt lineal y amortiguado"
+    min: 6
+    fsc: 11.5
+    wc: 7.6
+    codigo: |
+      def holt(x, h, a, b, phi=1.0):
+          nivel, pendiente = x[0], x[1] - x[0]
+          for valor in x[1:]:
+              previo = nivel
+              nivel = a*valor + (1 - a)*(nivel + phi*pendiente)
+              pendiente = (b*(nivel - previo)
+                           + (1 - b)*phi*pendiente)
+          return nivel + pendiente * np.cumsum(
+              phi ** np.arange(1, h + 1))
+    salida: |
+      Validación elige
+        lineal  (0.2, 0.1, 1)
+        completa (0.8, 0.6, 0.9)
+      Prueba     MAE    RMSE
+      lineal    6.935  8.018
+      amortig.  7.811  8.531
+    hs: 2.8
+    puntos:
+      - "α ∈ {0.2, 0.5, 0.8}, β* ∈ {0.1, 0.3, 0.6}, φ ∈ {1, 0.9}"
+      - La elección de validación **puede no generalizar**
+    d: |
+      PROFESOR: Dos rejillas. La lineal, con φ = 1, elige parámetros pequeños y obtiene MAE 6.9. La completa, que incluye φ = 0.9, elige parámetros grandes y obtiene 7.8: peor.
+
+      PREGUNTA AL GRUPO: ¿Cambiamos entonces la elección y nos quedamos con la lineal?
+
+      RESPUESTA ESPERADA: No; eso sería usar la prueba para elegir. Lo que corresponde es reconocer que Holt no modela la estacionalidad y pasar a Holt-Winters.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Holt lineal y amortiguado en la prueba
+    min: 3
+    fig: cap17/fig01_holt
+    alt: Pronósticos de Holt lineal y amortiguado frente a los meses de prueba
+    puntos:
+      - Ambos capturan el **crecimiento**
+      - Ninguno reproduce la **onda anual**
+      - "MAE 6.935 frente a la estacional 4.788"
+    d: |
+      PROFESOR: Holt mejora respecto de SES porque sigue la pendiente, pero sigue lejos de la referencia estacional. Falta el tercer estado: la estacionalidad.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Con nivel 20 y pendiente 3, pronostica a cuatro pasos
+        r: "32"
+      - q: Desde nivel 20 y pendiente 3, actualiza con y = 25, α = 0.5 y β* = 0.4
+        r: Pronóstico 23, error 2; nivel 24 y pendiente 3.4
+      - q: Pronóstico amortiguado a dos pasos con nivel 20, pendiente 3 y φ = 0.9
+        r: 20 + 3(0.9 + 0.81) = 25.13
+      - q: Calcula el límite del caso anterior
+        r: 20 + 3 × 0.9/0.1 = 47
+      - q: Con h = 2, σ² = 4, α = 0.5 y β* = 0.2, calcula la varianza no amortiguada
+        r: 4[1 + 0.25(1.2)²] = 5.44
+      - q: ¿Cuándo se reduce Holt a SES?
+        r: Cuando la pendiente inicial es cero y β* = 0
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 17.1 a 17.5 y la pregunta 3.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - "Holt: nivel **y pendiente** que se actualizan con cada error"
+      - "Coeficiente de innovación de la pendiente: **αβ***"
+      - "Amortiguado: la pendiente se aplana; límite ℓ + bφ/(1 − φ)"
+      - La incertidumbre crece **más rápido** que en el SES
+      - Elegido en validación ≠ mejor en prueba; **no** se corrige mirando la prueba
+    siguiente: "Capítulo 18 · Método de Holt-Winters y comparación integrada de la Parte III."
+    d: |
+      TAREA: Proyecto breve del capítulo 17: demanda ascendente con un cambio de pendiente; comparen SES, deriva, Holt y tendencia amortiguada.
+
+      PROFESOR: La próxima sesión cerramos la Parte III con Holt-Winters y la tabla comparativa de todos los métodos.

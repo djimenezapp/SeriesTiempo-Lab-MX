@@ -1,0 +1,229 @@
+titulo: Ruido blanco y caminata aleatoria
+corto: Ruido blanco y caminata
+archivo: Ruido_caminata
+subtitulo: El proceso estacionario de referencia y su contraparte que nunca olvida
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.1.4 | Series de tiempo estacionarias"
+  - "2.3 | Anticipo: la caminata es un ARIMA(0,1,0)"
+objetivos:
+  - Distinguir ruido blanco **débil, independiente y gaussiano**
+  - Deducir media, covarianza y varianza de una **caminata aleatoria**
+  - Comprender la **deriva** y la **persistencia** de los choques
+  - Construir **pronósticos ingenuos e intervalos** bajo hipótesis explícitas
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Ya conocemos al ruido blanco y a la caminata desde el capítulo 1. Hoy los estudiamos a fondo, porque son las dos referencias contra las que comparamos todo: el ruido blanco es lo que queremos en los residuos, y la caminata es el pronóstico que todo modelo debe superar.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo desarrolla el tema 1.1.4, series estacionarias. El ruido blanco es el ejemplo estacionario más simple, y la caminata, el no estacionario más simple.
+
+      TRANSICIÓN: Repasemos la definición.
+  - t: eq
+    titulo: El ruido blanco como referencia
+    min: 4
+    eqs:
+      - \E[\varepsilon_t]=0,\qquad \Var(\varepsilon_t)=\sigma^2,\qquad \Cov(\varepsilon_t,\varepsilon_s)=0\ \ (t\ne s)
+    puntos:
+      - "**Débil**: solo pide los dos primeros momentos; ACF cero en rezagos no nulos"
+      - "**i.i.d.**: independencia e idéntica distribución"
+      - "Gaussianas **conjuntas** sin covarianza → independientes; la normalidad **marginal** no basta"
+      - Una ACF muestral cercana a cero **no demuestra** independencia
+    d: |
+      PROFESOR: Hay tres niveles de exigencia. El débil solo habla de medias, varianzas y covarianzas. El i.i.d. exige independencia. Y el gaussiano i.i.d. es el que usamos en simulaciones.
+
+      PROFESOR: La no correlación es una propiedad de segundo orden. Un proceso puede tener cero autocorrelación y aun así ser predecible en otros aspectos, por ejemplo en su volatilidad. El siguiente ejemplo lo demuestra.
+
+      TRANSICIÓN: Un contraejemplo elegante.
+  - t: ejemplo
+    titulo: "Ejemplo 10.1: dependencia sin correlación"
+    min: 7
+    enunciado: "Sean Z_t normales estándar i.i.d. y U_t = Z_t Z_(t−1). Muestra que U_t es ruido blanco débil, pero que sus cuadrados están correlacionados."
+    h_en: 1.4
+    eq:
+      - \Cov(U_t^2,U_{t-1}^2)=\E[Z_t^2Z_{t-1}^4Z_{t-2}^2]-1=3-1=2
+    pasos:
+      - "E[U_t] = 0 y Var(U_t) = E[Z_t²]E[Z_(t−1)²] = **1**"
+      - "E[U_t U_(t−1)] = E[Z_t Z_(t−1)² Z_(t−2)] = **0**: sin autocorrelación"
+      - "Pero U_t² y U_(t−1)² comparten Z_(t−1)²; con E[Z⁴] = 3, Cov = **2**"
+      - "Var(U_t²) = 3·3 − 1 = **8** → ρ de los cuadrados = 2/8 = **0.25**"
+    resultado: "Sin autocorrelación lineal **no** implica sin dependencia: es la idea detrás de ARCH/GARCH (cap. 27)."
+    d: |
+      PROFESOR: Este ejemplo vale la pena hacerlo con calma en el pizarrón. U_t es el producto de dos normales consecutivas. Su media es cero, su varianza uno y no tiene autocorrelación, porque en E[U_t U_(t−1)] aparece Z_t solo, con media cero.
+
+      PROFESOR: Pero U_t y U_(t−1) comparten Z_(t−1). Si Z_(t−1) fue grande, ambos productos tienden a ser grandes en valor absoluto. Eso se ve en los cuadrados.
+
+      PREGUNTA AL GRUPO: ¿Dónde han visto series que no tienen autocorrelación pero sí rachas de alta y baja variabilidad?
+
+      RESPUESTA ESPERADA: Rendimientos financieros: el tipo de cambio o el IPC de la BMV.
+
+      TRANSICIÓN: Pasemos a la caminata con deriva.
+  - t: eq
+    titulo: Caminata aleatoria con deriva
+    min: 6
+    eqs:
+      - Y_t=Y_{t-1}+\delta+\varepsilon_t\ \Rightarrow\ Y_t=y_0+t\delta+\sum_{i=1}^{t}\varepsilon_i
+      - \E[Y_t]=y_0+t\delta,\qquad \Var(Y_t)=t\sigma^2,\qquad \Cov(Y_t,Y_s)=\min(t,s)\,\sigma^2
+      - \Corr(Y_t,Y_s)=\sqrt{s/t}\qquad (t>s>0)
+    puntos:
+      - La covarianza depende de los **tiempos absolutos**, no solo de la separación
+      - "No estacionaria **aunque δ = 0**"
+      - "ΔY_t = δ + ε_t sí es estacionaria"
+    d: |
+      PROFESOR: Sustituyendo hacia atrás, el nivel es el punto de partida, más la deriva acumulada, más la suma de los choques. De ahí salen los tres momentos.
+
+      PROFESOR: Fíjense en la covarianza: depende del mínimo de t y s, no de t − s. Por ejemplo, Cov(Y_3, Y_5) no es igual a Cov(Y_103, Y_105). Eso viola la definición de estacionariedad débil.
+
+      PREGUNTA AL GRUPO: ¿Qué pasa con Corr(Y_t, Y_(t−1)) cuando t es muy grande?
+
+      RESPUESTA ESPERADA: Tiende a uno: √((t−1)/t). Por eso la ACF muestral de una caminata decae muy lentamente.
+
+      TRANSICIÓN: Calculemos.
+  - t: ejemplo
+    titulo: "Ejemplo 10.2: momentos de una caminata con deriva"
+    min: 5
+    enunciado: "Sea Y_0 = 10, δ = 2 y σ² = 4. Calcula E[Y_5], Var(Y_5), Cov(Y_3, Y_5) y Corr(Y_3, Y_5)."
+    h_en: 1.0
+    pasos:
+      - "E[Y_5] = 10 + 5(2) = **20**"
+      - "Var(Y_5) = 5(4) = **20**"
+      - "Cov(Y_3, Y_5) = min(3, 5)·4 = **12**"
+      - "Corr(Y_3, Y_5) = √(3/5) ≈ **0.775**"
+      - "ΔY_t: media 2 y varianza 4, **estacionaria**"
+    resultado: "Los choques son **persistentes**: cada uno queda incorporado para siempre en el nivel."
+    d: |
+      ACTIVIDAD (3 min): Resuélvanlo individualmente.
+
+      PROFESOR: Comprobación de la correlación: 12 entre la raíz de Var(Y_3)·Var(Y_5) = raíz de 12·20 = raíz de 240 ≈ 15.49; 12/15.49 ≈ 0.775.
+
+      TRANSICIÓN: Una consecuencia peligrosa.
+  - t: cuidado
+    titulo: Regresión espuria entre caminatas
+    min: 4
+    txt: "Dos caminatas **independientes** pueden parecer fuertemente relacionadas por sus trayectorias persistentes. Una correlación alta entre niveles **no basta** para sustentar una explicación."
+    puntos:
+      - Comparen también la correlación de las **diferencias**
+      - "Granger y Newbold (1974): R² altos y estadísticos t \"significativos\" sin relación real"
+      - Se retoma en la regresión temporal (cap. 14) y en la cointegración (Parte IV)
+    d: |
+      PROFESOR: Este es uno de los resultados más famosos de la econometría. Si simulan dos caminatas independientes y hacen una regresión de una contra la otra, muy frecuentemente obtienen un coeficiente "significativo" y un R² alto. Es pura coincidencia de tendencias estocásticas.
+
+      ACTIVIDAD: Ejercicio de programación 10.7: simulen dos caminatas independientes y comparen la correlación de los niveles y de las diferencias.
+
+      TRANSICIÓN: Ahora, el pronóstico.
+  - t: eq
+    titulo: Pronóstico y varianza creciente
+    min: 5
+    eqs:
+      - \hat y_{T+h\mid T}=y_T+h\delta,\qquad \Var(e_{T+h})=h\sigma^2
+      - \hat y_{T+h\mid T}\pm1.96\,\sigma\sqrt h
+      - \hat\delta=\frac{y_T-y_1}{T-1}
+    puntos:
+      - "Nivel 100, σ = 2, h = 9, δ = 0: límites **88.24 y 111.76**"
+      - El ancho crece como **√h**
+      - Ignora la incertidumbre de **parámetros estimados**
+      - La deriva estimada depende **solo de los extremos**; compárenla con el ingenuo sin deriva
+    d: |
+      PROFESOR: El intervalo es el último valor más o menos 1.96 sigma raíz de h. Para h = 9 la raíz es 3, y 1.96 por 2 por 3 es 11.76.
+
+      PREGUNTA AL GRUPO: ¿Cuántas veces más ancho es el intervalo a 16 pasos que a 1 paso?
+
+      RESPUESTA ESPERADA: 4 veces, porque raíz de 16 es 4.
+
+      TRANSICIÓN: Verifiquémoslo con simulación.
+  - t: codigo
+    titulo: "Laboratorio: ruido dependiente y horizonte"
+    min: 6
+    fsc: 11
+    wc: 7.6
+    codigo: |
+      rng = np.random.default_rng(10)
+      e = rng.normal(size=1801)
+      u = e[1:] * e[:-1]              # U_t = Z_t Z_{t-1}
+      def acf1(x):
+          z = x - x.mean()
+          return (z[1:] @ z[:-1]) / (z @ z)
+      print(round(acf1(u), 3), round(acf1(u * u), 3))
+      errores = rng.normal(size=(8000, 30)).cumsum(axis=1)
+      var = errores.var(axis=0)
+      print(var[[0, 9, 29]].round(2))
+    salida: |
+      0.017 0.187
+      [ 1.01  9.82 29.53]
+    hs: 1.5
+    puntos:
+      - "ACF(1) de u ≈ 0.017; de u² ≈ **0.187** (teórico 0.25)"
+      - "Varianza del error en h = 1, 10, 30 ≈ **h**"
+      - Una trayectoria finita **no** reproduce exactamente los valores teóricos
+    d: |
+      PROFESOR: Dos experimentos. El primero confirma el ejemplo 10.1: la ACF de u es casi cero, pero la de sus cuadrados es claramente positiva.
+
+      PROFESOR: El segundo simula 8000 trayectorias de error acumulado y calcula su varianza en cada horizonte. Sale casi exactamente h: 1, 10 y 30.
+
+      TRANSICIÓN: La figura.
+  - t: figura
+    titulo: Una caminata y la varianza del error
+    min: 3
+    fig: cap10/fig01_caminata
+    alt: Una caminata aleatoria con sus innovaciones y la varianza del error acumulado frente a la recta h sigma cuadrada
+    puntos:
+      - "(a) La caminata y sus innovaciones"
+      - "(b) Varianza Monte Carlo frente a la recta teórica **hσ²**"
+    d: |
+      PROFESOR: El panel b es la evidencia visual de la fórmula: los puntos simulados caen sobre la recta teórica.
+
+      TRANSICIÓN: Conexión con lo que viene.
+  - t: tarjetas
+    titulo: Relación con los modelos ARIMA
+    min: 3
+    items:
+      - cab: ARIMA(0,1,0)
+        txt: "La caminata sin deriva cumple (1 − B)Y_t = ε_t. Con deriva, la diferencia tiene **media δ**."
+      - cab: Línea base
+        txt: Difícil de superar en series muy **persistentes**; con estacionalidad, mejor el ingenuo **estacional**.
+      - cab: "¿φ = 0.99 o φ = 1?"
+        txt: En muestras pequeñas se ven **iguales**, pero su largo plazo es distinto. Las pruebas tienen **potencia limitada**.
+    d: |
+      PROFESOR: La caminata es el modelo ARIMA más simple: cero términos autorregresivos, una diferencia y cero de medias móviles. Lo veremos en el capítulo 22.
+
+      PROFESOR: La tercera tarjeta motiva la próxima sesión: ¿cómo decidimos si una serie tiene raíz unitaria? Con pruebas estadísticas que, como veremos, tienen limitaciones importantes.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Para y_0 = 0, δ = 3 y σ² = 2, calcula esperanza y varianza en t = 10
+        r: 30 y 20
+      - q: Calcula la covarianza entre Y_4 y Y_9 con σ² = 3
+        r: "12"
+      - q: Calcula la correlación entre Y_4 y Y_9 en una caminata
+        r: "√(4/9) = 2/3"
+      - q: Con nivel actual 50, deriva 2 y horizonte cuatro, calcula el pronóstico
+        r: "58"
+      - q: Con σ = 3 y horizonte cuatro, calcula la desviación estándar predictiva
+        r: "6"
+      - q: Para los niveles (12, 14, 15, 18), estima la deriva con las diferencias
+        r: "(18 − 12)/3 = 2"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 10.1 a 10.6.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Ruido blanco débil = **sin correlación**, no necesariamente independiente
+      - "Caminata: E = y_0 + tδ, Var = tσ², Cov = min(t, s)σ²"
+      - Los choques son **persistentes**; la diferencia es estacionaria
+      - Intervalo del ingenuo con ancho proporcional a **√h**
+      - Correlaciones entre niveles de caminatas pueden ser **espurias**
+    siguiente: "Capítulo 11 · Estacionariedad, raíces unitarias y pruebas de ruptura: ADF, KPSS, Phillips–Perron y Chow."
+    d: |
+      TAREA: Proyecto breve del capítulo 10: comparen el ingenuo con y sin deriva en caminatas simuladas y en un AR estacionario, a varios horizontes.
+
+      PROFESOR: La próxima sesión es una de las más importantes de la Unidad I: las pruebas formales de estacionariedad, que corresponden a todo el tema 1.2 y a la práctica 2.

@@ -1,0 +1,251 @@
+titulo: Tendencia, ciclos y estacionalidad
+corto: Tendencia y estacionalidad
+archivo: Tendencia_ciclos
+subtitulo: Regresión con tendencia, indicadoras y armónicos para pronosticar con el calendario
+parte: Parte II · Estructura de las series de tiempo
+temario:
+  - "1.1.2 | Modelos estadísticos de series de tiempo"
+  - "3.1 | Anticipo: comportamiento cíclico y periodicidad"
+objetivos:
+  - Distinguir tendencias **deterministas y estocásticas**
+  - Construir regresiones de tendencia, **segmentadas** y con **indicadoras**
+  - Interpretar **periodo, frecuencia, amplitud y fase** de un armónico
+  - Evaluar los modelos con una **separación cronológica**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: En la sesión anterior descompusimos una serie de forma retrospectiva. Hoy modelamos la tendencia y la estacionalidad con regresión, lo que nos permite extrapolarlas al futuro.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo desarrolla el tema 1.1.2, modelos estadísticos, y anticipa el 3.1, comportamiento cíclico y periodicidad, que formalizaremos con Fourier en la Unidad III.
+
+      TRANSICIÓN: Primera distinción fundamental.
+  - t: def
+    titulo: Dos clases de tendencia
+    min: 6
+    nombre: Tendencia determinista y estocástica
+    txt: "**Determinista**: la trayectoria media es una función conocida salvo por sus parámetros. **Estocástica**: los niveles acumulan las innovaciones."
+    eq:
+      - Y_t = a + bt + u_t\qquad\qquad Y_t = Y_{t-1} + \delta + \varepsilon_t
+    puntos:
+      - "Determinista: un choque **no** modifica permanentemente la trayectoria; quitar la recta puede bastar"
+      - "Estocástica: un choque **cambia** el nivel futuro; restar una recta no elimina la raíz unitaria, diferenciar sí: ΔY_t = δ + ε_t"
+    d: |
+      PROFESOR: Las dos series pueden verse igual en una gráfica: crecen más o menos linealmente. Pero se comportan distinto ante un choque. En la determinista, si un mes hay un pico, la serie regresa a la recta. En la estocástica, el pico se queda incorporado.
+
+      PREGUNTA AL GRUPO: El PIB de México tras la pandemia, ¿regresó a su tendencia anterior o quedó desplazado?
+
+      RESPUESTA ESPERADA: Respuestas variadas; la discusión ilustra que esta pregunta es empírica y se contrasta con pruebas de raíz unitaria en el capítulo 11.
+
+      TRANSICIÓN: Formas de la tendencia determinista.
+  - t: tarjetas
+    titulo: Modelos de tendencia
+    min: 4
+    items:
+      - cab: Lineal
+        txt: "a + bt. Tasa de cambio b en **unidades por periodo**."
+      - cab: Cuadrática
+        txt: "a + bt + ct². Tasa variable: Δ = b + c(2t − 1). Extrapolar polinomios de grado alto es **peligroso**."
+      - cab: Exponencial
+        txt: "Ae^(bt). Cambia por un factor e^b; tasa relativa **e^b − 1** por periodo."
+      - cab: Segmentada
+        txt: "a + bt + d·max(0, t − τ). Pendiente b antes de τ y **b + d** después."
+    d: |
+      PROFESOR: La cuadrática es tentadora porque ajusta bien curvaturas, pero extrapolada puede dar crecimientos absurdos. Un polinomio de grado 5 ajusta casi cualquier cosa dentro de muestra y explota fuera.
+
+      PROFESOR: La segmentada sirve cuando hay un cambio de régimen en una fecha conocida, por ejemplo la apertura de una línea del Metro. El término max(0, t − τ) se llama función bisagra.
+
+      TRANSICIÓN: Calculemos una segmentada.
+  - t: ejemplo
+    titulo: "Ejemplo 8.1: tendencia segmentada"
+    min: 5
+    enunciado: "Sea a = 50, b = 2, d = −1.5 y τ = 6. Evalúa el modelo en t = 6 y t = 10 e interpreta las pendientes."
+    h_en: 1.0
+    eq:
+      - Y_t = a + bt + d\,\max(0,\,t-\tau) + u_t
+    pasos:
+      - "t = 6: 50 + 2(6) = **62**"
+      - "t = 10: 50 + 20 − 1.5(10 − 6) = **64**"
+      - "Pendiente: de **2** a 2 − 1.5 = **0.5** unidades por periodo"
+      - "El término bisagra mantiene la **continuidad** en τ"
+    resultado: "Si τ se eligió mirando toda la serie, la evaluación retrospectiva es **optimista**."
+    d: |
+      PROFESOR: Fíjense en la diferencia entre una fecha de quiebre conocida externamente, como un cambio de ley, y una fecha estimada con los mismos datos. La segunda introduce fuga de información si luego evalúo con esos datos.
+
+      PREGUNTA AL GRUPO: ¿Qué variable agregarían para permitir además un salto de nivel en τ?
+
+      RESPUESTA ESPERADA: Una indicadora 1(t ≥ τ).
+
+      TRANSICIÓN: Ahora la estacionalidad como regresión.
+  - t: eq
+    titulo: Estacionalidad con variables indicadoras
+    min: 5
+    eqs:
+      - Y_t = a + bt + \sum_{j=1}^{11}\delta_j D_{j,t} + u_t
+    puntos:
+      - "Diciembre como **referencia**: δ_j compara cada mes con diciembre"
+      - "12 indicadoras + intercepto: **dependencia lineal exacta** (suman uno)"
+      - "Alternativas: 12 sin intercepto o restricción de **suma cero**"
+      - Útiles para patrones **abruptos** (un mes con menos actividad)
+    d: |
+      PROFESOR: Las indicadoras son columnas de ceros y unos: D_enero vale uno en enero y cero en otro mes. Con once indicadoras y el intercepto cubrimos los doce meses.
+
+      PREGUNTA AL GRUPO: ¿Qué pasa si incluyo las doce indicadoras y el intercepto?
+
+      RESPUESTA ESPERADA: La matriz X no tiene rango completo: las doce indicadoras suman la columna de unos. Las ecuaciones normales no tienen solución única. Es la "trampa de las variables ficticias".
+
+      TRANSICIÓN: Para patrones suaves, armónicos.
+  - t: eq
+    titulo: Regresión armónica
+    min: 6
+    eqs:
+      - s_t = A\cos(2\pi t/m) + B\sin(2\pi t/m) = R\cos(2\pi t/m - \theta)
+      - R=\sqrt{A^2+B^2},\qquad \theta=\operatorname{atan2}(B,A)
+      - s_t=\sum_{k=1}^{K}\big[A_k\cos(2\pi kt/m)+B_k\sin(2\pi kt/m)\big]
+    puntos:
+      - "**Frecuencia** 1/m ciclos por periodo; **angular** 2π/m radianes"
+      - Seno + coseno = una onda con **fase arbitraria**
+      - "Con m par, el armónico k = m/2 solo lleva **coseno**"
+      - Más armónicos ≠ mejor pronóstico; K se elige en **validación**
+    d: |
+      PROFESOR: ¿Por qué usar seno y coseno juntos? Porque una onda con fase desconocida, R cos(2πt/m − θ), no es lineal en θ. Pero al expandir el coseno de una diferencia queda una combinación lineal de seno y coseno, y eso sí lo estima mínimos cuadrados.
+
+      PROFESOR: Con un par armónico uso 2 parámetros en lugar de 11 indicadoras. Si el patrón es más complejo, agrego armónicos de frecuencia 2/m, 3/m, etc.
+
+      TRANSICIÓN: Calculemos amplitud y fase.
+  - t: ejemplo
+    titulo: "Ejemplo 8.2: amplitud y fase"
+    min: 5
+    enunciado: "Para A = 3, B = 4 y m = 12, calcula amplitud, frecuencia, fase y la ubicación del máximo."
+    h_en: 1.0
+    pasos:
+      - "Amplitud: √(9 + 16) = **5**"
+      - "Frecuencia: **1/12** ciclos por mes"
+      - "Fase: atan2(4, 3) ≈ **0.9273** rad"
+      - "En t = 0 vale A = 3; en t = 3 vale B = 4"
+      - "Máximo continuo en t = (12/2π)θ ≈ **1.77** (módulo 12)"
+    resultado: "En datos discretos, el máximo se observa cerca del **segundo mes** desde el origen."
+    d: |
+      ACTIVIDAD (3 min): Verifiquen con la calculadora: 3 cos(2π·0/12) + 4 sen(0) = 3; en t = 3, cos(π/2) = 0 y sen(π/2) = 1, así que vale 4.
+
+      PREGUNTA AL GRUPO: ¿Cuál es el valor máximo que alcanza la onda?
+
+      RESPUESTA ESPERADA: 5, la amplitud.
+
+      TRANSICIÓN: Una nota sobre ciclos.
+  - t: texto
+    titulo: Ciclos no estrictamente periódicos
+    min: 3
+    puntos:
+      - Un ciclo **no tiene** periodo fijo: cambian su duración y su amplitud
+      - Un patrón anual repetido varios años suele ser **estacional**
+      - Una oscilación irregular de varios años puede sugerir un **ciclo**
+      - El **espectro** revela frecuencias dominantes, con resolución limitada (Parte VI)
+    nota: "Anticipo del tema **3.1**: Fourier, muestreo y filtros se estudian en los capítulos 35 a 38."
+    d: |
+      PROFESOR: Los ciclos económicos duran entre 2 y 10 años, sin regularidad. No los podemos modelar con una indicadora ni con un armónico de periodo fijo. En la Unidad III veremos el periodograma, que estima qué frecuencias tienen más energía.
+
+      TRANSICIÓN: Apliquemos la regresión armónica para pronosticar.
+  - t: codigo
+    titulo: "Laboratorio: pronosticar con calendario"
+    min: 7
+    fsc: 10.5
+    wc: 7.6
+    codigo: |
+      rng = np.random.default_rng(8)
+      t = np.arange(72)
+      y = (30 + .5*t + 6*np.sin(2*np.pi*t/12)
+           + 3*np.cos(2*np.pi*t/12) + rng.normal(0, 1, 72))
+      X = np.column_stack([np.ones(len(t)), t,
+                           np.sin(2*np.pi*t/12),
+                           np.cos(2*np.pi*t/12)])
+      beta = np.linalg.lstsq(X[:60], y[:60], rcond=None)[0]
+      pred = X[60:] @ beta
+      ingenuo = y[48:60]
+      print(beta.round(3), round(np.hypot(beta[2], beta[3]), 3))
+      print(round(np.mean(abs(y[60:] - pred)), 3))
+      print(round(np.mean(abs(y[60:] - ingenuo)), 3))
+    salida: |
+      [29.765 0.505
+       5.458 3.116] 6.285
+      0.661
+      6.07
+    hs: 2.0
+    puntos:
+      - "MAE: regresión **0.661**, ingenuo estacional **6.07**"
+      - "Amplitud verdadera √45 ≈ **6.708**; estimada 6.285"
+      - "El ingenuo estacional no anticipa el crecimiento: **0.5 × 12 = 6** por año"
+      - Gana porque el generador **tiene esa estructura**
+    d: |
+      PROFESOR: Simulamos con la estructura exacta del modelo: tendencia lineal y un par armónico. Estimamos solo con los primeros 60 meses y pronosticamos 12.
+
+      PROFESOR: El MAE de la regresión es 0.66, contra 6.07 del ingenuo estacional. ¿Por qué tanta diferencia? El ingenuo repite el último año, pero la serie creció 6 unidades: su error es casi exactamente la tendencia anual.
+
+      PREGUNTA AL GRUPO: ¿Esto prueba que la regresión armónica siempre es mejor?
+
+      RESPUESTA ESPERADA: No; el generador tiene exactamente esa estructura. Con datos reales puede haber curvaturas, cambios de amplitud y dependencia residual.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: Pronóstico armónico de horizonte doce
+    min: 3
+    fig: cap08/fig01_armonica
+    alt: Serie mensual con su pronóstico armónico de 12 meses desde un origen fijo
+    puntos:
+      - Origen fijo en el mes 60
+      - El pronóstico **sigue** la tendencia y la onda
+      - "Después: revisar residuos (media, dependencia, dispersión)"
+    d: |
+      PROFESOR: El pronóstico sigue tanto la pendiente como la onda. Después de ajustar, siempre revisen los residuos: si queda estacionalidad, falta un armónico o hay efectos de calendario omitidos.
+
+      TRANSICIÓN: Advertencia sobre predictores.
+  - t: cuidado
+    titulo: Calendario conocido frente a predictores futuros
+    min: 3
+    txt: "El día de la semana, el mes y los festivos se **conocen** en el futuro. La temperatura o el precio de mañana **no**: para pronosticar se necesitan sus valores previstos en el origen."
+    puntos:
+      - Con pocos ciclos no se estiman confiablemente **muchos parámetros**
+      - "Estacionalidad residual: periodo mal especificado, calendario omitido o amplitud variable"
+    d: |
+      PROFESOR: Esta advertencia la vamos a repetir en el capítulo 14 y en ARIMAX. Una regresión con variables exógenas es tan buena como el pronóstico de esas variables.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Encuentra la pendiente de 10 + 3t
+        r: "3"
+      - q: Calcula la primera diferencia de 2t² + 3t + 1
+        r: 4t + 1
+      - q: ¿Cuál es la tasa de crecimiento por periodo de 5e^(0.1t)?
+        r: e^0.1 − 1 ≈ 10.52 %
+      - q: Encuentra la amplitud de 5cos(2πt/12) + 12sen(2πt/12)
+        r: "13"
+      - q: Si el periodo es de siete días, calcula la frecuencia y la frecuencia angular
+        r: 1/7 ciclos por día y 2π/7 rad por día
+      - q: Evalúa 20 + 3t − 2·max(0, t − 5) en t = 8
+        r: "38"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 8.1 a 8.6.
+
+      PROFESOR: En el 2: (2t² + 3t + 1) − (2(t−1)² + 3(t−1) + 1) = 4t − 2 + 3 = 4t + 1.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Tendencia **determinista** (se quita con regresión) frente a **estocástica** (se quita diferenciando)
+      - La tendencia segmentada modela cambios de régimen con **fecha conocida**
+      - "Indicadoras: m − 1 con intercepto; armónicos: patrones suaves con pocos parámetros"
+      - "Amplitud √(A² + B²) y fase atan2(B, A)"
+      - Las variables de calendario se conocen en el futuro; las exógenas, **no**
+    siguiente: "Capítulo 9 · Transformaciones y normalización: logaritmos, Box–Cox, diferencias e inversión de pronósticos."
+    d: |
+      TAREA: Proyecto breve del capítulo 8: demanda mensual sintética con tendencia, calendario y un quiebre conocido; comparen recta, regresión armónica e ingenuo estacional en varios orígenes.
+
+      PROFESOR: La próxima sesión vemos transformaciones: cuándo usar logaritmos y cómo regresar el pronóstico a la escala original sin sesgo.

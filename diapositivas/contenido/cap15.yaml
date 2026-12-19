@@ -1,0 +1,217 @@
+titulo: Promedios móviles SMA y EMA
+corto: SMA y EMA
+archivo: SMA_EMA
+subtitulo: Filtros causales, retardo, pesos exponenciales y respuesta en frecuencia
+parte: Parte III · Métodos clásicos de pronóstico
+temario:
+  - "P4 | Suavizamiento de series de tiempo"
+  - "3.4.1 | Anticipo: filtros lineales"
+objetivos:
+  - Construir promedios móviles **causales** y **exponenciales**
+  - Analizar sus **pesos** y su **retardo**
+  - Distinguir **suavizado** de **pronóstico**; elegir la ventana con validación
+  - Reconocer la diferencia con los modelos estocásticos **MA(q)**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Empezamos el bloque de suavizamiento, que corresponde a la práctica 4. Los promedios móviles son la idea más intuitiva: si los datos son ruidosos, promedio los últimos valores.
+
+      PROFESOR: Hoy veremos que esa idea simple tiene un costo, el retardo, y que hay dos formas de ponderar el pasado: pesos iguales o exponenciales.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: El análisis del promedio como filtro, con su respuesta en frecuencia, anticipa el tema 3.4.1, filtros lineales.
+
+      TRANSICIÓN: Definición.
+  - t: def
+    titulo: El promedio como filtro causal
+    min: 5
+    nombre: Promedio móvil simple (SMA)
+    txt: "Promedia la observación actual y las w − 1 anteriores. Solo usa el **pasado y el presente**: está disponible después de observar y_t."
+    eq:
+      - M_t=\frac1w\sum_{j=0}^{w-1}y_{t-j},\qquad t\ge w
+    puntos:
+      - "M_t puede ser el pronóstico de **y_(t+1)**, no de y_t"
+      - "Ruido independiente: E(M_t) = μ, Var(M_t) = σ²/w; error de predicción σ²(1 + 1/w)"
+      - Con correlación serial, la reducción de varianza **no se cumple** en general
+    d: |
+      PROFESOR: A diferencia del promedio centrado del capítulo 7, este solo mira hacia atrás. Por eso se puede usar en tiempo real.
+
+      PROFESOR: Fíjense en la diferencia: promediar w datos reduce la varianza del estimador del nivel a σ²/w. Pero cuando pronostico una observación nueva, su propio ruido sigue ahí: σ² más σ²/w.
+
+      TRANSICIÓN: El costo del promedio.
+  - t: eq
+    titulo: Retardo y respuesta en frecuencia
+    min: 6
+    eqs:
+      - y_t=a+bt\ \Rightarrow\ M_t=a+bt-b\,\frac{w-1}{2}
+      - H(\omega)=\frac{e^{-i\omega(w-1)/2}}{w}\,\frac{\sin(w\omega/2)}{\sin(\omega/2)}
+    puntos:
+      - "Retraso de **(w − 1)/2** periodos frente a una recta"
+      - "Sesgo del pronóstico a un paso: **b(w + 1)/2**"
+      - Ventana grande elimina ruido pero **tarda** en reaccionar
+      - "Si w = m, **elimina** una onda de periodo m"
+    d: |
+      PROFESOR: Si la serie es una recta, el promedio de los últimos w valores cae en el centro de la ventana, (w − 1)/2 periodos atrás. Como pronóstico del siguiente periodo, el error es la pendiente por (w + 1)/2.
+
+      PROFESOR: La segunda fórmula es la respuesta en frecuencia: dice cuánto atenúa el filtro cada frecuencia. Si la ventana es igual al periodo estacional, borra esa onda. Lo estudiaremos en el capítulo 35.
+
+      PREGUNTA AL GRUPO: Si la serie crece 3 unidades por mes y uso un SMA de 12 meses como pronóstico, ¿cuánto me quedo corto?
+
+      RESPUESTA ESPERADA: 3 por 13/2 = 19.5 unidades.
+
+      TRANSICIÓN: Un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 15.1: SMA recursivo y varios pasos"
+    min: 6
+    enunciado: "Con (8, 10, 12, 16, 18) y w = 3, calcula los promedios y pronostica los periodos 6 y 7."
+    h_en: 1.0
+    eq:
+      - M_t=M_{t-1}+\frac{y_t-y_{t-w}}{w}
+    pasos:
+      - "Promedios en t = 3, 4, 5: **10, 12.667, 15.333**"
+      - "Actualización en tiempo constante: 12.667 + (18 − 10)/3 = 15.333"
+      - "ŷ_6 = **15.333**"
+      - "Recursivo (agregando el pronóstico): ŷ_7 = (16 + 18 + 15.333)/3 = **16.444**"
+      - "Otra convención mantiene **constante** el último promedio"
+    resultado: "Al comparar métodos, **declaren** qué convención de varios pasos usan."
+    d: |
+      ACTIVIDAD (3 min): Calculen los tres promedios.
+
+      PROFESOR: La actualización recursiva solo necesita el promedio anterior, el dato que entra y el que sale. Muy eficiente en flujos de datos.
+
+      PROFESOR: Para más de un paso hay que decidir. En el libro usamos la convención recursiva: agrego el pronóstico a la historia y vuelvo a promediar.
+
+      TRANSICIÓN: Pesos exponenciales.
+  - t: def
+    titulo: Promedio móvil exponencial (EMA)
+    min: 6
+    nombre: Pesos que decaen geométricamente
+    txt: "Más peso a lo reciente. Con α = 1 es la última observación; α cercano a cero da **memoria larga**."
+    eq:
+      - E_t=\alpha y_t+(1-\alpha)E_{t-1},\qquad 0<\alpha\le1
+      - E_t=\alpha\sum_{j=0}^{t-2}(1-\alpha)^j y_{t-j}+(1-\alpha)^{t-1}y_1
+    puntos:
+      - "Semivida: ln 0.5 / ln(1 − α); con α = 0.2 ≈ **3.106** periodos"
+      - "Equivalencia por edad media: **α = 2/(w + 1)**"
+      - "Var(E_t) = σ²α/(2 − α); retraso asintótico (1 − α)/α"
+    d: |
+      PROFESOR: El EMA es un promedio ponderado de todo el pasado, con pesos que decaen geométricamente. Los pesos suman uno contando el de la semilla.
+
+      PROFESOR: La semivida es cuántos periodos tarda un peso en reducirse a la mitad. Con α = 0.2, unos tres periodos.
+
+      PREGUNTA AL GRUPO: ¿Qué α es "equivalente" a un SMA de 9 periodos?
+
+      RESPUESTA ESPERADA: 2/10 = 0.2. Equivalente en la edad media de los datos, no en las predicciones.
+
+      TRANSICIÓN: Calculemos.
+  - t: ejemplo
+    titulo: "Ejemplo 15.2: EMA a mano"
+    min: 4
+    enunciado: "Para (8, 10, 12, 16, 18), con α = 0.5 y E_1 = 8, calcula la recursión."
+    h_en: 0.9
+    pasos:
+      - "E_2 = 0.5(10) + 0.5(8) = **9**"
+      - "E_3 = **10.5** · E_4 = **13.25** · E_5 = **15.625**"
+      - "El último dato es 18 pero el nivel estimado es 15.625"
+      - El predictor de nivel **mantiene** 15.625 en todo el horizonte
+    resultado: "Ni el SMA ni el EMA tienen un estado de **pendiente**: se quedan atrás cuando la serie crece."
+    d: |
+      PROFESOR: Fíjense en que tanto el SMA como el EMA quedan por debajo del último dato en una serie creciente. Es el retardo. Holt lo resolverá agregando una pendiente.
+
+      TRANSICIÓN: Una confusión de nombres.
+  - t: cuidado
+    titulo: SMA y EMA no son modelos MA(q)
+    min: 3
+    txt: "SMA y EMA son **filtros aplicados a observaciones**. El modelo MA(q) del capítulo 20 expresa un proceso como combinación de **innovaciones** presentes y pasadas."
+    puntos:
+      - "Con faltantes, w filas **no** son w periodos: regularicen el calendario"
+      - Los promedios **centrados** usan el futuro: solo para descripción retrospectiva
+    d: |
+      PROFESOR: Mismo nombre, conceptos distintos. Un MA(1) es Y_t = ε_t + θε_(t−1): los ε no se observan. Un SMA promedia los datos observados.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: SMA y EMA con validación"
+    min: 6
+    fsc: 12
+    codigo: |
+      def sma(x, h, w):
+          historia = list(x)
+          for _ in range(h):              # convención recursiva
+              historia.append(float(np.mean(historia[-w:])))
+          return np.array(historia[-h:])
+
+      def ema(x, h, a):
+          nivel = x[0]
+          for valor in x[1:]:
+              nivel = a * valor + (1 - a) * nivel
+          return np.repeat(nivel, h)
+    salida: |
+      Validación elige
+        SMA w = 12
+        EMA α = 0.2
+      Prueba      MAE   RMSE
+      SMA       6.537  8.476
+      EMA       7.948 10.103
+    hs: 2.6
+    puntos:
+      - "Candidatos: w ∈ {2, 3, 6, 12}; α de 0.1 a 0.8"
+      - Elegidos en **validación**, reajustados con 60 meses
+    d: |
+      PROFESOR: Probamos varias ventanas y varios α en el bloque de validación (meses 49 a 60). Gana w = 12 y α = 0.2. Luego reajustamos con los 60 meses y evaluamos en la prueba.
+
+      PREGUNTA AL GRUPO: Ninguno le gana a la referencia estacional (4.788). ¿Por qué?
+
+      RESPUESTA ESPERADA: Porque no tienen estado de pendiente ni de ciclo anual; se quedan rezagados cuando la demanda crece y oscila.
+
+      TRANSICIÓN: La gráfica.
+  - t: figura
+    titulo: SMA recursivo y EMA en la prueba
+    min: 3
+    fig: cap15/fig01_sma_ema
+    alt: Pronósticos SMA de 12 meses y EMA con alfa 0.2 frente a los meses de prueba
+    puntos:
+      - "SMA(12): casi plano, promedia un **ciclo completo**"
+      - "EMA(0.2): **constante** en todo el horizonte"
+      - Ambos ignoran la **onda** y el **crecimiento**
+    d: |
+      PROFESOR: Con w = 12 el SMA borra la estacionalidad, como vimos en la respuesta en frecuencia. Bueno para describir la tendencia, malo para pronosticar los picos.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Calcula el SMA de orden 2 para (3, 5, 7, 9)
+        r: 4, 6 y 8
+      - q: Para un SMA de orden 5, calcula el retardo en una recta
+        r: 2 periodos
+      - q: Calcula el EMA con α = 0.5 para (2, 4, 6)
+        r: 2, 3 y 4.5
+      - q: Obtén el α equivalente por edad media a w = 9
+        r: "0.2"
+      - q: Calcula la semivida con α = 0.5
+        r: "1"
+      - q: Si σ² = 9, calcula la varianza del SMA(3) bajo ruido independiente
+        r: "3"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 15.1 a 15.6.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - "SMA causal: retardo (w − 1)/2; ventana grande = suave pero lenta"
+      - "EMA: pesos geométricos; semivida ln 0.5/ln(1 − α)"
+      - "Suavizar ≠ pronosticar: M_t pronostica y_(t+1)"
+      - La ventana y α se eligen en **validación** con el horizonte de uso
+      - SMA/EMA **no son** modelos MA(q)
+    siguiente: "Capítulo 16 · Suavizamiento exponencial simple: corrección por el error y espacio de estados."
+    d: |
+      TAREA: Proyecto breve del capítulo 15: indicador causal semanal de demanda o contaminación; comparen suavizado y error de predicción para varias ventanas.
+
+      PROFESOR: La próxima sesión reinterpretamos el EMA como método de pronóstico: el suavizamiento exponencial simple.

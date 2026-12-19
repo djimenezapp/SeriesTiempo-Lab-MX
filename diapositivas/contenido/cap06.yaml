@@ -1,0 +1,279 @@
+titulo: Visualización de series de tiempo
+corto: Visualización
+archivo: Visualizacion
+subtitulo: Gráficas que responden preguntas temporales y comunican incertidumbre
+parte: Parte I · Fundamentos
+temario:
+  - "1.1.1 | Visualización gráfica de una serie de tiempo"
+  - "P1 | Análisis descriptivo y exploratorio (proyecto de la Parte I)"
+objetivos:
+  - Elegir gráficos **acordes a la pregunta** temporal
+  - Representar tendencia y estacionalidad; interpretar **gráficos de rezagos**
+  - Diseñar visualizaciones de **pronóstico con incertidumbre**
+  - Evaluar **cobertura y amplitud** de bandas predictivas
+  - Comunicar resultados **reproducibles** con Matplotlib
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Cerramos la Parte I con visualización. Una gráfica temporal no es decoración: es una herramienta para responder una pregunta. Hoy vamos a ver qué gráfica responde qué pregunta y cómo no engañar con ellas.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo desarrolla el tema 1.1.1 del programa, visualización gráfica, y termina con el proyecto integrador de la Parte I, que corresponde a la práctica 1 del curso.
+
+      TRANSICIÓN: Empecemos con los tipos de gráfica.
+  - t: tarjetas
+    titulo: Una gráfica para cada pregunta
+    min: 5
+    items:
+      - cab: Línea
+        txt: Trayectoria en orden cronológico. Tendencias, cambios súbitos y variabilidad en series **regulares**.
+      - cab: Barras
+        txt: Conteos por periodo, si la longitud comunica una magnitud **desde cero**.
+      - cab: Puntos en fechas reales
+        txt: Muestreo **irregular**. Un eje categórico equiespaciado distorsiona la velocidad de cambio.
+      - cab: Huecos visibles
+        txt: Rompan la línea en los faltantes; distingan puntos **imputados** de observados.
+    d: |
+      PROFESOR: La línea es la gráfica por defecto en series regulares. Las barras sirven para conteos, siempre que el eje empiece en cero, porque la longitud comunica la magnitud.
+
+      PROFESOR: El tercer punto es un error frecuente: si tienen mediciones en fechas irregulares y las grafican con un eje de categorías, dos puntos separados por un mes y dos separados por un día quedan a la misma distancia.
+
+      PREGUNTA AL GRUPO: Si a una serie le faltan dos días y matplotlib une los extremos con una línea, ¿qué impresión da?
+
+      RESPUESTA ESPERADA: Que hubo observaciones intermedias sobre esa recta. Es mejor romper la línea con NaN.
+
+      TRANSICIÓN: ¿Cómo comparar series de distinta magnitud?
+  - t: ejemplo
+    titulo: "Ejemplo 6.1: índices base 100"
+    min: 5
+    enunciado: "Sean A = (100, 120, 90) y B = (20, 24, 22). Compara su evolución con índices base 100."
+    h_en: 1.0
+    eq:
+      - I_t=100\,\frac{y_t}{y_{t_0}}
+    pasos:
+      - "A′ = (100, 120, 90) · B′ = (100, 120, **110**)"
+      - Ambas suben **20 %** al inicio
+      - "Al final, A está **10 % abajo** de su base y B **10 % arriba**"
+      - El índice compara **cambios relativos**, no volúmenes
+      - "No se construye con base **cero**; el eje logarítmico requiere valores positivos"
+    resultado: "En escala log, incrementos multiplicativos iguales ocupan **distancias iguales**."
+    d: |
+      PROFESOR: Si grafico A y B en el mismo eje, B parece una línea plana porque es cinco veces más pequeña. El índice base 100 las pone en la misma escala relativa.
+
+      PREGUNTA AL GRUPO: ¿Qué significa un índice de 120?
+
+      RESPUESTA ESPERADA: Que el nivel es 20 % mayor que en el instante base.
+
+      PROFESOR: Y una regla sobre recortar ejes: en una línea pueden ajustar los límites para ver variaciones pequeñas; en una barra no, porque la barra comunica magnitud desde cero.
+
+      TRANSICIÓN: Gráficas especializadas para series.
+  - t: figura
+    titulo: Gráfica estacional y diagrama de rezago
+    min: 6
+    fig: cap06/fig01_estacional_rezago
+    alt: Gráfica estacional de cinco años simulados y diagrama de dispersión en rezago uno
+    puntos:
+      - "(a) Una línea por año sobre el **mes**: ¿los máximos caen en los mismos meses?"
+      - La tendencia **desplaza** las curvas sin cambiar su forma
+      - "(b) Pares (y_(t−k), y_t): diagonal creciente = asociación **positiva**"
+      - Una nube dispersa **no demuestra** independencia (puede haber relación no lineal)
+    d: |
+      PROFESOR: La gráfica estacional superpone los años. Los años recientes en tono más oscuro aparecen más arriba: eso es la tendencia. Pero la forma, con el pico a mitad de año, se repite: eso es la estacionalidad.
+
+      PROFESOR: El diagrama de rezago grafica cada valor contra el anterior. Aquí la nube se alinea en la diagonal: valores altos siguen a valores altos. Parte de esa asociación viene de la tendencia compartida.
+
+      PREGUNTA AL GRUPO: ¿Qué esperarían ver en un diagrama de rezago 12 de esta serie mensual?
+
+      RESPUESTA ESPERADA: Una asociación aún más fuerte, porque compara el mismo mes de años consecutivos.
+
+      TRANSICIÓN: El correlograma resume muchos diagramas de rezago.
+  - t: texto
+    titulo: El correlograma como herramienta visual
+    min: 4
+    puntos:
+      - "Muestra ρ̂(k) para varios rezagos k = 1, 2, …"
+      - "Bandas ±1.96/√T: referencia **individual** bajo ruido blanco (asintótica)"
+      - No son bandas **simultáneas** ni una prueba universal de estacionariedad
+      - Con muchos rezagos, alguno saldrá de las bandas **por azar**
+      - "Formalización: ACF, PACF y pruebas en el **capítulo 12** (tema 1.1.5)"
+    eq:
+      - \pm\frac{1.96}{\sqrt{T}}\qquad T=100\ \Rightarrow\ \pm 0.196
+    d: |
+      PROFESOR: El correlograma es una gráfica de barras de la ACF contra el rezago. Las bandas son una referencia rápida, pero cuidado: si miran 40 rezagos con bandas al 95 %, esperen que unos dos salgan por puro azar, aun con ruido blanco.
+
+      PREGUNTA AL GRUPO: Con T = 400, ¿de qué tamaño son las bandas?
+
+      RESPUESTA ESPERADA: 1.96 entre 20, aproximadamente ±0.098.
+
+      TRANSICIÓN: Pasemos a la gráfica más importante del curso: la de pronóstico.
+  - t: def
+    titulo: Gráficas de pronóstico con incertidumbre
+    min: 6
+    nombre: Cobertura y amplitud empíricas
+    txt: "Una gráfica de evaluación distingue **entrenamiento, prueba, origen** y trayectorias observada y predicha; la banda debe venir de un procedimiento documentado."
+    eq:
+      - \hat C=\frac1H\sum_{h=1}^{H}\mathbb 1\{L_{T+h}\le y_{T+h}\le U_{T+h}\},\qquad \bar A=\frac1H\sum_{h}(U_{T+h}-L_{T+h})
+    puntos:
+      - Cobertura marginal del 95 % **no** significa que los 12 valores estén simultáneamente dentro con probabilidad 0.95
+      - Una banda muy ancha cubre todo pero **no informa**; evalúen cobertura y amplitud **juntas**
+    d: |
+      PROFESOR: La cobertura empírica es simplemente la proporción de observaciones de prueba que cayeron dentro de su banda. La amplitud media dice qué tan anchas son las bandas.
+
+      PROFESOR: Las dos van juntas. Un pronóstico que dice "mañana habrá entre cero y un millón de pasajeros" tiene cobertura del 100 % y no sirve para nada.
+
+      TRANSICIÓN: Un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplo 6.2: cobertura y amplitud"
+    min: 4
+    enunciado: "Observaciones (10, 12, 15) y bandas [8, 11], [10, 14] y [11, 14]. Calcula la cobertura y la amplitud media."
+    h_en: 1.0
+    tabla:
+      encab: [h, y, Banda, "¿Dentro?", Amplitud]
+      colW: [0.45, 0.55, 1.15, 1.0, 1.15]
+      filas:
+        - [1, 10, "[8, 11]", Sí, 3]
+        - [2, 12, "[10, 14]", Sí, 4]
+        - [3, 15, "[11, 14]", No, 3]
+    pasos:
+      - "Dos de tres dentro: Ĉ = 2/3 ≈ **66.7 %**"
+      - "Amplitud media: (3 + 4 + 3)/3 = **3.33**"
+      - "15 > 14: la tercera observación **queda fuera**"
+    resultado: "Tres observaciones son **insuficientes** para evaluar la calibración."
+    d: |
+      PROFESOR: Fácil de calcular. Lo importante es la última frase: con tres datos no podemos decir si la banda está bien calibrada. Necesitamos muchos orígenes.
+
+      TRANSICIÓN: Veamos una gráfica de pronóstico completa.
+  - t: figura
+    titulo: Pronóstico de doce meses con banda ilustrativa
+    min: 5
+    fig: cap06/fig02_pronostico
+    alt: Pronóstico estacional con corrección de sesgo, banda ilustrativa y prueba observada
+    puntos:
+      - "Pronóstico: valor de hace 12 meses **+ sesgo medio** de las diferencias estacionales"
+      - "Banda: ±1.96 × desviación de esas diferencias, **solo** con el entrenamiento"
+      - "Cobertura observada: **11/12 ≈ 91.7 %**"
+      - "**No** es un intervalo calibrado: normalidad y dispersión constante no se han verificado"
+    d: |
+      PROFESOR: Este pronóstico es el ingenuo estacional corregido por sesgo: como la serie crece, al valor de hace un año le sumo el crecimiento anual promedio. Es una idea simple que ya mejora mucho.
+
+      PROFESOR: La línea vertical marca el origen. Todo lo que define la banda viene de los primeros 48 meses.
+
+      PREGUNTA AL GRUPO: Cubrió 11 de 12. ¿Podemos afirmar que la banda cubre el 95 % de los futuros?
+
+      RESPUESTA ESPERADA: No; es una sola realización con 12 observaciones dependientes.
+
+      TRANSICIÓN: El código.
+  - t: codigo
+    titulo: "Laboratorio: pronóstico y cobertura"
+    min: 6
+    fsc: 10.5
+    codigo: |
+      rng = np.random.default_rng(42)
+      t = np.arange(60)
+      s = pd.Series(40 + .45*t + 8*np.sin(2*np.pi*t/12)
+                    + rng.normal(0, 2, 60),
+                    index=pd.date_range("2021-01-01", periods=60,
+                                        freq="MS"))
+      hist, futuro = s.iloc[:-12], s.iloc[-12:]
+      err = hist.diff(12).dropna()      # diferencias estacionales
+      punto = hist.iloc[-12:].to_numpy() + err.mean()
+      sigma = err.std(ddof=1)
+      inf, sup = punto - 1.96*sigma, punto + 1.96*sigma
+      dentro = (futuro.to_numpy() >= inf) & (futuro.to_numpy() <= sup)
+      print("sesgo medio:", round(err.mean(), 3),
+            "| sigma:", round(sigma, 3),
+            "| cobertura:", f"{dentro.sum()}/{len(dentro)}")
+    salida: |
+      sesgo medio: 5.559
+      sigma: 2.078
+      cobertura: 11/12
+    hs: 2.0
+    puntos:
+      - Todo lo que define la banda proviene de los **48 meses** de entrenamiento
+      - fill_between dibuja la banda; axvline marca el **origen**
+    d: |
+      PROFESOR: El sesgo medio, 5.56, es el crecimiento anual promedio: 0.45 por 12 es 5.4, muy cercano.
+
+      PROFESOR: Para la figura usamos fill_between con transparencia para la banda y axvline para marcar el origen. El script completo con el estilo del libro está en codigo/cap06/generar_figuras.py.
+
+      TRANSICIÓN: Reglas de diseño.
+  - t: tarjetas
+    titulo: Diseño y comunicación científica
+    min: 4
+    items:
+      - cab: Contenido
+        txt: Títulos y pies que **describan** sin anticipar resultados no demostrados. Variable, unidades, periodo y fuente.
+      - cab: Accesibilidad
+        txt: Estilos de línea distintos y contraste en **escala de grises**; no dependan solo del color.
+      - cab: Honestidad
+        txt: Escalas comparables entre paneles; **faltantes y fechas de corte** visibles.
+      - cab: Reproducibilidad
+        txt: PDF vectorial para publicar, PNG para clase; **código y datos** de cada figura.
+    d: |
+      PROFESOR: Estas son las reglas que voy a revisar en sus reportes. La de accesibilidad es importante: alrededor de uno de cada doce hombres tiene alguna forma de daltonismo. Si sus dos series solo se distinguen por rojo y verde, parte de su audiencia no las distingue.
+
+      PROFESOR: Y nunca entreguen capturas de pantalla de gráficas: guarden el código que las genera.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Convierte (50, 40, 60) a índice base 100
+        r: (100, 80, 120)
+      - q: Calcula la cobertura de tres observaciones si una queda fuera del intervalo
+        r: 2/3
+      - q: Calcula la amplitud media de [1, 3] y [2, 7]
+        r: "3.5"
+      - q: ¿Cuántos pares produce un diagrama de rezago tres para ocho observaciones?
+        r: "5"
+      - q: Si T = 100, calcula las bandas de referencia de una ACF bajo ruido blanco
+        r: ±0.196 (referencia puntual aproximada)
+      - q: Distingue intervalo de confianza e intervalo predictivo
+        r: El de confianza es para un parámetro o la media; el predictivo, para una nueva observación (más ancho)
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 6.1 a 6.5 y la pregunta 4.
+
+      TRANSICIÓN: Proyecto de la Parte I.
+  - t: tabla
+    titulo: Proyecto integrador de la Parte I (práctica P1)
+    min: 4
+    wt: 7.0
+    tabla:
+      encab: [Criterio, Puntos]
+      colW: [5.6, 1.4]
+      filas:
+        - [Definición del problema y documentación de datos, 20]
+        - [Auditoría temporal y transformaciones causales, 25]
+        - [Descriptivos y visualizaciones interpretables, 25]
+        - [Evaluación temporal de referencia, 20]
+        - [Reproducibilidad y limitaciones, 10]
+        - [Total, 100]
+      negritas: [5]
+    puntos:
+      - Serie sintética o abierta de **movilidad, energía o salud**
+      - Calendario, auditoría, descriptivos, rezagos y estacionalidad
+      - Referencia ingenua o estacional con **MAE y RMSE**
+    nota: "Entreguen cuaderno ejecutable, semilla fija y procedimiento para regenerar las salidas."
+    d: |
+      PROFESOR: Este es el proyecto de cierre de la Parte I y cuenta como la práctica 1. Integra los seis capítulos: definir el problema, auditar el calendario, describir, visualizar y evaluar una referencia.
+
+      PROFESOR: En la guía de entrega del libro hay cinco puntos de comprobación. Léanlos antes de empezar, en particular el de separar entrenamiento y prueba antes de ajustar cualquier escala.
+
+      TRANSICIÓN: Cerramos la Parte I.
+  - t: cierre
+    min: 2
+    puntos:
+      - Gráficas de **niveles, estacionales, de rezagos y de pronóstico** responden preguntas distintas
+      - La escala puede magnificar u ocultar; base 100 compara **cambios relativos**
+      - Una banda **no demuestra** calibración: cobertura y amplitud juntas
+      - Una figura reproducible distingue **observado, simulado, ajustado y pronosticado**
+    siguiente: "Parte II · Capítulo 7 · Componentes de una serie: descomposición clásica y STL."
+    d: |
+      PROFESOR: Con esto terminamos la Parte I: ya saben qué es una serie, cómo limpiarla, describirla, visualizarla y evaluar un pronóstico de referencia.
+
+      PROFESOR: La Parte II analiza la estructura de una serie: componentes, tendencia, transformaciones, estacionariedad y autocorrelación. Empezamos con la descomposición.

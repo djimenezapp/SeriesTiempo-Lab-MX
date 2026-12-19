@@ -1,0 +1,284 @@
+titulo: Manipulación de datos temporales con Python
+corto: Manipulación de datos
+archivo: Manipulacion_datos
+subtitulo: De registros crudos a una serie auditada, sin información del futuro
+parte: Parte I · Fundamentos
+temario:
+  - "1.1 | Recolección, espaciamiento uniforme, faltantes y partición"
+  - "P1–P8 | Base de las prácticas de las tres unidades"
+objetivos:
+  - Construir **índices de fechas** y auditar duplicados y ausencias
+  - Agregar correctamente **flujos y estados** y cambiar de frecuencia
+  - Generar **rezagos y ventanas** sin fuga de información
+  - Separar **cronológicamente** y estandarizar solo con el entrenamiento
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Hoy es una sesión de laboratorio. En la vida real, la mayor parte del trabajo con series de tiempo no es elegir el modelo: es convertir registros desordenados en una serie confiable. Todo lo que hagamos hoy lo van a usar en todas las prácticas.
+
+      PROFESOR: Tengan abierto el cuaderno con pandas; vamos a ir ejecutando cada bloque.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: El capítulo da soporte práctico al tema 1.1: recolección de datos, espaciamiento uniforme, faltantes y partición. Es la base de las ocho prácticas del curso.
+
+      TRANSICIÓN: Empecemos por la granularidad.
+  - t: eq
+    titulo: De registros a una serie
+    min: 5
+    eqs:
+      - \{(d_i,\,u_i,\,v_i)\}\ \longrightarrow\ y_{u,k}=\sum_{i:\ d_i\in P_k,\ u_i=u} v_i
+    puntos:
+      - "Un archivo puede tener una fila por **evento**, por **unidad y día** o por **actualización**"
+      - "Antes de transformar: unidad de análisis, variable objetivo, frecuencia y política de duplicados"
+      - "La suma presupone eventos **agregables**: duplicados exageran el flujo"
+      - "Para un **estado** (camas ocupadas): valor final, mediana o máximo"
+    d: |
+      PROFESOR: Una tabla de eventos tiene fecha, unidad y valor. Para obtener una serie de flujo, sumo los valores de cada unidad dentro de cada periodo. Parece trivial, pero tiene dos trampas.
+
+      PROFESOR: Primera: si un mismo evento aparece dos veces porque se actualizó, la suma lo cuenta doble. Segunda: si la variable es un estado, sumar no tiene sentido.
+
+      PREGUNTA AL GRUPO: En una base de casos donde cada caso puede tener varias filas por cambios de estatus, ¿qué deben hacer antes de agregar?
+
+      RESPUESTA ESPERADA: Deduplicar por identificador de caso, quedándose con la versión pertinente.
+
+      TRANSICIÓN: Las fechas mismas también dan problemas.
+  - t: tarjetas
+    titulo: Calendario e índices de fechas
+    min: 4
+    items:
+      - cab: Tipos temporales
+        txt: Un **DatetimeIndex** permite ordenar, seleccionar intervalos y agregar por frecuencia.
+      - cab: Fechas ambiguas
+        txt: "03/04/2026 puede ser 3 de abril o 4 de marzo. Usen **ISO 8601**: 2026-04-03."
+      - cab: Zonas horarias
+        txt: Convertir de UTC a local **puede cambiar el día**. Con horario de verano hay horas inexistentes y duplicadas.
+    d: |
+      PROFESOR: Tres fuentes de errores. La ambigüedad día/mes es clásica entre sistemas mexicanos y estadounidenses. Si el CSV viene de una fuente gringa, 03/04 es 4 de marzo.
+
+      PROFESOR: Las zonas horarias: si los registros vienen en UTC y la pregunta es diaria y local, conviertan a la hora de la Ciudad de México antes de agregar. Una consulta a las 11 de la noche hora local ya es el día siguiente en UTC.
+
+      TRANSICIÓN: Veamos un caso completo.
+  - t: ejemplo
+    titulo: "Ejemplo 5.1: de registros a una serie diaria"
+    min: 7
+    enunciado: "Registros parciales de casos ficticios: 2026-01-04 → 8; 2026-01-01 → 4; 2026-01-02 → 3; 2026-01-02 → 2; «invalida» → 1; 2026-01-05 → 0. Construye la serie diaria y su total."
+    h_en: 1.6
+    tabla:
+      encab: [Fecha, Casos, Observado]
+      filas:
+        - [2026-01-01, 4, Sí]
+        - [2026-01-02, 5, Sí]
+        - [2026-01-03, "–", No]
+        - [2026-01-04, 8, Sí]
+        - [2026-01-05, 0, Sí]
+    pasos:
+      - "Convertir fechas; la fila **inválida** se registra como rechazo"
+      - "Ordenar y **sumar** los dos parciales del 2 de enero: 3 + 2 = 5"
+      - "El 3 de enero **no tiene registro**: se marca como faltante"
+      - "El 5 de enero tiene **cero explícito**: es un dato"
+      - "Suma observada: **17**, pero falta un día"
+    resultado: "17 **no** es el total de los cinco días: un agregado debe etiquetarse con su **cobertura**."
+    d: |
+      ACTIVIDAD (3 min): Pidan que construyan la tabla a mano antes de mostrar la solución.
+
+      PROFESOR: Tres decisiones aparecen aquí. La fila inválida no se borra en silencio: se guarda en una bitácora de rechazos. Las dos filas del 2 de enero no son duplicados: son conteos parciales que se suman. Y el 3 de enero no es cero: es desconocido.
+
+      PREGUNTA AL GRUPO: ¿Cuál es la diferencia entre el 3 y el 5 de enero?
+
+      RESPUESTA ESPERADA: El 5 se reportó cero casos; del 3 no sabemos nada.
+
+      TRANSICIÓN: El mismo proceso en pandas.
+  - t: codigo
+    titulo: "Laboratorio: conversión y auditoría en pandas"
+    min: 6
+    fsc: 11
+    codigo: |
+      raw = pd.DataFrame({
+          "fecha": ["2026-01-04", "2026-01-01", "2026-01-02",
+                    "2026-01-02", "invalida", "2026-01-05"],
+          "casos": [8, 4, 3, 2, 1, 0]})
+      raw["fecha"] = pd.to_datetime(raw["fecha"], errors="coerce")
+      rechazos = raw[raw.fecha.isna()]
+      validos = raw.dropna(subset=["fecha"])
+      diario = (validos.groupby("fecha").casos
+                .sum(min_count=1).sort_index())
+      calendario = pd.date_range(diario.index.min(),
+                                 diario.index.max(), freq="D")
+      diario = diario.reindex(calendario)
+      print(diario)
+      print("rechazos:", len(rechazos))
+    salida: |
+      2026-01-01    4.0
+      2026-01-02    5.0
+      2026-01-03    NaN
+      2026-01-04    8.0
+      2026-01-05    0.0
+      Freq: D
+      rechazos: 1
+    hs: 3.2
+    puntos:
+      - errors="coerce" convierte lo inválido en **NaT** para auditarlo
+      - min_count=1 conserva el faltante si **todo el grupo** está ausente
+    d: |
+      PROFESOR: Tres funciones clave. to_datetime con errors="coerce" no truena con la fecha inválida: la convierte en NaT y la separamos como rechazo. groupby con sum y min_count=1: sin min_count, pandas devuelve cero para un grupo vacío, que es justo el error que queremos evitar. Y reindex con el calendario completo hace visible el hueco.
+
+      ACTIVIDAD: Ejecuten el bloque y comprueben la salida.
+
+      TRANSICIÓN: Cambiar de frecuencia.
+  - t: codigo
+    titulo: Cambio de frecuencia con cobertura
+    min: 5
+    fsc: 12
+    wc: 6.2
+    codigo: |
+      semanal = pd.DataFrame({
+          "total_parcial":
+              diario.resample("W-SUN").sum(min_count=1),
+          "dias_validos":
+              diario.resample("W-SUN").count()})
+      print(semanal)
+    salida: |2
+                  total_parcial  dias_validos
+      2026-01-04           17.0             3
+      2026-01-11            0.0             1
+    hs: 1.9
+    puntos:
+      - "**Flujos**: suma · **estados** con igual duración: media"
+      - Expandir de mensual a diario **no crea** observaciones, solo asigna
+      - "Declaren la **etiqueta** (inicio o fin) y los límites"
+      - "Ninguna semana está completa: 1 de enero de 2026 fue **jueves**"
+    d: |
+      PROFESOR: resample("W-SUN") agrupa semanas que terminan en domingo. Agregamos una columna con los días válidos: así quien lea la tabla sabe que el 17 corresponde a solo tres días.
+
+      PREGUNTA AL GRUPO: Si alguien reparte un total mensual de 300 consultas en 10 por día, ¿obtuvo una serie diaria?
+
+      RESPUESTA ESPERADA: No; es una asignación bajo un supuesto de uniformidad, no una medición.
+
+      TRANSICIÓN: ¿Y qué hacemos con los faltantes?
+  - t: tarjetas
+    titulo: Imputación y datos faltantes
+    min: 5
+    items:
+      - cab: Arrastre
+        txt: Conserva el último valor conocido. Supone **persistencia**. Solo usa el pasado.
+      - cab: Interpolación lineal
+        txt: Útil para reconstrucción **histórica**. En tiempo real el extremo futuro **no existe**: fuga de información.
+      - cab: Indicador
+        txt: Conserven una columna **observado / imputado / excluido**. La ausencia puede indicar fallas de recolección.
+    d: |
+      PROFESOR: Elegir el método de imputación depende del uso. Si estoy reconstruyendo una serie histórica para un informe, interpolar está bien. Si estoy construyendo características para pronosticar mañana, no tengo el valor de mañana para interpolar.
+
+      PROFESOR: Y algo que se olvida: los parámetros de la imputación también se ajustan solo con el entrenamiento.
+
+      PREGUNTA AL GRUPO: En conteos diarios, ¿qué problema tiene interpolar entre 3 y 6?
+
+      RESPUESTA ESPERADA: Puede dar 4.5 casos, un valor fraccionario sin interpretación directa.
+
+      TRANSICIÓN: Construyamos características.
+  - t: codigo
+    titulo: Rezagos y ventanas como características
+    min: 6
+    fsc: 12
+    wc: 6.0
+    codigo: |
+      caracteristicas = pd.DataFrame({
+          "objetivo": diario,
+          "rezago1": diario.shift(1),
+          "media2_prev":
+              diario.shift(1).rolling(2).mean()})
+      print(caracteristicas)
+    salida: |2
+                  objetivo rezago1 media2_prev
+      2026-01-01       4.0     NaN         NaN
+      2026-01-02       5.0     4.0         NaN
+      2026-01-03       NaN     5.0         4.5
+      2026-01-04       8.0     NaN         NaN
+      2026-01-05       0.0     8.0         NaN
+    hs: 3.1
+    puntos:
+      - "**shift(1)** antes de rolling: la ventana termina en t − 1"
+      - El calendario futuro se conoce; las exógenas futuras **no**
+    d: |
+      PROFESOR: El patrón correcto es shift(1) y después rolling. Así la media de dos periodos para el 3 de enero usa el 1 y el 2: 4.5, aunque la respuesta del día 3 esté ausente.
+
+      PROFESOR: El 4 de enero no tiene media porque la ventana incluye el faltante del día 3 y exigimos dos valores válidos.
+
+      PREGUNTA AL GRUPO: Si quiero usar la temperatura de mañana como característica para pronosticar consultas de mañana, ¿qué necesito?
+
+      RESPUESTA ESPERADA: Un pronóstico de temperatura disponible hoy, registrando su versión y fecha de emisión; no la temperatura observada.
+
+      TRANSICIÓN: Separación y estandarización.
+  - t: ejemplo
+    titulo: Estandarizar solo con el entrenamiento
+    min: 5
+    enunciado: "Entrenamiento (4, 5, 8) y un valor de prueba 10. Estandariza la prueba con la media y la desviación estándar (denominador T) del entrenamiento."
+    h_en: 1.4
+    eq:
+      - z_t=\frac{y_t-\mu_{\text{ent}}}{\sigma_{\text{ent}}}
+    pasos:
+      - "μ_ent = 17/3 ≈ 5.667"
+      - "σ_ent = √26 / 3 ≈ 1.700"
+      - "z = (10 − 17/3) / (√26/3) = 13/√26 ≈ **2.5495**"
+      - "Si σ_ent = 0, **no** se divide: se trata la característica constante"
+    resultado: "La prueba **no** está centrada en cero: puede haber un cambio de distribución, y eso es información."
+    d: |
+      PROFESOR: El error típico es llamar a StandardScaler().fit_transform sobre todo el DataFrame. La media incluiría la prueba. Lo correcto: fit con el entrenamiento, transform con la prueba.
+
+      PROFESOR: El resultado, 2.55, nos dice que el valor de prueba está muy por encima de lo visto en el entrenamiento. Si hubiéramos estandarizado con todos los datos, esa señal se habría diluido.
+
+      TRANSICIÓN: Aplicación en datos espaciotemporales.
+  - t: cuidado
+    titulo: Series por municipio y fechas epidemiológicas
+    min: 4
+    txt: "Distingan la **fecha de notificación**, la de **inicio de síntomas** y la de **corte de la base**: no se mezclan sin justificación."
+    puntos:
+      - Cada municipio con su **calendario auditado**; rezagos con groupby(...).shift
+      - La suma regional requiere una **correspondencia territorial** vigente
+      - "Estructura reproducible: original inalterado, rechazos, diccionario, código, serie final y metadatos"
+    d: |
+      PROFESOR: Esto es especialmente relevante para quienes trabajen con datos de la Secretaría de Salud. Una serie por fecha de notificación tiene retrasos: los casos de la última semana siempre se ven bajos porque aún no se reportan.
+
+      PROFESOR: Y al construir rezagos con varios municipios, usen groupby por municipio antes de shift; si no, el primer día de un municipio toma el último día del anterior.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Con conteos observados 2, 5, 0 y un día ausente, calcula el total parcial y la cobertura de una ventana de cuatro días
+        r: 7; cobertura 75 %
+      - q: Para (4, 5, 8, 0), calcula el rezago uno y la media retrospectiva de dos periodos como predictores
+        r: Rezago (NA, 4, 5, 8); media previa (NA, NA, 4.5, 6.5)
+      - q: Estandariza 12 usando media de entrenamiento 10 y desviación estándar 2
+        r: "1"
+      - q: ¿Cuántas filas sin historial hay en un rezago de siete sobre una serie completa?
+        r: "7"
+      - q: Entrenamiento de 48 meses y prueba de 12. Calcula sus proporciones
+        r: 80 % y 20 %
+      - q: ¿Por qué dos filas en la misma fecha no son necesariamente duplicados?
+        r: Pueden ser conteos parciales de distintas fuentes o unidades; solo son duplicados si representan el mismo evento
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 5.1 a 5.5 y la pregunta 1.
+
+      PROFESOR: En el ejercicio 2, la media previa del cuarto periodo usa 5 y 8: 6.5. La del tercero usa 4 y 5: 4.5.
+
+      TRANSICIÓN: Cerramos.
+  - t: cierre
+    min: 2
+    puntos:
+      - Definan **unidad, objetivo, frecuencia** y política de duplicados antes de transformar
+      - Un faltante **no es cero**; todo agregado lleva su **cobertura**
+      - "Patrón seguro: **shift(1)** y después rolling"
+      - Imputar y estandarizar se ajusta **solo con el entrenamiento**
+      - Conserven original, rechazos y metadatos para **reproducibilidad**
+    siguiente: "Capítulo 6 · Visualización de series de tiempo: gráficas estacionales, de rezagos y de pronóstico con incertidumbre."
+    d: |
+      PROFESOR: Estas reglas parecen burocráticas, pero son las que separan un análisis confiable de uno que se ve bien y falla en producción.
+
+      TAREA: Proyecto breve del capítulo 5: un pipeline de adquisición, auditoría, agregación y características para tres regiones sintéticas, con pruebas automáticas de que no hay información futura en los predictores.
+
+      PROFESOR: La próxima sesión cerramos la Parte I con visualización.
