@@ -1,0 +1,251 @@
+% =====================================================================
+%  Capítulo 31. Análisis de residuos
+% =====================================================================
+\chapter{Análisis de residuos}
+\label{cap:residuos}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir residuo, innovación y error de
+pronóstico; identificar la estructura temporal remanente; aplicar una prueba
+conjunta de autocorrelación, e interpretar el diagnóstico sin confundir la
+ausencia de evidencia con la validez del modelo.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla la parte de autocorrelación de
+\prog{1.2.4} \emph{Pruebas \dots\ para homocedasticidad y función de
+autocorrelación estacionaria} aplicada a los residuos de un modelo, y formaliza
+el diagnóstico usado en los capítulos 21 y~23.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Lo que el modelo todavía no explica}
+\label{sec:noexplica}
+
+Una vez ajustado un modelo dinámico, conviene examinar la secuencia de
+discrepancias entre lo observado y lo que el modelo anticipaba. En un sistema de
+bicicletas compartidas, por ejemplo, una predicción que subestima
+sistemáticamente los lunes revela información aprovechable. Un residuo grande
+aislado puede corresponder a una falla de registro, a un evento real o
+simplemente a una realización poco frecuente del proceso. Para un modelo de un
+paso definimos
+\begin{equation}
+  e_t = y_t - \hat y_{t\mid t-1}.
+\end{equation}
+Si los parámetros se estimaron con toda la muestra, estos residuos no son
+pronósticos genuinos fuera de muestra: la información futura intervino
+indirectamente mediante el ajuste. Los \textbf{errores de evaluación}, en
+cambio, se obtienen con modelos que sólo conocen lo disponible en el origen del
+pronóstico (capítulo~34).
+
+La \textbf{innovación} teórica es $a_t = Y_t - \E[Y_t\mid\mathcal{F}_{t-1}]$. Bajo
+integrabilidad, $\E[a_t\mid\mathcal{F}_{t-1}] = 0$; en consecuencia, es ortogonal a
+cualquier función cuadrado-integrable de la historia. Los residuos estimados
+aproximan las innovaciones, pero no tienen exactamente sus propiedades
+poblacionales.
+
+% ---------------------------------------------------------------------
+\section{Propiedades que se buscan}
+\label{sec:prop31}
+
+Un modelo de media condicional adecuado debería dejar residuos con media cercana
+a cero y sin patrones predecibles desde el pasado. Una media cero no implica
+ausencia de autocorrelación, y la ausencia de autocorrelación no implica
+independencia: una serie puede mostrar dependencia en sus cuadrados. Para
+intervalos probabilísticos se revisan además la varianza condicional, las colas y
+la distribución.
+
+La revisión comienza con una gráfica temporal y un histograma. Un diagrama
+\textbf{Q--Q} compara los cuantiles empíricos con los de una distribución de
+referencia; una curvatura en las colas sugiere que la distribución elegida asigna
+probabilidades incorrectas a los extremos. La normalidad no es un requisito
+general para un buen pronóstico puntual.
+
+\begin{cuidado}
+En regresión con intercepto, MCO impone $\sum e_t = 0$ en entrenamiento. Esta
+identidad algebraica no demuestra la falta de sesgo de pronóstico; la media del
+error se comprueba en fechas no utilizadas para estimar.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Autocorrelación residual}
+\label{sec:acfres}
+\temario{\prog{1.2.4}}
+
+Con $n$ residuos y media $\bar e$,
+\begin{equation}
+  \hat r_j = \frac{\sum_{t=j+1}^{n}(e_t - \bar e)(e_{t-j} - \bar e)}{\sum_{t=1}^{n}(e_t - \bar e)^2}.
+\end{equation}
+Bajo ruido blanco independiente, las bandas $\pm 1.96/\sqrt n$ son referencias
+asintóticas para rezagos individuales. No son bandas simultáneas ni son
+necesariamente válidas para residuos de un modelo estimado. Examinar 30 rezagos y
+seleccionar el más significativo altera la tasa de error (capítulo~30).
+
+\begin{ejemplo}{ACF de cuatro residuos}{acf31}
+Para $e = (2, -1, 1, -2)$, la media es cero y la suma de cuadrados es 10. Los tres
+productos de primer rezago suman $-2 - 1 - 2 = -5$; por tanto, $\hat r_1 = -0.5$.
+El segundo rezago utiliza $1(2) + (-2)(-1) = 4$, así que $\hat r_2 = 0.4$. Cuatro
+observaciones no bastan para una conclusión inferencial; el ejemplo sólo ilustra
+el cálculo.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Contraste conjunto de Ljung--Box}
+\label{sec:ljungbox}
+
+La prueba agrupa las primeras $m$ autocorrelaciones en un estadístico
+\cite{ljung1978}:
+\begin{equation}
+  Q = n(n+2)\sum_{j=1}^{m}\frac{\hat r_j^2}{n-j}.
+  \label{eq:lb31}
+\end{equation}
+Bajo condiciones regulares, la referencia para ruido blanco es $\chi^2_m$. Para
+residuos de un ARMA($p, q$) ajustado, la referencia usual es $\chi^2_{m-p-q}$, con
+$m > p + q$. En modelos más complejos, el ajuste de grados de libertad requiere el
+contexto de estimación. Elegir $m$ antes de revisar los resultados limita las
+decisiones oportunistas.
+
+\begin{ejemplo}{Estadístico Q con dos rezagos}{lb31}
+Con $n = 100$, $\hat r_1 = 0.15$ y $\hat r_2 = 0.10$,
+\[
+  Q = 100(102)\left(\frac{0.0225}{99} + \frac{0.01}{98}\right) \approx 3.359 .
+\]
+Con dos grados de libertad, el p-valor es $e^{-3.359/2} \approx 0.186$. No se
+rechaza al nivel 0.05, lo que no certifica independencia. Con un AR(1) ajustado se
+usaría un grado de libertad, y el p-valor cambiaría.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Diagnóstico de estructura no lineal}
+\label{sec:nolineal31}
+
+Una ACF pequeña de los residuos junto con una ACF persistente de sus cuadrados
+puede revelar volatilidad variable (capítulo~27). Para residuos con varianza
+condicional estimada $h_t$, los residuos estandarizados $z_t = e_t/\sqrt{h_t}$ son
+la referencia pertinente; los residuos ordinarios conservan la heterocedasticidad
+precisamente porque esa variación forma parte del modelo.
+
+% ---------------------------------------------------------------------
+\section{Del síntoma a una acción verificable}
+\label{sec:accion31}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Diagnóstico como hipótesis de trabajo, no como regla automática.}
+\label{tab:accion31}
+\begin{tabular}{@{}p{0.3\linewidth} p{0.62\linewidth}@{}}
+\toprule
+\textbf{Patrón observado} & \textbf{Acción que merece evaluación}\\
+\midrule
+Media distinta de cero & Revisar nivel, cambios de población o sesgo en el horizonte.\\
+ACF persistente & Comparar un modelo con estructura dinámica adicional.\\
+Picos estacionales & Revisar calendario, frecuencia y rezagos periódicos.\\
+Dispersión creciente & Evaluar varianza condicional o una transformación apropiada.\\
+Colas extremas & Revisar la calidad del dato y la distribución predictiva.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Si un modelo se modifica después de examinar los residuos de prueba, ese
+intervalo pasa a desempeñar la función de validación, y para la comparación final
+debe reservarse otro periodo. Una buena práctica es documentar qué diagnóstico
+motivó cada cambio y qué métrica se esperaba mejorar.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab31}
+
+Se genera un AR(1) con coeficiente 0.72 e innovaciones normales estándar
+(semilla 31) y se descartan 200 muestras iniciales. Se comparan un modelo de media
+constante y un AR(1) por mínimos cuadrados sobre los mismos 359 objetivos. Se
+calcula Ljung--Box a 12 rezagos, con referencias de 12 y 11 grados de libertad,
+respectivamente.
+
+\begin{codigo}[modelos\_estimacion.py]
+def acf_res(e, m):
+    u = e - e.mean()
+    return np.array([u[j:] @ u[:-j] / (u @ u) for j in range(1, m + 1)])
+
+def ljung_box(e, m, d=0):
+    n = len(e); r = acf_res(e, m)
+    Q = n * (n + 2) * np.sum(r * r / (n - np.arange(1, m + 1)))
+    return Q, chi2.sf(Q, m - d)
+\end{codigo}
+
+\begin{salida}
+Cap. 31  AR(1) b = [0.133  0.7155]
+   Media  ACF(1) 0.7151  Q 325.56  p 0.0000  RMSE 1.4655
+   AR(1)  ACF(1) 0.0090  Q 9.73  p 0.5546  RMSE 1.0240
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap31/fig01_residuos}
+  \caption{Residuos y ACF para dos especificaciones sobre la misma trayectoria.
+  Las bandas son puntuales y orientativas.}
+  \label{fig:residuos31}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Diagnóstico dentro de muestra.}
+\label{tab:res31}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{ACF(1)} & $Q$ & \textbf{p aprox.} & \textbf{RMSE}\\
+\midrule
+Media & 0.7151 & 325.56 & $<0.001$ & 1.4655\\
+AR(1) & 0.0090 & 9.73 & 0.5546 & 1.0240\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El AR estimado tiene coeficiente 0.7155. El ajuste elimina casi toda la
+correlación lineal detectada, pero no demuestra que sus errores futuros sean
+independientes ni que los intervalos estén calibrados. El RMSE del AR(1), 1.024,
+es cercano a la desviación de la innovación (1), mientras que el de la media
+refleja la desviación marginal $1/\sqrt{1-0.72^2} \approx 1.44$.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej31}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue residuo e innovación.
+  \item Explica por qué la suma de residuos MCO puede ser cero.
+  \item ¿Qué examina un gráfico Q--Q?
+  \item ¿Por qué no se interpretan las bandas puntuales como simultáneas?
+  \item Explica una causa de autocorrelación residual estacional.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la media de $(1, -1, 3, -3)$.
+  \item \nivel{Básico} Calcula su ACF a rezago uno.
+  \item \nivel{Intermedio} Deriva la ortogonalidad de la innovación con el pasado.
+  \item \nivel{Básico} Calcula $Q$ para $n = 50$, $m = 1$ y $\hat r_1 = 0.2$.
+  \item \nivel{Básico} En un ARMA(2,1), ¿qué grados de libertad usarías con
+  $m = 12$?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{31.1} 0. \textbf{31.2} $-13/20 = -0.65$. \textbf{31.3} Por la ley
+de esperanzas iteradas, $\E[a_tg(\mathcal{F}_{t-1})] =
+\E\{g\,\E[a_t\mid\mathcal{F}_{t-1}]\} = 0$. \textbf{31.4} 2.1224. \textbf{31.5} 9.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un AR(2), ajusta un AR(1) y diagnostica los residuos.
+  \item Compara la ACF de los residuos y de sus cuadrados bajo ARCH.
+  \item Diseña una revisión temporal sin reutilizar el conjunto de prueba.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy31}
+
+Compara dos modelos de demanda diaria con un calendario semanal conocido. Define
+de antemano 14 rezagos para el diagnóstico, conserva un intervalo cronológico de
+prueba y entrega gráficas residuales junto con métricas por horizonte. Describe
+qué fallas todavía no pueden descartarse.

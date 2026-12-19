@@ -1,5 +1,21 @@
 # Bitácora del proyecto
 
+## v0.11 — 19 dic 2026
+Se integran los caps. 31–34 desde la v0.11 del autor (342 pp., caps. 1–60; caps. 1–48 idénticos a su v0.9;
+nuevos 49–60: clustering y DTW, anomalías, redes neuronales, RNN, LSTM, GRU, TCN, Transformers, modelos
+fundacionales, series sintéticas, pronóstico probabilístico y espaciotemporales). Se numera igual que la versión
+del autor (no hubo v0.10 propia).
+- Completa la Parte V: análisis de residuos (31), heterocedasticidad (32), AIC/BIC/AICc (33) y métricas y
+  validación temporal (34, con el proyecto integrador de la Parte V y su rúbrica).
+- `codigo/parte5/modelos_estimacion.py` amplía a los caps. 31–34 (Ljung–Box, LM de Koenker, criterios sobre
+  objetivos comunes, origen móvil con MASE); cuatro figuras nuevas.
+- Los cuatro laboratorios reproducen **exactamente** las cifras del autor (semillas 31–34).
+- Ejemplos a mano y autocontroles verificados: todos correctos.
+- Se corrige el nombre del tema 2.1.4 en los caps. 28–29 ("Estimación de parámetros en modelos ARMA") y la
+  etiqueta del diagnóstico de cuadrados del cap. 27 (pasa a 1.2.4).
+- Bibliografía: Breusch y Pagan (1979), Hurvich y Tsai (1989), Koenker (1981), Tashman (2000).
+- Pendiente: caps. 35–60 de la v0.11 del autor; diapositivas de los caps. 19 en adelante.
+
 ## v0.9 — 19 dic 2026
 Se integran los caps. 25–30 desde la v0.9 del autor (291 pp., caps. 1–48; caps. 1–42 idénticos a su v0.8;
 nuevos 43–48: wavelets, ingeniería de características, SVR, Random Forest, XGBoost/LightGBM y Prophet).

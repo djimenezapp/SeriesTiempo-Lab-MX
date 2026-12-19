@@ -1,15 +1,16 @@
-"""Capítulos 25–30: regresores externos, VAR, GARCH, mínimos cuadrados,
-máxima verosimilitud e inferencia con dependencia.
+"""Capítulos 25–34: regresores externos, VAR, GARCH, mínimos cuadrados,
+máxima verosimilitud, inferencia, residuos, heterocedasticidad, criterios de
+información y validación temporal.
 
 Todo se implementa con numpy/scipy para que cada fórmula sea visible.
 Semilla = número de capítulo.
 
-Ejecutar:  python modelos_estimacion.py      (imprime los resultados de los caps. 25–30)
+Ejecutar:  python modelos_estimacion.py      (imprime los resultados de los caps. 25–34)
 """
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
 from scipy.signal import lfilter
-from scipy.stats import norm, t as tdist
+from scipy.stats import norm, t as tdist, chi2
 
 
 def mae(e):
@@ -240,6 +241,116 @@ def cap30(R=1500, n=240, phi=0.65, L=12, quemado=250):
                 primera=(m[0], se_iid[0], se_hac[0], p_t[0], p_hac[0]))
 
 
+# ================================================================ cap. 31
+def acf_res(e, m):
+    u = e - e.mean()
+    return np.array([u[j:] @ u[:-j] / (u @ u) for j in range(1, m + 1)])
+
+
+def ljung_box(e, m, d=0):
+    """Q de Ljung–Box con m rezagos; referencia χ² con m − d grados de libertad."""
+    n = len(e); r = acf_res(e, m)
+    Q = n * (n + 2) * np.sum(r * r / (n - np.arange(1, m + 1)))
+    return Q, chi2.sf(Q, m - d)
+
+
+def cap31():
+    rng = np.random.default_rng(31)
+    x = lfilter([1.0], [1.0, -0.72], rng.normal(0, 1, 560))[200:]
+    t = x[1:]                                         # 359 objetivos comunes
+    X = np.column_stack([np.ones(len(t)), x[:-1]])
+    b = np.linalg.lstsq(X, t, rcond=None)[0]
+    res = {"Media": t - t.mean(), "AR(1)": t - X @ b}
+    tabla = {k: (acf_res(e, 1)[0], *ljung_box(e, 12, d), rmse(e))
+             for (k, e), d in zip(res.items(), (0, 1))}
+    return dict(x=x, b=b, res=res, tabla=tabla)
+
+
+# ================================================================ cap. 32
+def lm_varianza(r, Z):
+    """Breusch–Pagan studentizado (Koenker): n R² de la regresión de r² en Z."""
+    u = r ** 2
+    g = np.linalg.lstsq(Z, u, rcond=None)[0]
+    R2 = 1 - np.sum((u - Z @ g) ** 2) / np.sum((u - u.mean()) ** 2)
+    LM = len(u) * R2
+    return LM, chi2.sf(LM, Z.shape[1] - 1)
+
+
+def cap32():
+    rng = np.random.default_rng(32)
+    x = np.linspace(0, 8, 400)
+    sigma = 0.5 + 0.35 * x
+    y = 3 + 1.4 * x + sigma * rng.standard_normal(400)
+    X = np.column_stack([np.ones(400), x])
+    ols = np.linalg.lstsq(X, y, rcond=None)[0]
+    wls = np.linalg.lstsq(X / sigma[:, None], y / sigma, rcond=None)[0]
+    e = y - X @ ols
+    z = (y - X @ wls) / sigma
+    mitades = [np.std(v, ddof=1) for v in (e[:200], e[200:], z[:200], z[200:])]
+    return dict(x=x, y=y, e=e, z=z, ols=ols, wls=wls,
+                lm_mco=lm_varianza(e, X), lm_z=lm_varianza(z, X), mitades=mitades)
+
+
+# ================================================================ cap. 33
+def criterios_ar(x, P=6):
+    """AR(0..P) por MCO sobre los mismos n = len(x) − P objetivos."""
+    n = len(x) - P; target = x[P:]; filas = []
+    for p in range(P + 1):
+        X = np.column_stack([np.ones(n)] + [x[P - j:len(x) - j] for j in range(1, p + 1)])
+        b = np.linalg.lstsq(X, target, rcond=None)[0]
+        s2 = np.mean((target - X @ b) ** 2)
+        ll = -n / 2 * (np.log(2 * np.pi * s2) + 1)
+        k = p + 2                                     # intercepto y varianza
+        aic = 2 * k - 2 * ll
+        bic = k * np.log(n) - 2 * ll
+        aicc = aic + 2 * k * (k + 1) / (n - k - 1)
+        filas.append((p, ll, aic, bic, aicc))
+    return np.array(filas)
+
+
+def cap33():
+    rng = np.random.default_rng(33)
+    x = lfilter([1.0], [1.0, -0.65, 0.26], rng.standard_normal(500))[200:]
+    return dict(x=x, tabla=criterios_ar(x))
+
+
+# ================================================================ cap. 34
+H34 = (1, 3, 4)
+METODOS34 = ("Ingenuo estacional", "Deriva", "Regresión estacional")
+
+
+def predecir34(y, h, j):
+    """Pronóstico a h pasos desde el origen o = len(y) (sólo usa y[:o])."""
+    o = len(y)
+    if j == 0:
+        return y[o - 12 + (h - 1) % 12]
+    if j == 1:
+        return y[-1] + h * (y[-1] - y[0]) / (o - 1)
+    t = np.arange(o)
+    X = np.column_stack([np.ones(o), t, np.sin(2 * np.pi * t / 12), np.cos(2 * np.pi * t / 12)])
+    b = np.linalg.lstsq(X, y, rcond=None)[0]
+    tt = o + h - 1
+    return np.array([1, tt, np.sin(2 * np.pi * tt / 12), np.cos(2 * np.pi * tt / 12)]) @ b
+
+
+def mae_origenes(y, origenes):
+    errores = np.array([[[y[o + h - 1] - predecir34(y[:o], h, j) for h in H34]
+                         for o in origenes] for j in range(3)])
+    return np.abs(errores).mean(axis=1)               # métodos × horizontes
+
+
+def cap34():
+    rng = np.random.default_rng(34)
+    t = np.arange(120)
+    y = 30 + 0.18 * t + 5 * np.sin(2 * np.pi * t / 12) + rng.normal(0, 2, 120)
+    val = mae_origenes(y, range(72, 92))
+    elegido = int(np.argmin(val.mean(axis=1)))
+    prueba = mae_origenes(y, range(96, 116))
+    D12 = np.mean(np.abs(y[12:72] - y[:60]))          # denominador MASE estacional
+    return dict(y=y, val=val, prueba=prueba, elegido=elegido, D12=D12,
+                mase=prueba[elegido] / D12)
+
+
 if __name__ == "__main__":
     r = cap25()
     print("Cap. 25  φ =", round(r["phi"], 4), " β =", r["beta"].round(4))
@@ -267,3 +378,20 @@ if __name__ == "__main__":
     m, s1, s2, p1, p2 = r["primera"]
     print(f"Cap. 30  rechazos t iid {r['tasa_t']:.2f} %  HAC {r['tasa_hac']:.2f} %")
     print(f"   primera trayectoria: media {m:.3f}, EE {s1:.4f} / {s2:.4f}, p {p1:.4f} / {p2:.4f}")
+    r = cap31()
+    print("Cap. 31  AR(1) b =", r["b"].round(4))
+    for k, (a, Q, p, e) in r["tabla"].items():
+        print(f"   {k:6s} ACF(1) {a:.4f}  Q {Q:.2f}  p {p:.4f}  RMSE {e:.4f}")
+    r = cap32()
+    print("Cap. 32  MCO", r["ols"].round(4), " MCP", r["wls"].round(4))
+    print("   LM residuos MCO {:.3f} (p {:.2g})  LM estandarizados {:.3f} (p {:.3f})".format(*r["lm_mco"], *r["lm_z"]))
+    print("   desviaciones por mitades:", np.round(r["mitades"], 3))
+    print("Cap. 33  p      logL       AIC       BIC      AICc")
+    for f in cap33()["tabla"]:
+        print("        {:.0f}  {:9.3f} {:9.3f} {:9.3f} {:9.3f}".format(*f))
+    r = cap34()
+    for nom, v in zip(METODOS34, r["val"]):
+        print(f"Cap. 34  validación {nom:21s}", v.round(3))
+    for nom, v in zip(METODOS34, r["prueba"]):
+        print(f"         prueba     {nom:21s}", v.round(3))
+    print("   elegido:", METODOS34[r["elegido"]], " D12 =", round(r["D12"], 4), " MASE =", r["mase"].round(3))

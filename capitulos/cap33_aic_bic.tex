@@ -1,0 +1,229 @@
+% =====================================================================
+%  Capítulo 33. Criterios de información AIC y BIC
+% =====================================================================
+\chapter{Criterios de información AIC y BIC}
+\label{cap:aicbic}
+
+\begin{objetivos}
+Al terminar este capítulo podrás relacionar ajuste y complejidad; calcular AIC,
+BIC y la corrección AICc; distinguir la selección de modelos de la evaluación
+predictiva, y comparar órdenes usando verosimilitudes compatibles.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Los criterios de información apoyan la elección de
+órdenes en \prog{2.1.4} y \prog{2.4}; aquí se justifican los valores que se
+usaron en la identificación de Box--Jenkins (capítulo~23).
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El costo de agregar parámetros}
+\label{sec:costo33}
+
+Al aumentar el número de parámetros de un modelo anidado, su log-verosimilitud
+maximizada no puede disminuir si se optimiza correctamente sobre el mismo
+conjunto de observaciones. Pero no toda mejora de ajuste aporta una
+representación útil: un AR de orden excesivo ajusta particularidades de una
+realización y produce estimaciones inestables. Los \textbf{criterios de
+información} expresan un compromiso entre ajuste y complejidad. Sea $\hat\ell$ la
+log-verosimilitud maximizada, $k$ el número de parámetros libres y $n$ el tamaño
+muestral pertinente; en todos los criterios se prefieren valores menores.
+
+% ---------------------------------------------------------------------
+\section{Criterio de Akaike}
+\label{sec:aic}
+\temario{\prog{2.1.4}}
+
+El AIC~\cite{akaike1974} se define como
+\begin{equation}
+  \mathrm{AIC} = -2\hat\ell + 2k .
+\end{equation}
+Bajo supuestos de regularidad, su motivación se relaciona con la estimación de la
+discrepancia de Kullback--Leibler entre el mecanismo generador $g$ y una densidad
+ajustada $f$:
+\begin{equation}
+  D_{\mathrm{KL}}(g\,\Vert\,f) = \int g(y)\log\frac{g(y)}{f(y)}\,dy .
+\end{equation}
+Esta cantidad es no negativa cuando está definida y se anula si las densidades
+coinciden casi en todas partes. El AIC no calcula esa divergencia absoluta:
+proporciona una puntuación relativa que corrige el optimismo del ajuste. No es una
+prueba de hipótesis ni garantiza un MAE bajo.
+
+% ---------------------------------------------------------------------
+\section{Criterio bayesiano de información}
+\label{sec:bic}
+
+El BIC~\cite{schwarz1978} utiliza
+\begin{equation}
+  \mathrm{BIC} = -2\hat\ell + k\log n .
+\end{equation}
+Se motiva por una aproximación asintótica a la evidencia marginal de un modelo
+bajo distribuciones previas regulares. Para $n > e^2 \approx 7.4$, su penalización
+por parámetro supera la del AIC. En situaciones regulares, con un modelo verdadero
+dentro de una familia finita, el BIC selecciona ese modelo de manera consistente;
+esa propiedad no se extiende sin justificación a familias crecientes o modelos
+singulares.
+
+\begin{ejemplo}{AIC y BIC en desacuerdo}{aicbic33}
+Supongamos $n = 100$. El modelo A tiene $k = 3$ y $\hat\ell = -120$; el B, $k = 5$ y
+$\hat\ell = -117$:
+\begin{center}
+\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+ & \textbf{A} & \textbf{B}\\
+\midrule
+AIC & 246 & 244\\
+BIC & 253.82 & 257.03\\
+\bottomrule
+\end{tabular}
+\end{center}
+El AIC prefiere B y el BIC prefiere A: el aumento de log-verosimilitud
+($2\times 3 = 6$) compensa la penalización AIC de dos parámetros (4), pero no la
+del BIC ($2\log 100 = 9.21$). Si el objetivo es pronosticar, la validación temporal
+ofrece evidencia adicional.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Corrección de muestra pequeña}
+\label{sec:aicc}
+
+En ciertas regresiones gaussianas y contextos de series temporales se usa la
+corrección~\cite{hurvich1989}
+\begin{equation}
+  \mathrm{AICc} = \mathrm{AIC} + \frac{2k(k+1)}{n-k-1},\qquad n > k + 1 .
+\end{equation}
+La corrección depende del modelo y de la definición de $k$ y $n$; la expresión no
+es universal. Con $n = 25$, $k = 5$ y AIC 80, se obtiene
+$\mathrm{AICc} = 80 + 60/19 = 83.158$. Cuando $n$ crece con $k$ fijo, la corrección
+tiende a cero.
+
+% ---------------------------------------------------------------------
+\section{Comparabilidad y contabilidad de parámetros}
+\label{sec:comp33}
+
+Para un AR($p$) con intercepto y varianza gaussiana libre se cuentan $p + 2$
+parámetros. No se olvidan la varianza, los términos deterministas ni los
+parámetros de regresión o escala estimados; un parámetro fijado externamente no
+se cuenta.
+
+\begin{cuidado}
+Los criterios se comparan sólo cuando se usan el mismo objetivo, la misma unidad,
+el mismo periodo muestral y la misma convención de verosimilitud. Diferenciar con
+órdenes distintos cambia las observaciones y las densidades (capítulo~22); no
+basta con comparar los números que imprimen los paquetes. Para una transformación
+invertible puede ser necesario incluir el jacobiano para expresar la densidad en
+una escala común.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Verosimilitud condicional gaussiana}
+\label{sec:llc33}
+
+Usando los mismos $n$ objetivos y sus residuos $e_t$, sea $S = \sum_t e_t^2$. Con la
+estimación MV $\hat\sigma^2 = S/n$, el perfil de log-verosimilitud condicional es
+\begin{equation}
+  \hat\ell = -\frac n2\left[\log(2\pi) + \log(S/n) + 1\right],
+  \label{eq:llc33}
+\end{equation}
+que se obtiene sustituyendo $\hat\sigma^2$ en el producto de densidades normales
+condicionales (capítulo~29). No incluye la densidad del vector inicial. Para
+comparar órdenes hasta $P$, todos los modelos se condicionan en las mismas primeras
+$P$ observaciones y el objetivo comienza en $P + 1$; así no se favorece a los
+órdenes que pierden menos datos.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab33}
+
+Se generan 300 observaciones de un AR(2) con coeficientes 0.65 y $-0.26$ (semilla
+33), después de descartar 200 muestras iniciales. Se ajustan órdenes 0 a 6 por MCO
+sobre 294 objetivos comunes; cada ajuste incluye intercepto y varianza. La
+corrección AICc es aproximada en esta comparación condicional dinámica.
+
+\begin{codigo}[modelos\_estimacion.py]
+s2 = np.mean((target - X @ b) ** 2)
+ll = -n / 2 * (np.log(2 * np.pi * s2) + 1)
+k = p + 2                                # intercepto y varianza
+aic = 2 * k - 2 * ll
+bic = k * np.log(n) - 2 * ll
+aicc = aic + 2 * k * (k + 1) / (n - k - 1)
+\end{codigo}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Criterios condicionales sobre los mismos 294 objetivos. En negritas, el
+mínimo de cada columna.}
+\label{tab:crit33}
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+$p$ & $\hat\ell$ & \textbf{AIC} & \textbf{BIC} & \textbf{AICc}\\
+\midrule
+0 & $-458.250$ & 920.501 & 927.868 & 920.542\\
+1 & $-410.053$ & 826.106 & 837.156 & 826.188\\
+2 & $-396.784$ & \textbf{801.568} & \textbf{816.302} & \textbf{801.706}\\
+3 & $-396.503$ & 803.005 & 821.423 & 803.213\\
+4 & $-396.207$ & 804.413 & 826.515 & 804.706\\
+5 & $-395.586$ & 805.171 & 830.956 & 805.563\\
+6 & $-395.585$ & 807.169 & 836.638 & 807.674\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap33/fig01_criterios}
+  \caption{Diferencias de cada criterio respecto de su propio mínimo; los tres
+  favorecen el orden 2 en esta realización.}
+  \label{fig:crit33}
+\end{figure}
+
+A partir de $p = 2$ la log-verosimilitud apenas aumenta (0.28 de 2 a 3), menos que
+la penalización de un parámetro: los tres criterios eligen el orden verdadero. En
+otra trayectoria la coincidencia puede desaparecer; conviene simular tasas de
+selección y después evaluar pronósticos con datos retenidos. No se impusieron
+restricciones de raíces en el ajuste MCO; para pronósticos iterados hay que
+inspeccionar la estabilidad.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej33}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el AIC e interpreta sus dos términos.
+  \item Explica por qué deben usarse observaciones comunes.
+  \item ¿Qué ocurre con la verosimilitud al agregar parámetros anidados?
+  \item ¿Por qué el AIC no es una métrica de error fuera de muestra?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el BIC con $n = 100$, $k = 4$ y $\hat\ell = -80$.
+  \item \nivel{Básico} Calcula el AIC para los mismos valores.
+  \item \nivel{Básico} ¿A partir de qué $n$ penaliza más el BIC?
+  \item \nivel{Básico} Calcula el AICc si AIC $= 60$, $k = 4$ y $n = 30$.
+  \item \nivel{Básico} Cuenta los parámetros de un AR(3) con intercepto y
+  varianza.
+  \item \nivel{Básico} Calcula $\hat\sigma^2$ para $S = 80$ y $n = 40$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{33.1} 178.421. \textbf{33.2} 168. \textbf{33.3} $n > e^2$.
+\textbf{33.4} 61.6. \textbf{33.5} 5. \textbf{33.6} 2.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite el laboratorio con 40 observaciones.
+  \item Evalúa las tasas de elección de orden con 100 semillas.
+  \item Discute el uso de criterios en presencia de raíces unitarias.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy33}
+
+Selecciona un AR de orden desconocido para una serie de sensores sintética.
+Compara AIC y BIC en entrenamiento, registra la estabilidad de las raíces,
+examina los residuos y usa validación cronológica para elegir el modelo
+predictivo. Reserva la prueba hasta que el protocolo esté congelado.

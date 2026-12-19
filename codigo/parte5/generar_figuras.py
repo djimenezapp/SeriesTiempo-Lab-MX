@@ -1,4 +1,4 @@
-"""Figuras de los capítulos 25–30."""
+"""Figuras de los capítulos 25–34."""
 import sys, numpy as np, matplotlib.pyplot as plt
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 from estilo_figuras import AZUL, NARANJA, AQUA, TEXTO, TEXTO2, guardar, nota
@@ -84,3 +84,49 @@ ax.set_ylabel("rechazos de H$_0$ verdadera (%)"); ax.set_ylim(0, 45); ax.grid(ax
 nota(fig, "1500 trayectorias AR(1), φ = 0.65, n = 240, L = 12")
 fig.tight_layout(); guardar(fig, "cap30", "fig01_rechazos")
 print("ok")
+
+# ---------------------------------------------------------------- cap. 31
+r = M.cap31()
+fig, axs = plt.subplots(2, 2, figsize=(7.0, 4.2), gridspec_kw={"width_ratios": [1.7, 1]})
+for i, (k, c) in enumerate([("Media", NARANJA), ("AR(1)", AZUL)]):
+    e = r["res"][k]
+    axs[i, 0].plot(np.arange(1, len(e) + 1), e, color=c, lw=0.8)
+    axs[i, 0].set_title(f"Residuos: {k}"); axs[i, 0].set_ylabel("residuo")
+    a = M.acf_res(e, 12); k_ = np.arange(1, 13)
+    axs[i, 1].axhspan(-1.96 / np.sqrt(len(e)), 1.96 / np.sqrt(len(e)), color="#e6e6e6", zorder=0)
+    axs[i, 1].vlines(k_, 0, a, color=c, lw=2); axs[i, 1].plot(k_, a, "o", color=c, ms=4)
+    axs[i, 1].axhline(0, color=TEXTO2, lw=0.6); axs[i, 1].set_ylim(-0.25, 0.85)
+    axs[i, 1].set_title(f"ACF: {k}")
+axs[1, 0].set_xlabel("observación"); axs[1, 1].set_xlabel("rezago")
+nota(fig, "Bandas grises: ±1.96/√n, referencias puntuales")
+fig.tight_layout(); guardar(fig, "cap31", "fig01_residuos")
+
+# ---------------------------------------------------------------- cap. 32
+r = M.cap32()
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.8))
+axs[0].plot(r["x"], r["e"], "o", color=NARANJA, ms=2.5, alpha=0.7); axs[0].set_title("Residuo MCO")
+axs[1].plot(r["x"], r["z"], "o", color=AZUL, ms=2.5, alpha=0.7); axs[1].set_title("Residuo MCP / σ")
+for ax in axs:
+    ax.axhline(0, color=TEXTO2, lw=0.8); ax.set_xlabel("predictor")
+nota(fig, "Escala σ conocida por simulación (oráculo)")
+fig.tight_layout(); guardar(fig, "cap32", "fig01_embudo")
+
+# ---------------------------------------------------------------- cap. 33
+T = M.cap33()["tabla"]
+fig, ax = plt.subplots(figsize=(7.0, 2.8))
+for col, lab, c, mk in [(2, "AIC", AZUL, "o"), (3, "BIC", NARANJA, "s"), (4, "AICc", VIOLETA, "^")]:
+    ax.plot(T[:, 0], T[:, col] - T[:, col].min(), marker=mk, color=c, label=lab)
+ax.set_xlabel("orden AR"); ax.set_ylabel("diferencia respecto al mínimo")
+ax.legend(fontsize=8); nota(fig, "AR(2) simulado; 294 objetivos comunes")
+fig.tight_layout(); guardar(fig, "cap33", "fig01_criterios")
+
+# ---------------------------------------------------------------- cap. 34
+r = M.cap34()
+fig, ax = plt.subplots(figsize=(7.0, 2.8))
+for v, lab, c, mk in zip(r["prueba"], M.METODOS34, [AQUA, VIOLETA, NARANJA], ["o", "s", "^"]):
+    ax.plot(M.H34, v, marker=mk, color=c, label=lab)
+ax.set_xticks(M.H34); ax.set_xlabel("horizonte (meses)"); ax.set_ylabel("MAE de prueba")
+ax.set_ylim(0, 7.5); ax.legend(fontsize=8, ncol=3, loc="upper left")
+nota(fig, "20 orígenes comunes de prueba (96 a 115)")
+fig.tight_layout(); guardar(fig, "cap34", "fig01_horizontes")
+print("ok 31-34")

@@ -1,0 +1,249 @@
+% =====================================================================
+%  Capítulo 34. Métricas de error y validación temporal
+% =====================================================================
+\chapter{Métricas de error y validación temporal}
+\label{cap:metricas}
+
+\begin{objetivos}
+Al terminar este capítulo podrás calcular métricas en escalas originales y
+relativas; construir orígenes de pronóstico cronológicos; prevenir fugas de
+información; comparar modelos, y reportar resultados por horizonte.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo formaliza la evaluación de \prog{2.2}
+\emph{Pronósticos con modelos ARMA} y es el protocolo común para todas las
+prácticas a partir de la P6. Cierra la Parte~V con su proyecto integrador.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{La pregunta precede a la métrica}
+\label{sec:pregunta34}
+\temario{\prog{2.2}}
+
+Un pronóstico de afluencia del transporte puede usarse para organizar personal al
+día siguiente o para planificar capacidad el próximo mes. La información
+disponible, el horizonte y el costo del error cambian entre aplicaciones; por
+tanto, no existe una única métrica que ordene correctamente todos los modelos para
+todas las decisiones. Para un origen $o$, el error a horizonte $h$ es
+\begin{equation}
+  e_{o,h} = y_{o+h} - \hat y_{o+h\mid o}.
+\end{equation}
+La predicción sólo usa información conocida hasta $o$, incluidas las covariables
+futuras cuyo valor ya se conoce. Si se usan mediciones futuras desconocidas en el
+origen, se está evaluando otro problema. Con esta convención, un error positivo
+significa subestimación.
+
+% ---------------------------------------------------------------------
+\section{Errores absolutos y cuadráticos}
+\label{sec:errores34}
+
+Dados $m$ errores para un mismo horizonte,
+\begin{equation}
+  \mathrm{ME} = \frac1m\sum_i e_i,\qquad
+  \mathrm{MAE} = \frac1m\sum_i |e_i|,\qquad
+  \mathrm{MSE} = \frac1m\sum_i e_i^2,\qquad
+  \mathrm{RMSE} = \sqrt{\mathrm{MSE}} .
+\end{equation}
+El ME mide el sesgo empírico con signo y puede ocultar errores contrapuestos. MAE
+y RMSE están en las unidades del objetivo; el MSE, en unidades al cuadrado. El RMSE
+penaliza más los errores grandes y nunca es menor que el MAE en la misma muestra.
+
+Para la pérdida cuadrática, la predicción puntual óptima es la media condicional,
+si existe el segundo momento; para la pérdida absoluta, la mediana condicional.
+En distribuciones asimétricas ambas difieren aun con un modelo probabilístico
+correcto, por lo que la métrica de evaluación debe coincidir con el pronóstico que
+se reporta.
+
+\begin{ejemplo}{Cuatro métricas para tres errores}{metricas34}
+Las observaciones $(10, 15, 20)$ y los pronósticos $(12, 12, 19)$ producen los
+errores $(-2, 3, 1)$. Se tiene $\mathrm{ME} = 2/3$, $\mathrm{MAE} = 2$,
+$\mathrm{MSE} = 14/3$ y $\mathrm{RMSE} = \sqrt{14/3} \approx 2.160$. Otra predicción
+con errores $(-2, -2, -2)$ también tiene MAE 2, pero menor RMSE y sesgo negativo.
+Las métricas describen aspectos diferentes.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Errores porcentuales y escalados}
+\label{sec:escalados34}
+
+Si todas las observaciones son distintas de cero,
+\begin{equation}
+  \mathrm{MAPE} = \frac{100}{m}\sum_i\left|\frac{y_i - \hat y_i}{y_i}\right| .
+\end{equation}
+El MAPE es inestable con objetivos próximos a cero y difícil de interpretar en
+variables que cruzan el cero o que no tienen cero absoluto. El sMAPE tiene varias
+convenciones; aquí es 100 veces la media de $2|y_i - \hat y_i|/(|y_i| + |\hat y_i|)$,
+indefinida si ambos son cero. En vez de suprimir ceros sin criterio, se justifica
+una métrica adecuada a la aplicación.
+
+El \textbf{MASE}~\cite{hyndman2006} divide entre el error absoluto de un pronóstico
+ingenuo calculado en entrenamiento. Para periodicidad $s$ y entrenamiento de
+tamaño $T$,
+\begin{equation}
+  D_s = \frac{1}{T-s}\sum_{t=s+1}^{T}|y_t - y_{t-s}|,\qquad
+  \mathrm{MASE} = \frac{\mathrm{MAE}}{D_s},
+\end{equation}
+con $D_s > 0$. Con $s = 1$ se escala respecto del ingenuo ordinario; con $s = 12$,
+del anual en datos mensuales. Un MASE menor que uno indica un MAE inferior al error
+ingenuo promedio de \emph{entrenamiento}, no necesariamente inferior al MAE del
+ingenuo durante la prueba.
+
+\begin{ejemplo}{Denominador del MASE}{mase34}
+Con entrenamiento $(8, 10, 9, 12)$ y $s = 1$, el denominador es
+$(2 + 1 + 3)/3 = 2$. Para el ejemplo anterior, con MAE 2, el MASE es 1. Si se
+comparan unidades con escalas distintas, como municipios, el MASE facilita una
+agregación relativa, pero dar igual peso a cada municipio sigue siendo una
+decisión de evaluación.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Información disponible y separación cronológica}
+\label{sec:cronologica}
+
+Una partición aleatoria de las filas de una serie permite que el entrenamiento
+observe registros posteriores a los de validación, una ventaja que no existe en la
+operación. La evaluación cronológica establece un periodo inicial de
+entrenamiento, uno de validación para elegir la especificación y uno final de
+prueba~\cite{tashman2000}.
+
+La validación con \textbf{origen móvil} usa fechas $o_1,\dots,o_M$. En
+\textbf{ventana expansiva} se usan todos los datos hasta cada origen; en
+\textbf{ventana deslizante}, sólo las últimas $W$ observaciones. Reestimar
+parámetros, actualizar estados o mantener un modelo congelado son protocolos
+diferentes, y se especifica cuál representa la operación real.
+
+\begin{cuidado}
+Si el objetivo se construye para $h$ pasos, una fila sólo puede entrar al
+entrenamiento cuando su etiqueta ya se observó; si la variable se publica con
+retraso $d$, en el origen $o$ quizá sólo se conozca hasta $o - d$. La
+normalización, la imputación, la selección de características y el ajuste de
+hiperparámetros deben respetar ese límite. Una media móvil centrada necesita
+observaciones futuras y no es una característica causal; el día de la semana de
+una fecha futura, en cambio, ya se conoce.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Comparaciones y agregación}
+\label{sec:agregacion34}
+
+Todos los modelos se evalúan con el mismo calendario de orígenes y horizontes.
+Los horizontes importantes para el usuario pueden ponderarse según una regla
+previa. Los errores de horizontes superpuestos no son independientes; la
+incertidumbre de las diferencias de pérdida requiere un análisis que reconozca la
+dependencia temporal (capítulo~30). Una tabla de promedios no es por sí sola un
+contraste estadístico.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab34}
+
+Se simulan 120 meses con nivel 30, crecimiento de 0.18 por mes, amplitud
+estacional 5 y ruido normal de desviación estándar 2 (semilla 34). Se comparan el
+ingenuo estacional, la deriva y una regresión con tendencia y seno y coseno de
+periodo 12, en los horizontes 1, 3 y 4. El código usa índices desde cero: el origen
+$o$ es la cantidad de observaciones conocidas y el objetivo es \texttt{y[o+h-1]}.
+
+Los orígenes 72 a 91 son de validación y 96 a 115 de prueba; cada pronóstico se
+recalcula con el prefijo creciente (ventana expansiva). Los objetivos de validación
+terminan antes de la prueba. Se elige el modelo por el MAE de validación promedio
+de los tres horizontes, sin cambiar la elección al ver la prueba.
+
+\begin{codigo}[modelos\_estimacion.py]
+errores = np.array([[[y[o + h - 1] - predecir34(y[:o], h, j) for h in H34]
+                     for o in origenes] for j in range(3)])
+mae = np.abs(errores).mean(axis=1)              # métodos x horizontes
+\end{codigo}
+
+\begin{table}[htbp]
+\centering\small
+\caption{MAE de validación por horizonte (20 orígenes).}
+\label{tab:val34}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+\textbf{Método} & $h = 1$ & $h = 3$ & $h = 4$\\
+\midrule
+Ingenuo estacional & 3.111 & 3.157 & 3.302\\
+Deriva & 2.838 & 5.462 & 6.678\\
+Regresión estacional & \textbf{1.605} & \textbf{1.633} & \textbf{1.687}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap34/fig01_horizontes}
+  \caption{MAE de prueba por horizonte sobre los 20 orígenes comunes.}
+  \label{fig:horiz34}
+\end{figure}
+
+La regresión estacional se selecciona antes de evaluar la prueba; sus MAE finales
+son 1.413, 1.515 y 1.624 (el ingenuo estacional obtiene 2.979, 2.969 y 2.852, y la
+deriva 2.923, 5.477 y 6.593). Con el denominador estacional fijo $D_{12} = 2.6111$,
+calculado con los primeros 72 meses, su MASE es 0.541, 0.580 y 0.622. El generador
+favorece una estructura periódica estable; no se infiere que la regresión vencerá
+en cualquier serie. La ventana, el horizonte y las pérdidas forman parte de la
+evidencia reportada.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej34}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el error a horizonte $h$.
+  \item ¿Qué problema tiene el MAPE con valores cero?
+  \item Distingue la ventana expansiva de la deslizante.
+  \item Explica por qué una media centrada produce fuga.
+  \item ¿Por qué dependen entre sí los errores de horizontes superpuestos?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula MAE y RMSE para los errores $(0, 2, -4)$.
+  \item \nivel{Básico} Calcula el sesgo empírico de esos errores.
+  \item \nivel{Básico} Calcula $D_1$ del entrenamiento $(5, 8, 6, 10)$.
+  \item \nivel{Básico} Calcula el MASE para MAE 2 y ese denominador.
+  \item \nivel{Intermedio} Diseña tres orígenes de validación a horizonte 5 sin
+  cruzar la prueba.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{34.1} MAE 2; RMSE $\sqrt{20/3} \approx 2.582$. \textbf{34.2}
+$-2/3$. \textbf{34.3} 3. \textbf{34.4} $2/3$. \textbf{34.5} Si la prueba empieza en
+$T_p$, cualquier $o$ con $o + 5 \le T_p$; por ejemplo, $T_p - 7$, $T_p - 6$ y
+$T_p - 5$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Cambia el laboratorio a orígenes con ventana deslizante de 48 meses.
+  \item Evalúa cómo una ruptura de nivel afecta a los tres modelos.
+  \item Propón una métrica para demanda intermitente y justifícala.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte V}
+\label{sec:proy34}
+
+Simula una demanda semanal con cambios de nivel y de dispersión. Compara dos
+modelos de media, un ajuste de varianza y una referencia ingenua. Documenta la
+estimación, AIC y BIC cuando sean comparables, el diagnóstico residual, el
+protocolo cronológico, MAE, RMSE y MASE. Registra los orígenes en un archivo y
+explica las limitaciones de la comparación.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Simulación documentada y protocolo cronológico (orígenes en archivo) & 20\\
+Estimación y criterios de información en escala comparable & 20\\
+Diagnóstico de residuos y de varianza & 20\\
+Métricas por horizonte (MAE, RMSE, MASE) contra la referencia & 25\\
+Limitaciones, reproducibilidad y comunicación & 15\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
