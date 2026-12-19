@@ -1,0 +1,267 @@
+% =====================================================================
+%  Capítulo 30. Inferencia estadística y p-valores
+% =====================================================================
+\chapter{Inferencia estadística y p-valores}
+\label{cap:inferencia}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular hipótesis; controlar los errores de
+decisión; interpretar p-valores e intervalos; reconocer la dependencia temporal y
+la multiplicidad de contrastes, y comparar la inferencia convencional con una
+aproximación HAC.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo retoma \prog{1.2.1} \emph{Pruebas de
+hipótesis en series de tiempo} con las herramientas de estimación de los
+capítulos 28 y~29, y prepara la comparación de pronósticos del capítulo~34.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{De estimar a inferir}
+\label{sec:inferir}
+\temario{\prog{1.2.1}}
+
+La estimación proporciona un valor numérico de un parámetro; la inferencia
+cuantifica su incertidumbre bajo un modelo y un procedimiento de muestreo. En
+series temporales, la dependencia entre observaciones altera esa incertidumbre:
+un registro mensual de 120 periodos no equivale a 120 observaciones
+independientes.
+
+Sea una hipótesis nula $H_0\colon\theta = \theta_0$ y una alternativa bilateral
+$H_1\colon\theta\neq\theta_0$. El estadístico de contraste se elige antes de
+analizar los resultados. El \textbf{nivel de significancia} $\alpha$ es el valor
+nominal de la probabilidad de rechazar cuando la nula es cierta (error tipo~I),
+bajo las condiciones del procedimiento. El \textbf{error tipo~II} consiste en no
+rechazar una nula falsa; su probabilidad depende del parámetro alternativo, del
+tamaño de muestra y de la variabilidad. La \textbf{potencia} es uno menos esa
+probabilidad.
+
+% ---------------------------------------------------------------------
+\section{Interpretación del p-valor}
+\label{sec:pvalor}
+
+En un contraste bilateral con estadístico $T$ cuya distribución nula es simétrica,
+\begin{equation}
+  p = \Pr_{H_0}\bigl(|T| \ge |t_{\mathrm{obs}}|\bigr).
+\end{equation}
+La probabilidad está condicionada a la nula y al modelo utilizado. No es la
+probabilidad de que $H_0$ sea verdadera ni mide el tamaño del efecto o su
+importancia. Un p-valor grande no demuestra equivalencia, y uno pequeño puede
+corresponder a un efecto irrelevante con una muestra grande. La declaración de la
+Asociación Estadística Estadounidense enfatiza estas distinciones~\cite{wasserstein2016}.
+
+\begin{ejemplo}{Estadístico, p-valor e intervalo}{pvalor30}
+Un coeficiente estimado es 0.30 con error estándar (válido bajo el modelo) 0.12.
+Para la nula de coeficiente cero, el estadístico normal aproximado es
+$z = 2.5$, con p-valor bilateral $2[1 - \Phi(2.5)] \approx 0.0124$. El intervalo
+normal al 95\,\% es $0.30 \pm 1.96(0.12) = (0.0648, 0.5352)$. Con el mismo
+procedimiento bilateral, excluir el cero equivale a rechazar al nivel
+correspondiente. La confianza se refiere a la cobertura del procedimiento en
+repeticiones, no a la probabilidad de que el parámetro fijo esté en el intervalo
+observado.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Dependencia y varianza de la media}
+\label{sec:dep30}
+
+Sea $Y_t$ estacionario en segundo orden con media $\mu$ y autocovarianza
+$\gamma(k)$. Entonces
+\begin{equation}
+  \Var(\bar Y) = \frac{1}{n^2}\sum_{i=1}^{n}\sum_{j=1}^{n}\gamma(i-j)
+  = \frac1n\left[\gamma(0) + 2\sum_{k=1}^{n-1}\Bigl(1 - \frac kn\Bigr)\gamma(k)\right].
+\end{equation}
+Si las autocovarianzas son absolutamente sumables y se cumple un teorema central
+del límite, la varianza se aproxima por $\Omega/n$, donde
+\begin{equation}
+  \Omega = \gamma(0) + 2\sum_{k=1}^{\infty}\gamma(k)
+\end{equation}
+es la \textbf{varianza de largo plazo}. La fórmula independiente $\gamma(0)/n$
+omite los términos cruzados: con correlación positiva subestima el error
+estándar, y con correlación negativa puede sobreestimarlo. Para un AR(1)
+estacionario, $\gamma(k) = \gamma(0)\phi^{|k|}$ y
+\begin{equation}
+  \Omega = \gamma(0)\frac{1+\phi}{1-\phi} = \frac{\sigma^2}{(1-\phi)^2}.
+\end{equation}
+Si $\phi = 0.6$ y $n$ es grande, la razón entre la varianza de la media y la
+fórmula independiente es $1.6/0.4 = 4$, y la de errores estándar es 2. La
+aproximación falla cerca de raíces unitarias cuando las muestras no son
+suficientemente largas.
+
+% ---------------------------------------------------------------------
+\section{Errores estándar HAC}
+\label{sec:hac}
+
+Una estimación de la varianza de largo plazo usa autocovarianzas muestrales con
+pesos de Bartlett hasta un rezago $L$:
+\begin{equation}
+  \hat\Omega = \hat\gamma(0) + 2\sum_{j=1}^{L}\Bigl(1 - \frac{j}{L+1}\Bigr)\hat\gamma(j),
+  \qquad \hat\gamma(j) = \frac1n\sum_{t=j+1}^{n}u_tu_{t-j},\quad u_t = Y_t - \bar Y,
+  \label{eq:hac}
+\end{equation}
+y la inferencia sobre la media usa $\mathrm{EE}_{\mathrm{HAC}} = \sqrt{\hat\Omega/n}$.
+Es la versión escalar de los estimadores consistentes frente a
+heterocedasticidad y autocorrelación de Newey y West~\cite{newey1987}. En regresión se trabaja
+con el proceso vectorial de scores $\mathbf{g}_t = \mathbf{x}_t\hat e_t$ dentro de la
+fórmula sándwich:
+\begin{equation}
+  \hat V_{\mathrm{HAC}} = (X^{\top}X)^{-1}\left[\sum_{t=1}^{n}\mathbf{g}_t\mathbf{g}_t^{\top}
+  + \sum_{j=1}^{L}w_j\sum_{t=j+1}^{n}\bigl(\mathbf{g}_t\mathbf{g}_{t-j}^{\top}
+  + \mathbf{g}_{t-j}\mathbf{g}_t^{\top}\bigr)\right](X^{\top}X)^{-1}.
+\end{equation}
+Con $L = 0$ se recupera HC0 (capítulo~28). El ancho de banda es una decisión: si
+es demasiado corto omite dependencia, y si es demasiado grande aumenta la
+imprecisión; bajo condiciones habituales, $L$ crece con $n$ a una tasa apropiada.
+
+\begin{cuidado}
+HAC no resuelve la no estacionariedad, la endogeneidad, una media mal
+especificada ni una ruptura no modelada.
+\end{cuidado}
+
+\begin{ejemplo}{Error estándar HAC de una media}{hac30}
+Con $n = 100$, media 0.20, $\hat\gamma(0) = 1$, $\hat\gamma(1) = 0.5$,
+$\hat\gamma(2) = 0.25$ y $L = 2$:
+\[
+  \hat\Omega = 1 + 2\left[\tfrac23(0.5) + \tfrac13(0.25)\right] = 1.8333 .
+\]
+El error estándar HAC es $\sqrt{1.8333/100} = 0.1354$ y el estadístico normal,
+1.477. El error estándar independiente sería 0.1, con estadístico 2. La
+conclusión al 5\,\% cambia, no porque se hayan modificado los datos sino porque
+se reconoce su estructura temporal.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Contrastes múltiples}
+\label{sec:multiples}
+
+Si se examinan muchas hipótesis, aumenta el riesgo de encontrar algún resultado
+aparentemente significativo. Para $m$ pruebas independientes con nulas
+verdaderas, cada una al nivel $\alpha$, la probabilidad de al menos un rechazo es
+$1 - (1-\alpha)^m$; con $m = 20$ y $\alpha = 0.05$ vale aproximadamente 0.6415.
+
+La cota de \textbf{Bonferroni} no requiere independencia: rechazar cuando
+$p_i \le \alpha/m$ controla la tasa de error familiar con p-valores válidos. Bajo
+independencia, el método de Benjamini y Hochberg~\cite{benjamini1995} controla la \textbf{tasa de
+falsos descubrimientos}: se ordenan $p_{(1)}\le\cdots\le p_{(m)}$, se busca el
+mayor $j$ con $p_{(j)}\le j\alpha/m$ y se rechazan las primeras $j$ hipótesis; si
+no existe tal índice, no se rechaza ninguna. Controlar la proporción de
+descubrimientos falsos no equivale a controlar la probabilidad de al menos uno.
+
+\begin{ejemplo}{Bonferroni frente a Benjamini--Hochberg}{bh30}
+Para $(0.003, 0.02, 0.04, 0.20, 0.60)$ y $\alpha = 0.05$, Bonferroni usa el
+umbral $0.01$ y rechaza sólo el primer contraste. BH usa los umbrales
+$(0.01, 0.02, 0.03, 0.04, 0.05)$; el mayor $j$ que cumple es 2
+($0.02\le 0.02$, mientras $0.04 > 0.03$), y rechaza los dos primeros. El método
+se elige según la pregunta científica, no según cuál produce más resultados
+significativos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Inferencia después de seleccionar modelos}
+\label{sec:postsel}
+
+Los p-valores convencionales suelen tratar la especificación como fija. Si los
+rezagos, las variables, las ventanas y las transformaciones se eligen por
+búsqueda intensiva en los mismos datos, la incertidumbre de la selección no está
+representada. En estudios predictivos se mantiene una prueba temporal
+independiente; en inferencia confirmatoria se prefieren hipótesis
+preespecificadas o procedimientos que contemplen selección y multiplicidad.
+
+Las pruebas de raíz unitaria tienen distribuciones nulas no estándar
+(capítulo~11), y sus valores críticos no se reemplazan por una normal o una $t$
+ordinaria. El remuestreo i.i.d.\ de observaciones rompe la dependencia; los
+remuestreos por bloques o los modelos de simulación deben justificarse por sus
+supuestos y por la cantidad de historia disponible.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: falsos positivos}
+\label{sec:lab30}
+
+Se generan $R = 1500$ trayectorias AR(1) independientes entre sí (semilla 30), cada
+una de longitud 240, con media verdadera cero, $\phi = 0.65$ e innovaciones
+normales; se descartan 250 observaciones iniciales para aproximar el régimen
+estacionario. Se compara el contraste $t$ que presupone independencia con un
+contraste normal HAC con $L = 12$, fijado antes de simular. El cálculo está
+vectorizado sobre las 1500 filas:
+
+\begin{codigo}[modelos\_estimacion.py]
+u = Y - Y.mean(axis=1)[:, None]
+lr = (u * u).sum(axis=1) / n
+for j in range(1, L + 1):
+    lr += 2 * (1 - j / (L + 1)) * (u[:, j:] * u[:, :-j]).sum(axis=1) / n
+se_hac = np.sqrt(np.maximum(lr, 1e-15) / n)
+p_hac = 2 * norm.sf(np.abs(Y.mean(axis=1) / se_hac))
+\end{codigo}
+
+\begin{salida}
+Cap. 30  rechazos t iid 36.73 %  HAC 10.40 %
+   primera trayectoria: media 0.088, EE 0.0920 / 0.1893, p 0.3393 / 0.6418
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap30/fig01_rechazos}
+  \caption{Frecuencia de rechazo de una hipótesis verdadera en la simulación,
+  frente al nivel nominal de 5\,\%.}
+  \label{fig:rechazos30}
+\end{figure}
+
+La prueba $t$ independiente rechaza en 36.73\,\% de las trayectorias; la HAC
+normal, en 10.40\,\%. Reconocer la dependencia reduce sustancialmente el exceso de
+rechazos, pero no restaura el nivel nominal en este experimento: el ancho de banda
+fijo, la longitud finita y la aproximación normal afectan la calibración (con
+$\phi = 0.65$, la razón asintótica de varianzas es $1.65/0.35 \approx 4.7$). No se
+modificó $L$ tras ver el porcentaje.
+
+En la primera trayectoria la media es 0.088; los errores estándar son 0.0920 y
+0.1893 (independencia y HAC), con p-valores 0.3393 y 0.6418. Ninguno rechaza en
+esa trayectoria: la decisión particular no debe confundirse con las tasas de
+rechazo del experimento completo.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej30}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define los errores tipo~I y tipo~II.
+  \item ¿Qué significa un p-valor bilateral?
+  \item Explica por qué significancia no equivale a relevancia.
+  \item ¿Por qué HAC no corrige una raíz unitaria?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $z$ con estimación 0.4 y error estándar 0.2.
+  \item \nivel{Básico} Calcula su p-valor normal bilateral aproximado.
+  \item \nivel{Básico} Con AR(1) y $\phi = 0.5$, calcula la razón asintótica entre
+  la varianza de la media y la fórmula independiente.
+  \item \nivel{Básico} Con $n = 100$ y $\hat\Omega = 4$, calcula el error estándar
+  HAC.
+  \item \nivel{Básico} ¿Cuál es el umbral de Bonferroni para diez pruebas al 5\,\%?
+  \item \nivel{Intermedio} Aplica BH a $(0.004, 0.018, 0.2, 0.5)$ con nivel 0.05.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{30.1} 2. \textbf{30.2} Aproximadamente 0.0455. \textbf{30.3} 3.
+\textbf{30.4} 0.2. \textbf{30.5} 0.005. \textbf{30.6} Se rechazan los dos primeros
+($0.018 \le 0.025$).\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite la simulación con $\phi = 0$ y compara las tasas.
+  \item Examina la sensibilidad a $L$ con un diseño de simulación
+  preespecificado.
+  \item Simula hipótesis nulas y alternativas para comparar potencia y errores.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy30}
+
+Propón un contraste sobre un parámetro temporal o una comparación de errores de
+pronóstico. Especifica la hipótesis, la unidad temporal, la incertidumbre, la
+dependencia y la multiplicidad antes de analizar los resultados. Presenta el
+efecto, el intervalo, el p-valor y las limitaciones; no reduzcas la conclusión a
+«significativo» o «no significativo».

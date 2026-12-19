@@ -1,0 +1,291 @@
+% =====================================================================
+%  Capítulo 27. Modelos ARCH y GARCH
+% =====================================================================
+\chapter{Modelos ARCH y GARCH}
+\label{cap:garch}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir la media de la varianza condicional;
+formular modelos ARCH y GARCH con sus restricciones y su persistencia; calcular
+predicciones de varianza; estimar por verosimilitud condicional, y evaluar la
+volatilidad sin confundirla con una observación directa.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} La volatilidad condicional no es un tema explícito del
+programa. Se incluye como extensión de la Unidad~II porque el diagnóstico de los
+residuos al cuadrado (\prog{2.1.4}) suele revelar varianza no constante en
+errores de demanda y en señales industriales.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Dependencia en la variabilidad}
+\label{sec:var27}
+
+Una serie puede presentar poca autocorrelación en sus valores centrados y, sin
+embargo, alternar periodos de variabilidad alta y baja. Si una perturbación de
+gran magnitud aumenta temporalmente la incertidumbre de las observaciones
+futuras, una varianza constante no describe el mecanismo. Esta situación aparece
+en señales industriales, errores de demanda y series económicas.
+
+Sea $r_t = Y_t - \mu_t$ la innovación respecto de una media condicional
+correctamente especificada. Escribimos
+\begin{equation}
+  r_t = \sqrt{h_t}\,z_t,\qquad \E(z_t\mid\mathcal{F}_{t-1}) = 0,\qquad
+  \E(z_t^2\mid\mathcal{F}_{t-1}) = 1 .
+\end{equation}
+Aquí $h_t$ es conocido condicionalmente al pasado y
+$\Var(r_t\mid\mathcal{F}_{t-1}) = h_t$. No es una realización observada: $r_t^2$
+es una medición ruidosa cuya esperanza condicional es $h_t$.
+
+\begin{cuidado}
+Un modelo de varianza requiere diagnosticar antes la media. Una tendencia
+omitida o un cambio de nivel pueden generar residuos aparentemente
+heterocedásticos.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{ARCH}
+\label{sec:arch}
+
+El modelo ARCH($q$) de Engle~\cite{engle1982} utiliza los cuadrados de innovaciones
+anteriores:
+\begin{equation}
+  h_t = \omega + \sum_{i=1}^{q}\alpha_i r_{t-i}^2,\qquad \omega > 0,\ \alpha_i \ge 0 .
+\end{equation}
+Las restricciones garantizan una varianza positiva. Para ARCH(1), si existe
+segundo momento estacionario y $\alpha < 1$,
+\begin{equation}
+  \E(r_t^2) = \E(h_t) = \frac{\omega}{1-\alpha}.
+\end{equation}
+La condición suficiente de segundo momento en ARCH($q$) es $\sum\alpha_i < 1$ bajo
+la construcción usual; no garantiza todos los momentos de orden superior.
+
+\begin{ejemplo}{Pronóstico ARCH(1)}{arch27}
+Para $\omega = 0.2$, $\alpha = 0.5$ y último residuo $r_T = -2$, el pronóstico de
+varianza a un paso es $h_{T+1} = 0.2 + 0.5(4) = 2.2$; el signo de $r_T$ no
+importa en el ARCH simétrico. Con distribución condicional normal, la desviación
+predictiva es $\sqrt{2.2} \approx 1.483$. La varianza incondicional vale
+$0.2/(1-0.5) = 0.4$: tras una perturbación, la expectativa de varianza regresa a
+ese nivel.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Generalización GARCH}
+\label{sec:garch}
+
+El GARCH de Bollerslev~\cite{bollerslev1986} agrega rezagos de la varianza condicional.
+Usamos la convención GARCH($p, q$) con $p$ rezagos de $h_t$ y $q$ de cuadrados de
+innovaciones:
+\begin{equation}
+  h_t = \omega + \sum_{i=1}^{q}\alpha_i r_{t-i}^2 + \sum_{j=1}^{p}\beta_j h_{t-j}.
+  \label{eq:garch}
+\end{equation}
+Para GARCH(1,1), si $\omega > 0$, $\alpha, \beta \ge 0$ y $\alpha + \beta < 1$, se
+tiene segundo momento finito en la solución estacionaria usual:
+\begin{equation}
+  \bar h = \frac{\omega}{1 - \alpha - \beta}.
+\end{equation}
+La suma $\alpha + \beta$ mide la \textbf{persistencia} de la expectativa de
+varianza: valores cercanos a uno implican un retorno lento. La estacionariedad
+estricta tiene condiciones más generales; la restricción de segundo momento no
+es equivalente a cualquier definición de estacionariedad.
+
+Con innovaciones estandarizadas de cuarto momento $\kappa = \E z_t^4$, un cuarto
+momento finito en GARCH(1,1) requiere $\alpha^2\kappa + 2\alpha\beta + \beta^2 < 1$
+bajo los supuestos habituales. La normalidad condicional ($\kappa = 3$) no implica
+normalidad de la distribución marginal de $r_t$: las colas marginales son más
+pesadas.
+
+% ---------------------------------------------------------------------
+\section{Predicción de varianza}
+\label{sec:pron27}
+
+En el origen $T$, la siguiente varianza condicional se calcula directamente:
+$h_{T+1\mid T} = \omega + \alpha r_T^2 + \beta h_T$. Para $k \ge 2$, a falta de
+observaciones futuras, se toma la esperanza
+$\hat h_{T+k\mid T} = \omega + (\alpha+\beta)\hat h_{T+k-1\mid T}$ y, resolviendo la
+recursión,
+\begin{equation}
+  \hat h_{T+k\mid T} = \bar h + (\alpha+\beta)^{k-1}\bigl(h_{T+1\mid T} - \bar h\bigr).
+\end{equation}
+
+\begin{ejemplo}{Varianza a uno y dos pasos}{pron27}
+Sean $\omega = 0.1$, $\alpha = 0.15$, $\beta = 0.8$, $r_T^2 = 9$ y $h_T = 2$. La
+varianza de largo plazo es $0.1/0.05 = 2$. A un paso,
+$0.1 + 1.35 + 1.6 = 3.05$; a dos pasos, $0.1 + 0.95(3.05) = 2.9975$. La
+desviación estándar se obtiene calculando primero la varianza y después su raíz,
+no sumando desviaciones.
+\end{ejemplo}
+
+La \textbf{semivida} del exceso respecto de $\bar h$ es
+$\log(0.5)/\log(\alpha+\beta)$ cuando la persistencia está entre cero y uno; con
+0.95 es aproximadamente 13.51 periodos. Es un resumen de expectativas, no una
+garantía de cuándo terminará una secuencia concreta de perturbaciones.
+
+% ---------------------------------------------------------------------
+\section{Estimación y restricciones}
+\label{sec:est27}
+
+Bajo innovaciones condicionalmente gaussianas se minimiza la log-verosimilitud
+negativa (capítulo~29)
+\begin{equation}
+  L(\omega, \alpha, \beta) = \frac12\sum_{t=1}^{T}\left[\log(2\pi h_t) + \frac{r_t^2}{h_t}\right].
+\end{equation}
+La varianza inicial puede fijarse con información de entrenamiento, estimarse o
+aproximarse por retroproyección. Se evalúa $h_t$ sin usar $r_t$ en su propia
+construcción. Para asegurar positividad y segundo momento finito, el
+laboratorio usa $\omega = e^{v_0}$ y
+\begin{equation}
+  \alpha = \frac{0.999\,e^{v_1}}{1 + e^{v_1} + e^{v_2}},\qquad
+  \beta = \frac{0.999\,e^{v_2}}{1 + e^{v_1} + e^{v_2}}.
+\end{equation}
+Esta parametrización evita la frontera de persistencia uno y restringe
+ligeramente el espacio de parámetros. Se prueban varios valores iniciales y se
+retiene el mejor resultado convergente. Si la distribución estandarizada no es
+normal, la función gaussiana actúa como cuasi-verosimilitud y se requieren
+errores estándar apropiados.
+
+% ---------------------------------------------------------------------
+\section{Diagnóstico y evaluación}
+\label{sec:diag27}
+\temario{\prog{2.1.4}}
+
+Después de estimar se examinan los residuos estandarizados
+$\hat z_t = r_t/\sqrt{\hat h_t}$. Su ACF y la ACF de sus cuadrados ayudan a
+estudiar la dependencia residual. La prueba ARCH-LM regresa los cuadrados de
+los residuos en sus propios $q$ rezagos y una constante, y compara $nR^2$ con una
+aproximación $\chi^2_q$; con una media compleja estimada, cambios de régimen o
+muestra pequeña, la calibración puede ser imperfecta.
+
+En datos reales $h_t$ es latente. Una pérdida común para varianzas es
+\begin{equation}
+  \mathrm{QLIKE}(r_t^2, \hat h_t) = \log\hat h_t + \frac{r_t^2}{\hat h_t}.
+\end{equation}
+Con $\E(r_t^2\mid\mathcal{F}_{t-1}) = h_t$, su esperanza condicional se minimiza en
+la varianza verdadera: la derivada respecto de $v > 0$ es $(v - h_t)/v^2$. Los
+valores absolutos de la pérdida dependen de la escala; se comparan modelos sobre
+las mismas observaciones.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab27}
+
+Se simulan 1600 innovaciones GARCH con media cero, $\omega = 0.12$,
+$\alpha = 0.11$ y $\beta = 0.83$ (semilla 27), tras descartar 300 pasos iniciales.
+Se estiman los parámetros con 1200 observaciones y se evalúan las predicciones de
+varianza a un paso durante las 400 restantes, actualizando cada vez sólo con el
+residuo anterior; no es un pronóstico de 400 pasos desde un único origen. La
+recursión de varianza se evalúa con un filtro lineal:
+
+\begin{codigo}[modelos\_estimacion.py]
+def variance(x, params, initial):
+    w, a, b = params
+    rhs = np.r_[initial, w + a * x[:-1] ** 2]   # h_t = w + a r_{t-1}^2 + b h_{t-1}
+    return lfilter([1.0], [1.0, -b], rhs)
+
+def nll(v):
+    H = variance(x, decodificar(v), ini)
+    return 0.5 * np.sum(np.log(2 * np.pi * H) + x * x / H)
+\end{codigo}
+
+\begin{salida}
+Cap. 27  w=0.1160 a=0.1439 b=0.8027 persistencia=0.9466
+\end{salida}
+
+El ajuste obtiene $\hat\omega = 0.1160$, $\hat\alpha = 0.1439$ y
+$\hat\beta = 0.8027$, con persistencia 0.9466 (la del generador es 0.94). Se
+compara con una varianza constante estimada sólo en entrenamiento, el promedio
+de $r_t^2$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap27/fig01_garch}
+  \caption{Innovaciones del tramo de prueba y estimación de la varianza a un paso
+  frente a la constante. La varianza generadora sólo se conoce en simulación.}
+  \label{fig:garch27}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Resultados de prueba: QLIKE y RMSE frente a la varianza generadora.}
+\label{tab:garch27}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{QLIKE} & \textbf{RMSE de varianza}\\
+\midrule
+GARCH(1,1) & 1.5676 & 0.2293\\
+Varianza constante & 1.7073 & 1.1599\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La segunda métrica sólo es posible porque conocemos la trayectoria latente por
+simulación; con datos reales se usa QLIKE u otra pérdida robusta sobre $r_t^2$.
+El caso ilustra un mecanismo estadístico; no ofrece asesoría de inversión ni
+garantiza desempeño en fenómenos reales.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej27}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la autocorrelación de los niveles y la de los cuadrados.
+  \item Explica por qué $r_t^2$ no es la varianza condicional observada.
+  \item ¿Qué representan $\alpha$ y $\beta$ en GARCH(1,1)?
+  \item Explica la diferencia entre una predicción a un paso actualizada y una a
+  horizonte fijo.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la varianza incondicional para $\omega = 0.2$,
+  $\alpha = 0.1$, $\beta = 0.8$.
+  \item \nivel{Básico} Calcula $h_{T+1}$ si $r_T^2 = 4$ y $h_T = 3$ con esos
+  parámetros.
+  \item \nivel{Básico} Calcula la predicción a dos pasos del caso anterior.
+  \item \nivel{Intermedio} ¿Es compatible $(\alpha, \beta) = (0.2, 0.9)$ con un
+  segundo momento finito?
+  \item \nivel{Básico} Calcula QLIKE para $r^2 = 4$ y $\hat h = 2$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{27.1} 2. \textbf{27.2} 3. \textbf{27.3} 2.9.
+\textbf{27.4} No: $\alpha + \beta = 1.1$. \textbf{27.5} $\log 2 + 2 \approx 2.6931$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula innovaciones con una distribución de colas pesadas
+  estandarizada.
+  \item Compara la ACF de $r_t$ y de $r_t^2$.
+  \item Evalúa GARCH bajo un cambio de persistencia.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte IV}
+\label{sec:proy27}
+
+Compara ARIMA, SARIMA y regresión con predictores en una serie de media
+dinámica. Examina la varianza residual y considera un modelo GARCH sólo si hay
+evidencia de dependencia en los cuadrados. Si existen varias respuestas, añade un
+VAR como alternativa. Define antes el protocolo, los horizontes y las métricas;
+documenta las limitaciones y no confundas predicción con causalidad.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Protocolo, horizontes y métricas definidos antes del análisis & 15\\
+Modelos de media (ARIMA, SARIMA, regresión con errores ARMA) & 25\\
+Diagnóstico de residuos y de sus cuadrados & 20\\
+Extensión justificada (GARCH o VAR) & 15\\
+Validación temporal contra referencias & 15\\
+Reproducibilidad, limitaciones y comunicación & 10\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}

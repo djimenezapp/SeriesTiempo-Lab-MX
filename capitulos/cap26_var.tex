@@ -1,0 +1,275 @@
+% =====================================================================
+%  Capítulo 26. Modelos multivariados VAR y VARX
+% =====================================================================
+\chapter{Modelos multivariados VAR y VARX}
+\label{cap:var}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar un conjunto de series
+interdependientes mediante matrices de rezagos; estimar un VAR por mínimos
+cuadrados; comprobar su estabilidad; emitir predicciones conjuntas, y distinguir
+la causalidad predictiva de la identificación estructural.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} El capítulo extiende \prog{2.3} \emph{Modelos ARMAX} al
+caso de varias respuestas. No es un tema obligatorio del programa; se incluye
+porque los proyectos con datos urbanos suelen involucrar varias series
+relacionadas.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{De una variable a un sistema}
+\label{sec:sistema26}
+
+En una ciudad pueden coexistir series de movilidad, demanda energética y
+contaminación, y el pasado de cada variable puede ayudar a anticipar a las otras.
+Un modelo \textbf{vectorial autorregresivo} (VAR) evita imponer por defecto una
+única variable principal y especifica un sistema de ecuaciones para el vector
+$\mathbf{Y}_t \in \mathbb{R}^k$:
+\begin{equation}
+  \mathbf{Y}_t = \mathbf{c} + \sum_{j=1}^{p} A_j\mathbf{Y}_{t-j} + \boldsymbol\varepsilon_t .
+  \label{eq:var}
+\end{equation}
+Las matrices $A_j$ tienen dimensión $k\times k$ y la innovación tiene media cero
+y matriz de covarianza $\Sigma$. El término autorregresivo describe relaciones
+predictivas en el tiempo; las innovaciones de distintas variables pueden estar
+contemporáneamente correlacionadas. Los modelos VAR se consolidaron como
+herramienta de análisis dinámico multivariado a partir de Sims~\cite{sims1980}; una
+presentación extensa de estimación, estabilidad y extensiones se encuentra en
+Lütkepohl~\cite{lutkepohl2005}.
+
+% ---------------------------------------------------------------------
+\section{Estabilidad y media}
+\label{sec:estab26}
+
+Para VAR(1), el sistema es estable si todos los valores propios de $A_1$ tienen
+módulo menor que uno. En VAR($p$) se construye la matriz compañera, de dimensión
+$kp\times kp$:
+\begin{equation}
+  \mathbf{A} = \begin{pmatrix}
+    A_1 & A_2 & \cdots & A_p\\
+    I & 0 & \cdots & 0\\
+    \vdots & \ddots & \ddots & \vdots\\
+    0 & \cdots & I & 0
+  \end{pmatrix}.
+\end{equation}
+El criterio es $\rho(\mathbf{A}) < 1$, donde $\rho$ es el \textbf{radio
+espectral}. Equivale a exigir que las raíces de
+$\det(I - A_1z - \cdots - A_pz^p)$ estén fuera del círculo unitario. Con media
+constante, la estabilidad permite resolver
+\begin{equation}
+  \boldsymbol\mu = (I - A_1 - \cdots - A_p)^{-1}\mathbf{c}.
+\end{equation}
+
+\begin{cuidado}
+La estabilidad no se determina mirando sólo los coeficientes diagonales. Las
+interacciones cruzadas pueden alterar significativamente los valores propios.
+\end{cuidado}
+
+\begin{ejemplo}{Valores propios y media de un VAR(1)}{media26}
+Sea $A = \begin{psmallmatrix} 0.5 & 0.2\\ 0.1 & 0.4\end{psmallmatrix}$ y
+$\mathbf{c} = (1, 2)^{\top}$. El polinomio característico es
+$\lambda^2 - 0.9\lambda + 0.18$, con raíces 0.6 y 0.3: el sistema es estable. La
+media resuelve $(I - A)\boldsymbol\mu = \mathbf{c}$:
+\[
+  \boldsymbol\mu = \begin{pmatrix} 3.5714\\ 3.9286\end{pmatrix}.
+\]
+Comprobación: $0.5(3.5714) + 0.2(3.9286) + 1 = 3.5714$ y
+$0.1(3.5714) + 0.4(3.9286) + 2 = 3.9286$, salvo redondeo. Si las series presentan
+raíces unitarias y cointegración, un VECM conserva las relaciones de equilibrio
+que se perderían al diferenciar todas las variables.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Estimación matricial}
+\label{sec:est26}
+
+Sea $n = T - p$ el número de filas utilizables. Se organiza una matriz $Z$ con el
+intercepto y los rezagos de las $k$ variables; cada fila registra la información
+anterior a la respuesta. Con $\mathbf{Y}$ de dimensión $n\times k$,
+\begin{equation}
+  \mathbf{Y} = Z K + E,
+\end{equation}
+donde $K$ tiene dimensión $(1 + kp)\times k$. Mínimos cuadrados minimiza
+$\operatorname{tr}(E^{\top}E)$ y, si $Z$ tiene rango completo,
+\begin{equation}
+  \hat K = (Z^{\top}Z)^{-1}Z^{\top}\mathbf{Y}.
+\end{equation}
+En el código se usa una factorización numérica en lugar de invertir
+explícitamente (capítulo~28). El estimador condicional de la covarianza de
+innovaciones es $\hat\Sigma = E^{\top}E/n$; una versión con ajuste de grados de
+libertad divide por $n - 1 - kp$. Si todas las ecuaciones comparten regresores,
+MCO por ecuación coincide con mínimos cuadrados generalizados del sistema.
+
+Un VAR con $k$ variables tiene $k(1 + kp)$ parámetros de media y $k(k+1)/2$ de
+covarianza. Con $k = 10$ y $p = 4$ se estiman 410 parámetros de media y 55 de
+covarianza: la dimensión agota rápidamente la muestra efectiva, lo que motiva
+la reducción de variables, la regularización o los modelos estructurados.
+
+% ---------------------------------------------------------------------
+\section{Predicción multivariada}
+\label{sec:pron26}
+
+Para un VAR(1) centrado, la predicción a $h$ pasos es
+\begin{equation}
+  \hat{\mathbf{Y}}_{T+h\mid T} = \boldsymbol\mu + A^h(\mathbf{Y}_T - \boldsymbol\mu).
+\end{equation}
+Con parámetros conocidos e innovaciones independientes entre periodos, la
+covarianza del error de predicción es
+\begin{equation}
+  \Omega_h = \sum_{j=0}^{h-1} A^j\,\Sigma\,(A^j)^{\top}.
+\end{equation}
+Por ejemplo, si $A$ es diagonal con valores 0.5 y 0.4 y $\Sigma = I$,
+$\Omega_2 = \operatorname{diag}(1.25, 1.16)$. Los errores de las dos series pueden
+estar correlacionados aunque la media de cada una se pronostique bien.
+
+\begin{ejemplo}{Predicción paso a paso}{pron26}
+Con el VAR del ejemplo anterior y $\mathbf{Y}_T = (4, 5)^{\top}$:
+\[
+  \hat{\mathbf{Y}}_{T+1} = \begin{pmatrix} 0.5(4) + 0.2(5) + 1\\ 0.1(4) + 0.4(5) + 2\end{pmatrix}
+  = \begin{pmatrix} 4\\ 4.4\end{pmatrix},\qquad
+  \hat{\mathbf{Y}}_{T+2} = \begin{pmatrix} 3.88\\ 4.16\end{pmatrix}.
+\]
+La segunda predicción usa las dos componentes de la primera, no los valores
+reales desconocidos del siguiente periodo.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{VARX y escenarios}
+\label{sec:varx}
+
+Al incorporar variables externas conocidas se obtiene
+\begin{equation}
+  \mathbf{Y}_t = \mathbf{c} + \sum_{j=1}^{p}A_j\mathbf{Y}_{t-j} + C\mathbf{x}_t + \boldsymbol\varepsilon_t .
+\end{equation}
+En VARX(1) el pronóstico se calcula recursivamente añadiendo $C\mathbf{x}_{T+h}$
+en cada paso. En un calendario, los regresores pueden conocerse exactamente; en
+un escenario meteorológico, sus incertidumbres se deben propagar. La estabilidad
+del subsistema homogéneo no garantiza estacionariedad incondicional cuando el
+predictor externo contiene tendencia u otro patrón no estacionario.
+
+% ---------------------------------------------------------------------
+\section{Causalidad de Granger y respuesta a impulsos}
+\label{sec:granger}
+
+Una serie aporta \textbf{causalidad en el sentido de Granger} respecto de otra
+cuando sus rezagos mejoran la información predictiva condicional a los demás
+regresores, bajo la especificación del modelo. En un VAR, la hipótesis de
+exclusión se contrasta sobre los coeficientes cruzados. Esto no prueba un efecto
+causal estructural: variables omitidas, medición, agregación temporal y
+relaciones simultáneas pueden producir asociaciones predictivas.
+
+La respuesta de forma reducida de un VAR(1) a una innovación vectorial
+$\mathbf{v}$ es $A^h\mathbf{v}$, $h$ periodos después del choque. Si las
+innovaciones están correlacionadas, un choque estructural ortogonal requiere una
+matriz de identificación. La descomposición de Cholesky de $\Sigma$ impone una
+estructura que depende del orden de las variables; otras restricciones son
+posibles. La identificación se justifica por el problema, no por el orden que
+genera la figura deseada.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab26}
+
+Se simulan 420 observaciones bivariadas (semilla 26, 200 pasos de
+calentamiento) con la matriz $A$ del ejemplo, intercepto $(2.5, -0.5)$ (media
+$(5, 0)$ sin calendario), predictor sinusoidal de calendario
+$x_t = \sin(2\pi t/12)$ con coeficientes $C = (1, -0.6)^{\top}$ y covarianza de
+innovaciones no diagonal
+$\Sigma = \begin{psmallmatrix} 1 & 0.3\\ 0.3 & 0.5\end{psmallmatrix}$. Se
+utilizan 390 observaciones para el ajuste y 30 para la prueba. En el código,
+$K$ guarda los coeficientes por filas de regresores y por columnas de
+respuestas:
+
+\begin{codigo}[modelos\_estimacion.py]
+X = np.column_stack([np.ones(len(Y) - 1), Y[:-1], x[1:]])
+K = np.linalg.lstsq(X, Y[1:], rcond=None)[0]
+E = Y[1:] - X @ K
+A = K[1:3].T
+radio = max(abs(np.linalg.eigvals(A)))
+\end{codigo}
+
+\begin{salida}
+Cap. 26  radio espectral VARX = 0.6002  coef. externos = [ 0.9204 -0.5905]
+   A estimada: [[0.5253, 0.1598], [0.0891, 0.4101]]  c: [ 2.3856 -0.4451]
+\end{salida}
+
+El radio espectral estimado, 0.6002, es prácticamente el del generador (0.6).
+Los coeficientes externos, 0.9204 y $-0.5905$, son cercanos a los verdaderos
+(1 y $-0.6$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap26/fig01_varx}
+  \caption{Pronósticos conjuntos del VAR y del VARX, con calendario conocido para
+  ambos componentes.}
+  \label{fig:varx26}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{MAE de prueba por variable (30 periodos).}
+\label{tab:var26}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{Variable 1} & \textbf{Variable 2}\\
+\midrule
+VAR(1) & 1.245 & 1.117\\
+VARX(1) & 0.885 & 0.858\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El VARX obtiene menor error en ambas variables: el VAR converge a la media y no
+reproduce la onda anual, que en el VARX entra por $C\mathbf{x}_{T+h}$. La
+simulación se generó con un predictor estacional real y conocido; no garantiza
+que cualquier variable externa mejore un VAR. El caso utiliza el orden conocido
+para fines docentes, no una selección de orden a partir de la prueba.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej26}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un AR de un VAR.
+  \item ¿Por qué no basta comprobar los coeficientes diagonales?
+  \item Explica la diferencia entre innovaciones correlacionadas e
+  interacciones rezagadas.
+  \item ¿Qué afirma y qué no afirma la causalidad de Granger?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Indica la dimensión de cada $A_j$ para $k = 3$, $p = 2$.
+  \item \nivel{Básico} Cuenta los parámetros de media de un VAR(2) con tres
+  variables.
+  \item \nivel{Básico} Calcula la media de un VAR(1) con $A = 0.5I$ y
+  $\mathbf{c} = (0.5, 1)^{\top}$.
+  \item \nivel{Intermedio} Con $A = \operatorname{diag}(0.5, 0.8)$, calcula la
+  respuesta a un paso de un choque $\mathbf{v} = (1, 1)^{\top}$.
+  \item \nivel{Intermedio} Calcula $\Omega_2$ con
+  $A = \operatorname{diag}(0.5, 0.4)$ y $\Sigma = I$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{26.1} $3\times 3$ cada $A_j$. \textbf{26.2} 21.
+\textbf{26.3} $(1, 2)^{\top}$. \textbf{26.4} $(0.5, 0.8)^{\top}$.
+\textbf{26.5} $\operatorname{diag}(1.25, 1.16)$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un VAR con matriz inestable y contrástalo con uno estable.
+  \item Ajusta VARX con un predictor futuro conocido y otro desconocido.
+  \item Analiza los errores por variable y por horizonte.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy26}
+
+Elige dos o tres series urbanas relacionadas, define su frecuencia común y
+estima un VAR de orden bajo. Comprueba la estabilidad, compara contra modelos
+univariados y documenta qué afirmaciones son predictivas y cuáles requerirían
+identificación estructural.

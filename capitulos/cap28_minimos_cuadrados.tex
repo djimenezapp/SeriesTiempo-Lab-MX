@@ -1,0 +1,262 @@
+% =====================================================================
+%  Capítulo 28. Método de mínimos cuadrados
+% =====================================================================
+\chapter{Método de mínimos cuadrados}
+\label{cap:mco}
+
+\begin{objetivos}
+Al terminar este capítulo podrás derivar las ecuaciones normales; interpretar la
+proyección y la matriz de covarianza; distinguir mínimos cuadrados ordinarios,
+ponderados y generalizados, y reconocer problemas de rango y de dependencia
+temporal.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo fundamenta la parte de estimación de
+\prog{2.1.4} \emph{Estimación y diagnóstico de modelos}: los AR de los
+capítulos~19 y~23, la regresión del capítulo~25 y el VAR del capítulo~26 se
+estimaron con las ecuaciones que aquí se derivan.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una función de pérdida}
+\label{sec:perdida28}
+\temario{\prog{2.1.4}}
+
+El método de \textbf{mínimos cuadrados ordinarios} (MCO) busca el vector
+$\boldsymbol\beta$ que minimiza la distancia euclidiana entre las observaciones
+$\mathbf{y}\in\mathbb{R}^n$ y las predicciones $X\boldsymbol\beta$, donde
+$X\in\mathbb{R}^{n\times k}$ es la matriz de diseño:
+\begin{equation}
+  S(\boldsymbol\beta) = (\mathbf{y} - X\boldsymbol\beta)^{\top}(\mathbf{y} - X\boldsymbol\beta).
+\end{equation}
+El cuadrado penaliza de forma creciente las discrepancias grandes. No es la única
+pérdida razonable: el valor absoluto sirve para estimar medianas y reduce la
+influencia de los puntos extremos. Aquí se estudia MCO por su estructura
+algebraica y probabilística, que ya apareció en la regresión temporal, en los AR y
+en el VAR. Expandiendo,
+\begin{equation}
+  S(\boldsymbol\beta) = \mathbf{y}^{\top}\mathbf{y} - 2\boldsymbol\beta^{\top}X^{\top}\mathbf{y}
+  + \boldsymbol\beta^{\top}X^{\top}X\boldsymbol\beta .
+\end{equation}
+Su gradiente es $-2X^{\top}\mathbf{y} + 2X^{\top}X\boldsymbol\beta$ y su hessiana,
+$2X^{\top}X$, es semidefinida positiva. Si $X$ tiene rango completo de columnas,
+la hessiana es definida positiva y el mínimo es único:
+\begin{equation}
+  X^{\top}X\hat{\boldsymbol\beta} = X^{\top}\mathbf{y},\qquad
+  \hat{\boldsymbol\beta} = (X^{\top}X)^{-1}X^{\top}\mathbf{y}.
+  \label{eq:normales}
+\end{equation}
+
+% ---------------------------------------------------------------------
+\section{Geometría, residuos y proyección}
+\label{sec:geom28}
+
+El estimador satisface $X^{\top}\hat{\mathbf{e}} = \mathbf{0}$: los residuos son
+ortogonales a todas las columnas del diseño. La matriz de proyección
+$H = X(X^{\top}X)^{-1}X^{\top}$ es simétrica e idempotente, $H^2 = H$; así,
+$\hat{\mathbf{y}} = H\mathbf{y}$ y $\hat{\mathbf{e}} = (I - H)\mathbf{y}$. Si el
+diseño incluye intercepto, $\sum\hat e_t = 0$. Esta propiedad no implica
+independencia temporal, normalidad, homocedasticidad ni adecuación fuera de
+muestra.
+
+Con intercepto, $\sum(y_i - \bar y)^2 = \sum(\hat y_i - \bar y)^2 + \sum\hat e_i^2$, y se
+define
+\begin{equation}
+  R^2 = 1 - \frac{\hat{\mathbf{e}}^{\top}\hat{\mathbf{e}}}{\sum(y_i - \bar y)^2}.
+\end{equation}
+El $R^2$ de entrenamiento no disminuye al agregar columnas, incluso irrelevantes.
+Fuera de muestra puede ser negativo con la referencia apropiada; no sustituye la
+evaluación de pronósticos en el tiempo.
+
+\begin{ejemplo}{Recta por tres puntos}{recta28}
+Con $x = (1, 2, 3)$, $y = (3, 5, 8)$ e intercepto, $\bar x = 2$, $\bar y = 16/3$,
+$S_{xy} = 5$ y $S_{xx} = 2$; la pendiente es 2.5 y el intercepto
+$16/3 - 5 = 1/3$. Las predicciones son $(17/6, 16/3, 47/6)$ y los residuos
+$(1/6, -1/3, 1/6)$, con pérdida $1/36 + 4/36 + 1/36 = 1/6$. La suma de los
+residuos es cero y $\sum x_ie_i = 1/6 - 2/3 + 1/2 = 0$, lo que confirma las
+ecuaciones normales.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Propiedades bajo supuestos probabilísticos}
+\label{sec:prop28}
+
+Supongamos el modelo lineal $\mathbf{y} = X\boldsymbol\beta + \boldsymbol\varepsilon$
+con diseño fijo de rango completo, $\E(\boldsymbol\varepsilon\mid X) = \mathbf{0}$ y
+$\Var(\boldsymbol\varepsilon\mid X) = \sigma^2 I$. Entonces
+\begin{equation}
+  \E(\hat{\boldsymbol\beta}\mid X) = \boldsymbol\beta,\qquad
+  \Var(\hat{\boldsymbol\beta}\mid X) = \sigma^2(X^{\top}X)^{-1}.
+\end{equation}
+Bajo esas hipótesis, MCO tiene varianza mínima entre los estimadores lineales
+insesgados (teorema de Gauss--Markov), sin necesidad de normalidad. La estimación
+insesgada de la varianza del error es $s^2 = \hat{\mathbf{e}}^{\top}\hat{\mathbf{e}}/(n-k)$.
+El cociente de un coeficiente centrado entre su error estándar tiene distribución
+$t$ exacta bajo errores gaussianos independientes y diseño fijo.
+
+\begin{cuidado}
+En series de tiempo el diseño puede incluir rezagos de la respuesta. La
+exogeneidad estricta respecto de toda la matriz no se cumple, porque una
+innovación actual aparece dentro de regresores futuros. Con innovaciones
+adecuadas, estacionariedad y regularidad, el AR estimado por MCO es consistente y
+admite inferencia asintótica, pero no hereda los resultados exactos de muestra
+finita del diseño fijo.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Heterocedasticidad y correlación}
+\label{sec:hc28}
+
+Si $\Var(\boldsymbol\varepsilon\mid X) = \Omega$ no es esférica, el estimador conserva
+el insesgamiento condicional bajo exogeneidad, pero su varianza es
+\begin{equation}
+  \Var(\hat{\boldsymbol\beta}\mid X) = (X^{\top}X)^{-1}X^{\top}\Omega X(X^{\top}X)^{-1},
+\end{equation}
+y la fórmula convencional $s^2(X^{\top}X)^{-1}$ puede ser incorrecta. Con errores
+heterocedásticos pero no correlacionados, una aproximación robusta es HC0~\cite{white1980}:
+\begin{equation}
+  \hat V_{\mathrm{HC0}} = (X^{\top}X)^{-1}X^{\top}\operatorname{diag}(\hat e_i^2)X(X^{\top}X)^{-1}.
+  \label{eq:hc0}
+\end{equation}
+HC0 no corrige la autocorrelación serial. Para dependencia temporal se requieren
+estimadores HAC (capítulo~30) o la modelización explícita de la dinámica.
+
+% ---------------------------------------------------------------------
+\section{Mínimos cuadrados ponderados y generalizados}
+\label{sec:mcg28}
+
+Si se conoce una matriz de covarianza $\Omega$ definida positiva, los
+\textbf{mínimos cuadrados generalizados} (MCG) minimizan
+$(\mathbf{y} - X\boldsymbol\beta)^{\top}\Omega^{-1}(\mathbf{y} - X\boldsymbol\beta)$, con
+solución
+\begin{equation}
+  \hat{\boldsymbol\beta}_{\mathrm{MCG}} = (X^{\top}\Omega^{-1}X)^{-1}X^{\top}\Omega^{-1}\mathbf{y}.
+\end{equation}
+Con errores independientes de varianzas $\sigma_i^2$, $\Omega$ es diagonal y se
+obtienen los \textbf{mínimos cuadrados ponderados} (MCP) con pesos
+$w_i = 1/\sigma_i^2$; equivale a aplicar MCO a $y_i/\sigma_i$ y $\mathbf{x}_i/\sigma_i$.
+Si las varianzas son desconocidas, estimar los pesos introduce supuestos
+adicionales y no asegura mejora cuando el modelo de varianza está mal
+especificado.
+
+\begin{ejemplo}{Media ponderada}{mcp28}
+Para dos observaciones, 10 y 14, con varianzas 1 y 4, el estimador de una media
+común pondera con 1 y $1/4$:
+\[
+  \hat\mu = \frac{10 + 14/4}{1 + 1/4} = 10.8 .
+\]
+La media simple es 12; el primer dato recibe más peso por su menor varianza
+conocida. Este cálculo no autoriza a asignar pesos por conveniencia a las
+observaciones que favorecen una hipótesis.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Estabilidad numérica}
+\label{sec:num28}
+
+Formar $X^{\top}X$ eleva al cuadrado el número de condición de $X$ en norma~2, y
+con columnas casi colineales se amplifican los errores de redondeo. Se recomienda
+resolver con QR o con descomposición en valores singulares (SVD), que además
+permiten diagnosticar el rango; \texttt{np.linalg.lstsq} usa SVD. Si el diseño
+tiene rango deficiente no hay una solución única; la pseudoinversa produce la
+solución de norma mínima, no una identificación de cada efecto.
+
+En la regularización \emph{ridge} se añade $\lambda\lVert\boldsymbol\beta\rVert^2$,
+normalmente sin penalizar el intercepto. Esto cambia el problema e introduce
+sesgo a cambio de estabilidad; su utilidad se juzga con validación temporal, no
+por la pérdida de entrenamiento.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab28}
+
+Se simulan 100 respuestas en una rejilla regular $x\in[0, 10]$ con media
+$2 + 1.5x$ y desviación $0.5 + 0.35x$, errores independientes (semilla 28). El
+objetivo es la estimación de coeficientes, no la predicción fuera de muestra;
+ambas estimaciones usan la misma muestra y se compara su cercanía al generador
+en esta realización.
+
+\begin{codigo}[modelos\_estimacion.py]
+b = np.linalg.lstsq(X, y, rcond=None)[0]                  # MCO
+w = 1 / sd ** 2                                           # pesos conocidos
+bw = np.linalg.solve(X.T @ (X * w[:, None]), X.T @ (w * y))   # MCP
+e = y - X @ b
+XtXi = np.linalg.inv(X.T @ X)
+se_hc0 = np.sqrt(np.diag(XtXi @ (X.T * e ** 2) @ X @ XtXi))
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap28/fig01_mcp}
+  \caption{MCO, MCP con desviaciones conocidas por simulación y media
+  generadora.}
+  \label{fig:mcp28}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Estimaciones y errores estándar en la misma muestra.}
+\label{tab:mco28}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Cantidad} & \textbf{Intercepto} & \textbf{Pendiente}\\
+\midrule
+Generador & 2 & 1.5\\
+MCO & 1.5875 & 1.6498\\
+MCP & 1.8644 & 1.5865\\
+Error estándar MCO clásico & 0.4394 & 0.0759\\
+Error estándar MCO HC0 & 0.3106 & 0.0761\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los pesos son conocidos exclusivamente porque se simularon las desviaciones. MCP
+resulta más cercano al generador en ambos coeficientes en este caso; no es una
+prueba de superioridad en toda realización. La comparación de errores estándar
+HC0 y clásicos corresponde al mismo MCO, no al MCP: el clásico sobreestima la
+incertidumbre del intercepto, porque promedia la varianza grande de la derecha
+con la pequeña de la izquierda, donde se ancla el intercepto. Un error robusto
+puede ser mayor o menor que el convencional.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej28}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Qué significa que los residuos sean ortogonales al diseño?
+  \item ¿Por qué el $R^2$ de entrenamiento no basta para comparar pronósticos?
+  \item Distingue HC0 de HAC.
+  \item Explica por qué los rezagos endógenos requieren cuidado inferencial.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Ajusta una recta con intercepto a $x = (1, 2, 3)$, $y = (3, 5, 7)$.
+  \item \nivel{Básico} Calcula la SSE de los residuos $(1, -2, 1)$.
+  \item \nivel{Básico} Calcula $s^2$ si SSE $= 12$, $n = 10$ y $k = 2$.
+  \item \nivel{Básico} Para las observaciones 4 y 8 con varianzas 1 y 3, calcula
+  la media ponderada.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{28.1} Intercepto 1 y pendiente 2. \textbf{28.2} 6.
+\textbf{28.3} 1.5. \textbf{28.4} 5.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula dos columnas casi colineales y compara las soluciones de
+  ecuaciones normales y de SVD.
+  \item Repite el ejemplo heterocedástico en 500 simulaciones.
+  \item Compara MCO y MCP usando pesos mal especificados.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy28}
+
+Estima una regresión temporal con tendencia y calendario. Examina el rango, la
+condición y la ACF de los residuos. Compara estimaciones convencionales y
+ponderadas sólo cuando exista una justificación de los pesos, y registra qué
+hipótesis sostienen la inferencia.

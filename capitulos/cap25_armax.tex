@@ -1,0 +1,270 @@
+% =====================================================================
+%  Capítulo 25. Modelos ARMAX, ARIMAX y SARIMAX
+% =====================================================================
+\chapter{Modelos ARMAX, ARIMAX y SARIMAX}
+\label{cap:armax}
+
+\begin{objetivos}
+Al terminar este capítulo podrás incorporar información externa al pronóstico;
+distinguir la regresión con errores ARIMA de los modelos ARMAX con dinámica en
+la respuesta; especificar escenarios futuros, y estimar una regresión con
+errores autorregresivos.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{2.3} \emph{Modelos ARMAX}
+y \prog{3.4.2} \emph{Variables explicativas en el pronóstico}; junto con el
+capítulo~22 completa la práctica~P6 (pronóstico con ARIMA y ARMAX).
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Información que no está en la historia de la respuesta}
+\label{sec:info25}
+\temario{\prog{3.4.2}}
+
+En un sistema de movilidad, los flujos futuros pueden depender del día de la
+semana, de eventos programados, de la temperatura y de cierres viales. En la
+demanda de servicios de salud se pueden considerar calendarios, cambios de
+horario y población atendida. Un modelo univariado utiliza el pasado de la
+respuesta; incorporar predictores permite representar mecanismos adicionales.
+El propósito aquí es la predicción, no demostrar que una variable externa
+causa un cambio en otra.
+
+Una variable conocida en el horizonte, como un día festivo programado, es
+diferente de una variable que debe pronosticarse, como la lluvia futura. El
+momento en que una medición se publica importa tanto como su fecha de
+referencia: si se utilizan registros cuya versión definitiva no existía al
+emitir la predicción, se incurre en \textbf{fuga de información}.
+
+% ---------------------------------------------------------------------
+\section{Regresión con errores ARIMA}
+\label{sec:regarima}
+\temario{\prog{2.3}}
+
+La formulación adoptada para el laboratorio es
+\begin{equation}
+  Y_t = \mathbf{x}_t^{\top}\boldsymbol\beta + U_t,\qquad
+  \Phi(B)(1-B)^d U_t = \Theta(B)\varepsilon_t .
+  \label{eq:regarima}
+\end{equation}
+La regresión modela la media asociada con los predictores y el proceso $U_t$
+explica la dependencia residual~\cite{hyndman2021, box2015}. Si $d = 0$,
+$p = 1$ y $q = 0$, entonces $U_t = \phi U_{t-1} + \varepsilon_t$ y, por
+sustitución,
+\begin{equation}
+  Y_t = \phi Y_{t-1} + \mathbf{x}_t^{\top}\boldsymbol\beta
+        - \phi\,\mathbf{x}_{t-1}^{\top}\boldsymbol\beta + \varepsilon_t .
+  \label{eq:cuasidif}
+\end{equation}
+Si el vector incluye una constante, el intercepto de esta segunda ecuación es
+$(1-\phi)\beta_0$. La transformación filtra tanto la respuesta como sus
+regresores; ajustar una regresión a $Y_t - \phi Y_{t-1}$ dejando los predictores
+sin filtrar cambiaría el modelo.
+
+% ---------------------------------------------------------------------
+\section{ARMAX como función de transferencia}
+\label{sec:armax}
+\temario{\prog{2.3}}
+
+Otra especificación habitual coloca la dinámica en la respuesta:
+\begin{equation}
+  \Phi(B)Y_t = c + \boldsymbol\delta^{\top}\mathbf{x}_t + \Theta(B)\varepsilon_t .
+  \label{eq:armax}
+\end{equation}
+Para un predictor escalar con AR(1), el impacto de un pulso unitario aislado en
+$x_t$ es $\delta$ en el instante del pulso y $\phi^k\delta$ a $k$ pasos. Si el
+predictor aumenta permanentemente una unidad, la diferencia de la trayectoria
+esperada a largo plazo, para $|\phi| < 1$, es
+\begin{equation}
+  \delta\sum_{j=0}^{\infty}\phi^j = \frac{\delta}{1-\phi}.
+\end{equation}
+En la regresión con errores AR(1) y coeficiente $\beta$, un aumento de una
+unidad en $x_t$ desplaza la parte de regresión en $\beta$; no implica un impacto
+geométrico en $Y_t$ después del pulso. Por ello ARMAX y regresión con errores
+ARIMA no son sinónimos matemáticos en todas las parametrizaciones.
+
+\begin{cuidado}
+Las bibliotecas y los textos usan los nombres ARIMAX y SARIMAX con distintas
+convenciones. Siempre se escribe la ecuación que se estima: el nombre no basta
+para saber dónde está la dinámica.
+\end{cuidado}
+
+\begin{ejemplo}{Pulso y cambio permanente}{pulso25}
+En $Y_t = 0.5Y_{t-1} + 3x_t + \varepsilon_t$, un pulso aislado en $x_t$ genera
+impactos 3, 1.5, 0.75 y así sucesivamente. Un cambio permanente tiene efecto de
+largo plazo $3/(1-0.5) = 6$. Por contraste, en $Y_t = 3x_t + U_t$ con
+$U_t = 0.5U_{t-1} + \varepsilon_t$, el efecto directo de ese cambio permanente
+es 3; el estado residual sigue su propia evolución. Estas interpretaciones
+mantienen fijo el mecanismo residual y no autorizan conclusiones causales sin
+identificación adicional.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Integración, estacionalidad y predictores}
+\label{sec:sarimax}
+
+Para SARIMAX como regresión con errores SARIMA se extiende la ecuación residual:
+\begin{equation}
+  \Phi(B)\Phi_s(B^m)(1-B)^d(1-B^m)^D U_t = \Theta(B)\Theta_s(B^m)\varepsilon_t .
+\end{equation}
+Al sustituir $U_t = Y_t - \mathbf{x}_t^{\top}\boldsymbol\beta$, el filtro
+completo se aplica a ambos lados de la regresión. Si se diferencian series
+integradas, las constantes pueden desaparecer y la identificación del intercepto
+requiere otra parametrización. Una regresión entre series no estacionarias puede
+producir asociaciones espurias incluso con un coeficiente de determinación alto;
+cuando existe un equilibrio de largo plazo entre variables integradas, la
+cointegración requiere un tratamiento específico.
+
+Se pueden incorporar indicadores de intervención, días festivos, rezagos
+distribuidos de predictores y términos armónicos. Para una intervención con
+inicio $t_0$, un pulso $\mathbb{I}(t = t_0)$ y un escalón $\mathbb{I}(t \ge t_0)$
+representan hipótesis diferentes. La fecha de cambio debe basarse en información
+disponible; buscar retrospectivamente la fecha que maximiza el ajuste y luego
+tratarla como hipótesis previa invalida la inferencia.
+
+% ---------------------------------------------------------------------
+\section{Estimación condicional}
+\label{sec:est25}
+
+Para errores AR(1), dado un candidato $\phi$, la transformación
+\begin{equation}
+  y_t^{*} = y_t - \phi y_{t-1},\qquad \mathbf{x}_t^{*} = \mathbf{x}_t - \phi\mathbf{x}_{t-1}
+\end{equation}
+permite resolver mínimos cuadrados en la escala transformada. Después se
+minimiza la pérdida perfilada en $\phi$:
+\begin{equation}
+  S(\phi) = \min_{\boldsymbol\beta}\sum_{t=2}^{T}
+  \bigl(y_t^{*} - \mathbf{x}_t^{*\top}\boldsymbol\beta\bigr)^2 .
+  \label{eq:perfil25}
+\end{equation}
+Se condiciona en la primera observación. La práctica restringe $|\phi| \le 0.98$
+y supone predictores exógenos o fijos, rango completo y errores correctamente
+especificados. Para modelos con MA o integración estacional se requiere una
+recursión más general, y una verosimilitud exacta puede incorporar los estados
+iniciales (capítulo~29).
+
+% ---------------------------------------------------------------------
+\section{Pronóstico condicionado a escenarios}
+\label{sec:escen25}
+
+Si $\hat U_T$ es el último residuo conocido de una regresión con error AR(1),
+\begin{equation}
+  \hat y_{T+h\mid T} = \mathbf{x}_{T+h}^{\top}\hat{\boldsymbol\beta} + \hat\phi^{\,h}\,\hat U_T .
+  \label{eq:pron25}
+\end{equation}
+
+\begin{ejemplo}{Pronóstico con un escenario}{escen25}
+Con $\beta_0 = 20$, $\beta_1 = 2$, $\phi = 0.6$, $U_T = 5$ y predictor futuro 3 en
+los siguientes dos pasos, se obtienen $20 + 6 + 3 = 29$ y $20 + 6 + 1.8 = 27.8$.
+La corrección por el último estado se reduce geométricamente.
+\end{ejemplo}
+
+Si $x$ es desconocido en el futuro, estos son pronósticos
+\emph{condicionados a un escenario}. Para incluir la incertidumbre del predictor
+deben propagarse sus errores y sus covarianzas con el error residual; no basta
+añadir mecánicamente una banda de AR(1). Cuando existen realimentaciones entre
+variables, un modelo multivariado (capítulo~26) puede resultar más apropiado.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab25}
+
+Se generan 240 meses sintéticos con cuatro regresores: constante, seno anual,
+coseno anual e indicador del último mes del año, con coeficientes
+$(40, 5, -2, 6)$. Los errores son AR(1) con $\phi = 0.65$ y desviación de
+innovación 1.5 (semilla 25, 200 pasos de calentamiento). Se estiman parámetros
+con 216 meses y se pronostican los últimos 24 simultáneamente, usando
+únicamente el calendario futuro conocido.
+
+\begin{codigo}[modelos\_estimacion.py]
+def perfil_reg_ar1(y, X, phi):
+    w = y[1:] - phi * y[:-1]                  # respuesta filtrada
+    Z = X[1:] - phi * X[:-1]                  # regresores filtrados
+    b = np.linalg.lstsq(Z, w, rcond=None)[0]
+    return np.sum((w - Z @ b) ** 2), b
+
+r = minimize_scalar(lambda p: perfil_reg_ar1(y, X, p)[0],
+                    bounds=(-0.98, 0.98), method="bounded")
+\end{codigo}
+
+\begin{salida}
+Cap. 25  phi = 0.5597  beta = [40.0941  5.1643 -1.4702  5.7137]
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap25/fig01_armax}
+  \caption{Pronósticos de regresión con errores AR(1), regresión ordinaria y
+  referencia estacional con calendario conocido.}
+  \label{fig:armax25}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Desempeño de prueba (24 meses) en la escala original.}
+\label{tab:armax25}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Método} & \textbf{MAE} & \textbf{RMSE}\\
+\midrule
+Regresión con error AR(1) & 1.709 & 2.025\\
+Regresión MCO sin dinámica & 1.578 & 1.959\\
+Referencia estacional & 1.857 & 2.429\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El ajuste dinámico no gana en este bloque, aunque el generador tiene errores
+correlacionados. La corrección por el último estado decae en pocos meses
+($0.56^{6} \approx 0.03$) y la incertidumbre del tramo futuro domina la
+diferencia entre modelos. No se cambia la especificación después de examinar la
+prueba; para comparar con mayor estabilidad se evalúan varios orígenes y
+horizontes (capítulo~34).
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej25}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un predictor conocido de un predictor pronosticado.
+  \item ¿Por qué los nombres ARMAX y ARIMAX no bastan para definir la ecuación?
+  \item Explica qué se filtra al estimar una regresión con error AR(1).
+  \item Distingue una intervención de pulso de una de escalón.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} En ARMAX con $\phi = 0.4$ y $\delta = 3$, calcula el efecto
+  de largo plazo de un cambio permanente.
+  \item \nivel{Básico} Calcula la respuesta a un pulso en los tres primeros pasos.
+  \item \nivel{Básico} Con $\beta_0 = 10$, $\beta_1 = 2$, $x = 4$, $U_T = 3$ y
+  $\phi = 0.5$, pronostica un paso.
+  \item \nivel{Intermedio} ¿Qué sucede con una constante al aplicar una
+  diferencia ordinaria?
+  \item \nivel{Intermedio} Describe la fuga de información por predictores
+  revisados.
+  \item \nivel{Intermedio} Explica por qué una asociación predictiva no
+  identifica causalidad.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{25.1} 5. \textbf{25.2} 3, 1.2 y 0.48. \textbf{25.3} 19.5.
+\textbf{25.4} Se anula. \textbf{25.5} Se evalúa con valores que no existían en
+el origen. \textbf{25.6} Ver sección~\ref{sec:info25}.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite el laboratorio con escenarios de calendario y un predictor
+  meteorológico simulado.
+  \item Compara la pérdida a un paso y a doce pasos.
+  \item Estudia un ajuste con predictores casi colineales.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy25}
+
+Diseña una predicción de demanda de servicios con calendario y una covariable
+externa. Registra qué información existe en el origen, estima una regresión con
+errores AR y compárala contra la regresión ordinaria y la referencia estacional.

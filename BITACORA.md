@@ -1,5 +1,26 @@
 # Bitácora del proyecto
 
+## v0.9 — 19 dic 2026
+Se integran los caps. 25–30 desde la v0.9 del autor (291 pp., caps. 1–48; caps. 1–42 idénticos a su v0.8;
+nuevos 43–48: wavelets, ingeniería de características, SVR, Random Forest, XGBoost/LightGBM y Prophet).
+- Cierra la Parte IV: ARMAX/ARIMAX/SARIMAX (25), VAR y VARX (26), ARCH y GARCH (27, con el proyecto
+  integrador de la Parte IV y su rúbrica). Inicia la Parte V: mínimos cuadrados (28), máxima verosimilitud (29)
+  e inferencia y p-valores (30).
+- Módulo `codigo/parte5/modelos_estimacion.py` y `codigo/parte5/generar_figuras.py` (6 figuras).
+- Reproducen **exactamente** las cifras del autor: cap. 25 (semilla 25, 200 de calentamiento), 27 (constante
+  = promedio de r² de entrenamiento), 28 (rejilla regular de x), 29 y 30.
+- Cap. 26: el generador del VARX del autor no se pudo reconstruir (A, Σ e intercepto no se reportan). Se fija
+  uno documentado (A del ejemplo, c = (2.5, −0.5), C = (1, −0.6), Σ = [[1, .3], [.3, .5]], semilla 26) y se
+  reportan sus cifras: radio 0.6002, coeficientes externos 0.9204 y −0.5905, MAE VAR 1.245/1.117 y
+  VARX 0.885/0.858 (el original: 0.5448; 1.0171 y −0.5826; 1.244/1.177 y 0.981/0.635). La conclusión no cambia.
+- Cap. 27: persistencia 0.9466 (0.1439 + 0.8027); el original decía 0.9467.
+- El proyecto del cap. 24 pasa a llamarse "Proyecto de la Unidad II"; el integrador de la Parte IV queda en el 27.
+- Ejemplos a mano y autocontroles verificados: todos correctos. Cap. 28, ejercicio 1 usa los datos del
+  original, y = (3, 5, 7).
+- Bibliografía: Benjamini y Hochberg (1995), Bollerslev (1986), Engle (1982), Lütkepohl (2005), Newey y West
+  (1987), Sims (1980), Wasserstein y Lazar (2016), White (1980).
+- Pendiente: caps. 31–48 de la v0.9 del autor; diapositivas de los caps. 19 en adelante.
+
 ## v0.8 — 19 dic 2026
 Se integra la Parte IV (caps. 19–24: AR, MA, ARMA, ARIMA, Box–Jenkins y SARIMA) desde la v0.8 del autor
 (259 pp., caps. 1–42; caps. 1–30 idénticos a su v0.6; nuevos 31–42).

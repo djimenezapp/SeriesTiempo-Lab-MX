@@ -101,7 +101,7 @@ out=[r"""\chapter*{Índice maestro de la obra}
 \newcommand{\secpl}[1]{{\small\par\raggedright\leftskip=2.4em\noindent #1\par}}
 \newcommand{\incluido}{\ \textsf{\footnotesize\color{aqua!70!black}(desarrollado en esta versión)}}
 
-\noindent Los capítulos 1 a 24 (Partes~I a~IV) están desarrollados; los demás títulos corresponden al
+\noindent Los capítulos 1 a 30 (Partes~I a~IV y el inicio de la Parte~V) están desarrollados; los demás títulos corresponden al
 plan editorial completo. La numeración es estable y los capítulos pendientes
 no reciben páginas ficticias. Bajo cada título se listan los temas previstos.
 
@@ -120,7 +120,7 @@ for num,nom,caps in P:
     out.append(f"\\partepl{{{num}}}{{{nom}}}\n")
     for t,secs in caps:
         n+=1
-        out.append(f"\\cappl{{{n}}}{{{t}}}{{{'\\incluido' if n<=24 else ''}}}\n\\secpl{{{fmt(secs)}.}}\n")
+        out.append(f"\\cappl{{{n}}}{{{t}}}{{{'\\incluido' if n<=30 else ''}}}\n\\secpl{{{fmt(secs)}.}}\n")
 assert n==67
 open(__import__('pathlib').Path(__file__).resolve().parents[1]/'frontmatter'/'plan_de_la_obra.tex','w',encoding='utf-8').write("".join(out))
 # coverage check

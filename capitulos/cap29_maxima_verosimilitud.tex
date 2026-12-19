@@ -1,0 +1,288 @@
+% =====================================================================
+%  Capítulo 29. Método de máxima verosimilitud
+% =====================================================================
+\chapter{Método de máxima verosimilitud}
+\label{cap:mv}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular una función de verosimilitud; derivar
+los estimadores gaussianos; distinguir la verosimilitud condicional de la exacta
+en procesos temporales; interpretar el \emph{score} y la información, y verificar
+una optimización numérica.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo completa \prog{2.1.4} \emph{Estimación y
+diagnóstico de modelos}: justifica los criterios AIC y BIC del capítulo~23 y la
+estimación de los GARCH del capítulo~27.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Probabilidad del modelo, verosimilitud del parámetro}
+\label{sec:verosim}
+\temario{\prog{2.1.4}}
+
+Supongamos una familia de densidades $f(\mathbf{y};\vartheta)$ parametrizada por
+$\vartheta$. Cuando se fijan los datos observados $\mathbf{y}$ y se varía el
+parámetro, la función resultante se llama \textbf{verosimilitud}:
+\begin{equation}
+  L(\vartheta;\mathbf{y}) = f(\mathbf{y};\vartheta).
+\end{equation}
+Para una variable continua es una densidad evaluada en los datos, no la
+probabilidad de observar exactamente un punto. Tampoco es una distribución de
+probabilidad sobre el parámetro: una distribución posterior bayesiana requiere
+una distribución previa y una normalización. Si $Y_1,\dots,Y_n$ son
+independientes e idénticamente distribuidas,
+\begin{equation}
+  L(\vartheta;\mathbf{y}) = \prod_{i=1}^{n} f(y_i;\vartheta),\qquad
+  \ell(\vartheta) = \sum_{i=1}^{n}\log f(y_i;\vartheta).
+\end{equation}
+La log-verosimilitud tiene el mismo máximo y evita multiplicar números muy
+pequeños. La estimación por \textbf{máxima verosimilitud} (MV) busca un máximo
+global dentro del espacio admisible. Una raíz de la derivada puede ser un mínimo
+o un punto estacionario no óptimo, y también puede existir un máximo en la
+frontera.
+
+% ---------------------------------------------------------------------
+\section{Derivación para la media y la varianza normal}
+\label{sec:normal29}
+
+Para $Y_i\sim N(\mu, \sigma^2)$ independientes, con $\sigma^2 > 0$,
+\begin{equation}
+  \ell = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i=1}^{n}(y_i - \mu)^2 .
+\end{equation}
+La ecuación de \emph{score} para $\mu$ es
+$\partial\ell/\partial\mu = \sigma^{-2}\sum(y_i - \mu) = 0$, de donde $\hat\mu = \bar y$.
+Derivando respecto de $v = \sigma^2$,
+\begin{equation}
+  \frac{\partial\ell}{\partial v} = -\frac{n}{2v} + \frac{1}{2v^2}\sum_{i=1}^{n}(y_i - \mu)^2
+  \quad\Longrightarrow\quad
+  \hat\sigma^2_{\mathrm{MV}} = \frac1n\sum_{i=1}^{n}(y_i - \bar y)^2 .
+\end{equation}
+Si todos los datos son idénticos, la verosimilitud crece al acercarse la varianza
+a cero y no tiene máximo interior. En el caso no degenerado, el divisor $n$ difiere
+del divisor $n - 1$ del estimador insesgado: MV no garantiza insesgamiento en
+muestras finitas.
+
+\begin{ejemplo}{Media y varianza MV}{normal29}
+Con $(2, 4, 6)$, $\hat\mu = 4$ y la suma de cuadrados es 8. El estimador MV de la
+varianza es $8/3$ y el insesgado, 4. La log-verosimilitud en el máximo es
+\[
+  -\tfrac32\bigl[\log\bigl(2\pi\cdot\tfrac83\bigr) + 1\bigr] \approx -5.728 .
+\]
+La cifra absoluta depende de la escala de medición y no se compara con la
+verosimilitud de otra variable o de una muestra diferente.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Relación con mínimos cuadrados}
+\label{sec:mvmco}
+
+Si $\mathbf{Y}\mid X\sim N(X\boldsymbol\beta, \sigma^2 I)$, maximizar la
+verosimilitud respecto de $\boldsymbol\beta$ equivale a minimizar
+$(\mathbf{y} - X\boldsymbol\beta)^{\top}(\mathbf{y} - X\boldsymbol\beta)$: los
+coeficientes MCO y MV coinciden (capítulo~28). La estimación MV de $\sigma^2$
+divide por $n$, no por $n - k$. Si $\Omega = \sigma^2V$ es conocida salvo la escala,
+la conexión se extiende a mínimos cuadrados generalizados.
+
+Con una distribución de Laplace independiente, la pérdida en la ubicación es
+proporcional a la suma de valores absolutos. Por tanto, MV no es siempre mínimos
+cuadrados: depende de la distribución especificada. En series de conteos, una
+densidad gaussiana puede asignar masa a valores imposibles; en ese caso se usan
+familias discretas y modelos dinámicos apropiados.
+
+% ---------------------------------------------------------------------
+\section{Verosimilitud de series temporales}
+\label{sec:vst29}
+
+Las observaciones de una serie suelen ser dependientes. Por la regla de
+factorización,
+\begin{equation}
+  f(y_1,\dots,y_T;\vartheta) = f(y_1;\vartheta)\prod_{t=2}^{T} f(y_t\mid y_1,\dots,y_{t-1};\vartheta).
+  \label{eq:factor29}
+\end{equation}
+El primer factor describe la distribución inicial. En procesos de Markov de orden
+uno, la densidad condicional depende sólo del último estado; en otros modelos
+puede depender de toda la historia. El producto de las densidades marginales de
+cada fecha no es la verosimilitud correcta si existe dependencia.
+
+% ---------------------------------------------------------------------
+\section{AR(1): condicional frente a exacta}
+\label{sec:ar1mv}
+
+Supongamos $Y_t = \mu + \phi(Y_{t-1} - \mu) + \varepsilon_t$, con
+$\varepsilon_t\sim N(0, \sigma^2)$ y $|\phi| < 1$. La log-verosimilitud
+\textbf{condicional} dado $y_1$ es
+\begin{equation}
+  \ell_c = -\frac{T-1}{2}\log(2\pi\sigma^2)
+  - \frac{1}{2\sigma^2}\sum_{t=2}^{T}\bigl[(y_t - \mu) - \phi(y_{t-1} - \mu)\bigr]^2 .
+  \label{eq:lc29}
+\end{equation}
+La versión \textbf{exacta} estacionaria incorpora
+$Y_1\sim N\bigl(\mu, \sigma^2/(1-\phi^2)\bigr)$:
+\begin{equation}
+  \ell_e = \ell_c - \frac12\log\frac{2\pi\sigma^2}{1-\phi^2}
+  - \frac{(1-\phi^2)(y_1 - \mu)^2}{2\sigma^2}.
+  \label{eq:le29}
+\end{equation}
+Ambas son válidas para objetivos de condicionamiento distintos y en muestras
+pequeñas pueden producir parámetros diferentes. La exacta supone que el estado
+inicial proviene de la distribución estacionaria; un proceso integrado no la
+tiene en niveles y su inicio requiere otra especificación. Maximizar $\ell_c$
+respecto de $\mu$ y $\phi$ equivale a la suma de cuadrados condicional (CSS) de
+la Parte~IV.
+
+\begin{ejemplo}{Dos verosimilitudes para tres datos}{ar1mv29}
+Con $\mu = 10$, $\phi = 0.5$, $\sigma^2 = 1$ y observaciones $(12, 11, 13)$, las
+innovaciones condicionales son $1 - 0.5(2) = 0$ y $3 - 0.5(1) = 2.5$. La suma de
+cuadrados vale 6.25 y
+\[
+  \ell_c = -\log(2\pi) - 3.125 \approx -4.9629 .
+\]
+La primera observación añade
+$-\tfrac12\log(2\pi/0.75) - 0.75(4)/2 \approx -2.5628$, así que
+$\ell_e \approx -7.5257$. No se declara mejor el modelo condicional por tener una
+log-verosimilitud mayor: las dos incluyen factores distintos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Score, curvatura e inferencia}
+\label{sec:score29}
+
+Se definen el \textbf{score} $s(\vartheta) = \partial\ell/\partial\vartheta$ y la
+\textbf{información observada}
+$J(\vartheta) = -\partial^2\ell/\partial\vartheta\,\partial\vartheta^{\top}$. En un
+máximo interior regular el score es cero y la información es positiva en las
+direcciones identificadas. Bajo condiciones de regularidad y de dependencia
+apropiada, la inversa de la información observada aproxima la covarianza del
+estimador MV. Una verosimilitud plana revela poca información o identificación
+débil.
+
+La información esperada de Fisher es $I(\vartheta) = \E[J(\vartheta)]$; en casos
+regulares y correctamente especificados coincide con la esperanza del producto
+externo del score. Si el modelo es incorrecto puede requerirse una covarianza tipo
+sándwich, como la de HC0 en el capítulo~28.
+
+\begin{cuidado}
+En series temporales, una estimación cerca de una raíz unitaria o una restricción
+activa en la frontera pueden invalidar la aproximación normal habitual. Una
+hessiana numérica invertible no basta para garantizar intervalos válidos.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Optimización numérica}
+\label{sec:opt29}
+
+La parametrización $\sigma = \exp(\lambda)$ garantiza positividad. Para el AR(1),
+el laboratorio restringe $\phi\in[-0.99, 0.99]$: protege la inicialización exacta
+estacionaria y excluye valores próximos a una raíz unitaria, pero no sustituye una
+prueba de raíz unitaria (capítulo~11). Se registran la convergencia, el valor
+objetivo y las restricciones activas, y se comparan arranques distintos o
+perfiles para detectar máximos locales.
+
+Un \textbf{perfil} de verosimilitud para un parámetro fija su valor y maximiza
+sobre todos los demás; una sección que mantiene constantes los otros parámetros
+no es el mismo objeto. En ARMA o SARIMA se usa el filtro de Kalman para evaluar
+las innovaciones y sus varianzas conforme llega cada observación~\cite{kalman1960, box2015}. Este capítulo usa la fórmula cerrada gaussiana exacta
+del AR(1), no una implementación general del filtro.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab29}
+
+Se simula una trayectoria AR(1) de 120 observaciones con $\mu = 5$, $\phi = 0.7$ y
+$\sigma = 1.2$ (semilla 29, 300 pasos de calentamiento). Se comparan las
+estimaciones condicional y exacta con el optimizador L-BFGS-B. La función de
+log-verosimilitud negativa es:
+
+\begin{codigo}[modelos\_estimacion.py]
+def nll(v, x, exact):
+    m, p, logs = v
+    s2 = np.exp(2 * logs); z = x - m
+    e = z[1:] - p * z[:-1]
+    val = 0.5 * ((len(x) - 1) * np.log(2 * np.pi * s2) + e @ e / s2)
+    if exact:                                   # densidad de y_1
+        v0 = s2 / (1 - p * p)
+        val += 0.5 * (np.log(2 * np.pi * v0) + z[0] ** 2 / v0)
+    return val
+\end{codigo}
+
+\begin{salida}
+Cap. 29  cond    mu=4.8043 phi=0.7230 sigma=1.2083  NLL=191.3705  conv=True
+Cap. 29  exacta  mu=4.8917 phi=0.7227 sigma=1.2081  NLL=193.3293  conv=True
+\end{salida}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Estimaciones sobre la misma trayectoria simulada.}
+\label{tab:mv29}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Método} & $\hat\mu$ & $\hat\phi$ & $\hat\sigma$ & \textbf{NLL mínima}\\
+\midrule
+Condicional & 4.8043 & 0.7230 & 1.2083 & 191.3705\\
+Exacta & 4.8917 & 0.7227 & 1.2081 & 193.3293\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap29/fig01_perfil}
+  \caption{Perfil de log-verosimilitud negativa exacta sobre el coeficiente AR,
+  reoptimizando la media y la escala en cada punto.}
+  \label{fig:perfil29}
+\end{figure}
+
+Las estimaciones de $\phi$ y $\sigma$ casi coinciden; la media difiere más porque
+la densidad de $y_1$ informa sobre $\mu$. Los mínimos, 191.3705 y 193.3293, no
+son comparables como criterio de victoria: el primero condiciona en $y_1$ y el
+segundo incluye su densidad. La figura muestra la curvatura alrededor del
+estimador exacto; por sí sola no constituye una banda de confianza.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej29}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la densidad de las observaciones de la verosimilitud de los
+  parámetros.
+  \item ¿Por qué trabajar con el logaritmo?
+  \item Define el score y la información observada.
+  \item Explica por qué MCO coincide con MV bajo error normal esférico.
+  \item ¿Por qué no se compara directamente una verosimilitud condicional con
+  una exacta?
+  \item Explica qué hace un perfil de verosimilitud.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la media y la varianza MV de $(3, 5, 7)$.
+  \item \nivel{Básico} Calcula la varianza insesgada de esa muestra.
+  \item \nivel{Básico} Calcula la innovación de un AR(1) con media 8, $\phi = 0.5$,
+  valor anterior 10 y actual 12.
+  \item \nivel{Intermedio} ¿Qué factor agrega la verosimilitud exacta
+  estacionaria?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{29.1} 5 y $8/3$. \textbf{29.2} 4. \textbf{29.3} 3.
+\textbf{29.4} La densidad de la primera observación.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula AR(1) con 20 y 500 observaciones y compara los estimadores.
+  \item Explora el perfil cerca de $\phi = 1$ sin imponer conclusiones de
+  inferencia normal.
+  \item Compara un modelo gaussiano con uno de innovaciones de colas pesadas.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy29}
+
+Estima un AR(1) mediante mínimos cuadrados condicionales y verosimilitud exacta
+estacionaria. Documenta la inicialización, los parámetros, la convergencia y el
+perfil. Explica cuándo ambos métodos se aproximan y qué se requiere para
+extenderlos a ARIMA.
