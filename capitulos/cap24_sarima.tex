@@ -69,6 +69,20 @@ ausentes deben identificarse en el calendario: avanzar cuatro filas sin fechas
 regulares puede no corresponder al mismo trimestre del año previo.
 \end{ejemplo}
 
+\subsection{Raíces estacionales como frecuencias}
+\label{sec:raices24}
+
+Factorizar $1 - z^m$ aclara el efecto de una diferencia estacional. Para $m = 4$,
+\[
+  1 - z^4 = (1 - z)(1 + z)(1 + z^2),
+\]
+con raíces $1, -1, i, -i$, todas de módulo uno: corresponden a las frecuencias
+angulares $0$, $\pi$ y $\pm\pi/2$. En general son $e^{2\pi ik/m}$, $k = 0, \dots, m-1$.
+Diferenciar en todas las frecuencias a la vez puede eliminar estructura que no
+tiene raíz unitaria; existen pruebas para raíces en frecuencias específicas, como
+la de Hylleberg et~al.~\cite{hylleberg1990}, que no se implementa aquí. Observar
+una estacionalidad determinista no basta para justificar $D = 1$.
+
 % ---------------------------------------------------------------------
 \section{Productos de polinomios y rezagos cruzados}
 \label{sec:productos}
@@ -149,6 +163,21 @@ $\Psi(B)/G(B)$ y la varianza condicional es $\sigma^2\sum_{j=0}^{h-1}\eta_j^2$. 
 laboratorio se limita a pronósticos puntuales y no presenta intervalos de
 cobertura no verificada.
 
+\subsection{Varianza de una caminata estacional}
+\label{sec:camest24}
+
+Si $Y_t = Y_{t-m} + \varepsilon_t$ con innovaciones independientes, cada fase del ciclo es
+una caminata independiente de las demás. Como $1/(1 - B^m) = \sum_{j\ge0}B^{jm}$,
+\[
+  \Var(e_h) = \sigma^2\left(1 + \left\lfloor\frac{h-1}{m}\right\rfloor\right),
+\]
+que crece por escalones, no mes con mes. Si $h$ y $k$ corresponden a fases distintas
+la covarianza es cero; si $k > h$ y $k - h$ es múltiplo de $m$, ambos errores
+comparten todas las innovaciones del primero y la covarianza es $\Var(e_h)$. Para
+$m = 12$ la varianza vale $\sigma^2$ de uno a doce meses y $2\sigma^2$ de trece a
+veinticuatro. El resultado supone parámetros y niveles iniciales conocidos y no se
+traslada sin cambios a modelos con componentes AR o MA estacionales.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab24}
@@ -227,6 +256,31 @@ mejora general: la serie se generó con un mecanismo estacional integrado y la
 prueba es una sola trayectoria. El AR(1) en niveles muestra qué ocurre al ignorar
 una estructura importante: su pronóstico regresa a la media y pierde el ciclo.
 
+\subsection{Evaluación con cuatro orígenes estacionales}
+\label{sec:origenes24}
+
+En una segunda simulación (semilla 2411) se generan 204 meses con $D = 1$,
+$\phi = 0.4$, $\Phi_1 = 0.5$, sin parte MA y periodo 12. El orden SARIMA y los parámetros
+de Holt--Winters aditivo se eligen con los primeros 144 meses y los 12 siguientes;
+después se congelan, aunque los coeficientes SARIMA se reestiman con la historia
+disponible en cada origen. Desde los meses 156, 168, 180 y 192 se pronostican
+doce meses; el ingenuo estacional repite el último ciclo completo.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap24/fig02_origenes.pdf}
+  \caption{MAE por fase del ciclo en cuatro orígenes no solapados de una simulación
+  SARIMA con AR estacional; el primer mes se llama enero por convención.}
+  \label{fig:origenes24}
+\end{figure}
+
+La validación de doce meses elige el orden del generador, $(1,0,0)(1,1,0)_{12}$, y
+para Holt--Winters $(\alpha, \beta, \gamma) = (0.2, 0.1, 0.6)$. En los cuatro orígenes el MAE
+agregado es 0.745 para SARIMA, 1.375 para Holt--Winters y 0.943 para el ingenuo
+estacional. Los resultados dependen del generador concreto y del protocolo: las
+cuatro ventanas no se solapan, pero pertenecen a una misma trayectoria dependiente
+y no son cuatro series independientes.
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej24}
@@ -238,6 +292,7 @@ una estructura importante: su pronóstico regresa a la media y pierde el ciclo.
         multiplicación de polinomios.
   \item ¿Por qué $D = 1$ no siempre es apropiado?
   \item ¿Por qué la predicción más allá de un ciclo usa niveles pronosticados?
+  \item Explica por qué aplicar CSS a distintos órdenes de diferencia dificulta comparar criterios.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

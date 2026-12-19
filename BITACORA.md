@@ -1,5 +1,25 @@
 # Bitácora del proyecto
 
+## v0.19 — 19 dic 2026
+Se integra la v0.19 del autor (464 pp.). Caps. 1–18 y 43–67 sin cambios; los caps. 19–42 añaden desarrollos y la
+obra suma solucionarios de los caps. 19–42. (No hubo v0.16–v0.18 de este proyecto.)
+- 36 subsecciones nuevas en los caps. 19–42 (Lyapunov, momentos del MA(1), covarianza entre horizontes,
+  varianza a largo plazo de ARIMA, verosimilitud exacta, raíces estacionales, caminata estacional, Prais–Winsten,
+  propagación de un predictor, covarianzas VAR, cuarto momento GARCH, Gauss–Markov generalizado, perfil
+  analítico AR(1), tamaño efectivo, solapamiento de errores, HC2/HC3, cobertura heterogénea, umbral AIC/BIC y
+  pesos de Akaike, Diebold–Mariano, pérdida pinball, polos conjugados, estabilidad interna, ji cuadrada del
+  periodograma, resonancia AR(2), identificación espectral, Wiener poblacional, varios sensores, RTS, HP como MAP).
+- Secciones nuevas con figura: 24.6.1 (cuatro orígenes, semilla 2411), 30.7.1 (potencia, 3013), 35.7 (escalón,
+  3511), 36.7 (ventanas, dos tonos), 38.8 (ruptura, 3813), 41.7 (suavizador RTS, 4113). Todas reproducen
+  **exactamente** las cifras del autor. "Comparaciones válidas" pasa antes del laboratorio en el cap. 22.
+- Apéndices D–F (`backmatter/solucionario_parte4..6.tex`) y scripts `codigo/soluciones/soluciones_parte4..6.py`.
+  Casi todas las cifras coinciden con las del autor; difieren por generador propio 21.5 (semillas 2100–2119),
+  25.7–25.9, 26.7–26.8, 31.6, 31.8, 32.6, 39.6–39.7 y 41.6.
+- Preguntas añadidas para cubrir el solucionario del autor en los caps. 21–24, 26–28, 39, 41 y 42; ejercicios de
+  programación 37.9 y 41.7 sustituidos y 38.10 añadido (cancelación polo-cero, RTS, ruptura de nivel).
+- Bibliografía: Bollerslev–Wooldridge, Diebold–Mariano, Gardner–Harvey–Phillips, Granger, Harris, Hylleberg et al.,
+  Rauch–Tung–Striebel.
+
 ## v0.15 — 19 dic 2026
 Se integra la v0.15 del autor (417 pp.). Caps. 19–66 sin cambios de contenido; los caps. 1–18 añaden desarrollos y
 la obra cierra con solucionarios de las Partes I, II y III. (No hubo v0.14 de este proyecto.)

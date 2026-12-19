@@ -1,0 +1,419 @@
+% =====================================================================
+%  Solucionario de la Parte IV (capítulos 19–27)
+% =====================================================================
+\chapter{Solucionario de la Parte IV}
+\label{sol:parte4}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 19 a 27. El programa
+\texttt{soluciones\_parte4.py} (capítulos 19--24) y la primera mitad de
+\texttt{soluciones\_parte5.py} (capítulos 25--27), en la carpeta
+\texttt{codigo/soluciones}, reproducen cada cifra con semillas documentadas. Las
+reglas de selección alternativas de Box--Jenkins ilustran decisiones distintas, no
+una selección hecha con la prueba. Los intervalos simulados suponen parámetros
+conocidos, y las variantes ``oráculo'' usan información que sólo existe en
+simulación.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 19. Modelos autorregresivos AR}
+\addcontentsline{toc}{section}{Soluciones del capítulo 19}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El rezago $Y_{t-1}$ ya está en la información observada; la innovación $\varepsilon_t$ es la
+perturbación no anticipada del instante $t$ y, bajo el modelo correcto, su esperanza
+condicionada al pasado es cero.
+\item[\textbf{P2.}] Si la solución es causal y estacionaria, $\mu = c/(1 - \sum_j\phi_j)$: el intercepto es el
+término constante de la ecuación, no necesariamente la media.
+\item[\textbf{P3.}] $\rho(k) = \phi^{|k|}$; con $-1 < \phi < 0$ alterna signos y su magnitud decrece
+geométricamente.
+\item[\textbf{P4.}] $\Phi(1) = 0$: hay una raíz unitaria en la frecuencia cero y no existe la solución
+causal estacionaria; se analiza la diferenciación y los términos deterministas.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{19.1}] $\mu = 3/(1 - 0.7) = 10$.
+\item[\textbf{19.2}] $\gamma(0) = 1/(1 - 0.25) = 4/3$.
+\item[\textbf{19.3}] $8 + 0.5^h(10 - 8)$: 9, 8.5 y 8.25.
+\item[\textbf{19.4}] $(-0.6)^2 = 0.36$.
+\item[\textbf{19.5}] No: $0.8 + 0.5 = 1.3 > 1$, y no basta que cada coeficiente tenga módulo menor que uno.
+\item[\textbf{19.6}] $\sqrt{4(1 + 0.5^2)} = \sqrt5\approx 2.2361$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{19.7}] Con 200 series de longitud 120 por cada $\phi\in\{0.6, 0.95, 0.99\}$ (descarte de 300
+valores, semillas 1900 a 2099), las medianas de MCO con intercepto son 0.5885, 0.9227
+y 0.9572, y la proporción de estimaciones $\ge 1$ es 0, 0 y 0.025. El sesgo hacia abajo
+crece cerca de la raíz unitaria; una estimación cercana a uno no es una prueba
+formal.
+\item[\textbf{19.8}] Con la serie del laboratorio, 280 datos para ajustar y 20 para evaluar, los MAE de
+AR(1), AR(2) y AR(3) son 0.6768, 0.6697 y 0.6688; los módulos mínimos de sus raíces,
+1.8084, 2.5364 y 2.6550. Las tres pérdidas se reportan de forma descriptiva; no se
+selecciona con ellas.
+\item[\textbf{19.9}] Con 3000 caminos de 12 pasos, $\phi = 0.65$ y $\sigma = 2$ conocidos (semilla 1913), las bandas
+$\pm1.96\sigma\sqrt{\sum_{j<h}\phi^{2j}}$ cubren en promedio 0.9486 (rango 0.9430--0.9543). Esto no
+mide la cobertura con parámetros estimados.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 20. Modelos de medias móviles MA}
+\addcontentsline{toc}{section}{Soluciones del capítulo 20}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El SMA promedia observaciones conocidas; el MA combina innovaciones latentes con
+pesos que no tienen por qué ser positivos ni sumar uno.
+\item[\textbf{P2.}] Es una combinación lineal finita de ruido blanco: media constante, varianza finita y
+autocovarianza que sólo depende del rezago, sin condiciones sobre las raíces.
+\item[\textbf{P3.}] La estacionariedad caracteriza la estabilidad de los momentos; la invertibilidad
+permite recuperar las innovaciones causalmente y elige una representación
+identificable.
+\item[\textbf{P4.}] $\rho(1) = \theta/(1+\theta^2)$ no cambia al sustituir $\theta$ por $1/\theta$; si además la varianza de
+innovación se multiplica por $\theta^2$, se conservan las autocovarianzas
+(sección~\ref{sec:momentos20}).
+\item[\textbf{P5.}] Con los mismos parámetros y datos, el efecto de un $e_0$ distinto decae como $(-\theta)^t$; cerca
+del límite de invertibilidad no desaparece rápido.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{20.1}] $\gamma(0) = 2(1 + 0.4^2) = 2.32$.
+\item[\textbf{20.2}] $\gamma(1) = 2(0.4) = 0.8$ y $\rho(1) = 0.8/2.32\approx 0.3448$.
+\item[\textbf{20.3}] No: la raíz de $1 + 1.2z$ es $-1/1.2$, de módulo 0.8333 < 1.
+\item[\textbf{20.4}] $5 - 0.5(2) = 4$ a un paso y 5 a dos pasos: ya no quedan innovaciones pasadas.
+\item[\textbf{20.5}] $4(1 + 0.5^2) = 5$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{20.6}] Con 400 valores de un MA(2) $(0.4, 0.2)$, varianza 2 (semilla 2011), la ACF
+muestral en los rezagos 1 a 4 es $(0.4229, 0.1278, -0.0095, -0.0158)$, frente a la
+teórica $(0.4, 0.1667, 0, 0)$. Las bandas $\pm1.96/\sqrt{400}$ son sólo una referencia
+exploratoria de ruido blanco.
+\item[\textbf{20.7}] Con 30 simulaciones de 300 datos de un MA(1) con $\theta = 0.65$ y media 10 (semillas 2020
+a 2049), la media de $\hat\theta$ es 0.6546 y su rango 0.5315--0.7615: variabilidad de la
+estimación, no un intervalo de confianza.
+\item[\textbf{20.8}] Con los primeros 280 datos del MA(1) del laboratorio y las mismas fechas
+descartadas, la ACF residual de primer orden es $-0.0568$ (MA(1) por CSS) y 0.0560
+(AR(1) por MCO); los p-valores aproximados de Ljung--Box(12) son 0.0153 y 0.0026.
+Ambos rechazan al 5\,\%, aunque el MA sea el mecanismo generador: las pruebas
+tienen error de tipo~I y dependen del ajuste.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 21. Modelos ARMA}
+\addcontentsline{toc}{section}{Soluciones del capítulo 21}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Representa efectos retardados de las innovaciones y puede capturar la
+dependencia con menos parámetros que un AR de orden alto.
+\item[\textbf{P2.}] Si los dos polinomios comparten un factor, se cancela: la representación resultante
+tiene menor orden y evita parámetros redundantes.
+\item[\textbf{P3.}] Los $\phi_i$ son coeficientes de la ecuación de rezagos; los $\psi_j$, la respuesta a una
+innovación unitaria, que combina ambas partes del modelo.
+\item[\textbf{P4.}] Con órdenes positivos, la recursión transmite los efectos y la inversión del MA es
+infinita: ACF y PACF decaen sin truncarse.
+\item[\textbf{P5.}] Un p-valor grande no prueba la nula, ni independencia, ni buena cobertura; se
+evalúan también residuos, raíces, estabilidad y pérdidas fuera de muestra.
+\item[\textbf{P6.}] CSS usa innovaciones iniciales aproximadas; cerca de una raíz unitaria o del límite de
+invertibilidad el error inicial persiste. Variar el descarte permite estudiar la
+sensibilidad.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{21.1}] $\psi_1 = 0.5 + 0.3 = 0.8$ y $\psi_2 = 0.5(0.8) = 0.4$.
+\item[\textbf{21.2}] $2(1 + 0.8^2) = 3.28$.
+\item[\textbf{21.3}] $\hat x_{T+1} = 0.5(2) + 0.3(1) = 1.3$ y $\hat x_{T+2} = 0.5(1.3) = 0.65$.
+\item[\textbf{21.4}] $\Theta(B) = \Phi(B)$: ruido blanco en la representación causal.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{21.5}] Con $\phi = 0.65$ y $\theta\in\{-0.65, -0.60, 0.45\}$, 20 semillas por caso (2100 a 2119) y 240
+datos, la desviación entre réplicas de $\hat\phi$ es 0.4357, 0.5606 y 0.0527, y la de $\hat\phi + \hat\theta$,
+0.0524, 0.0434 y 0.0380. Cerca de la cancelación el parámetro individual fluctúa
+mucho más que la suma (sección~\ref{sec:covh21}).
+\item[\textbf{21.6}] $\psi_0 = 1$ y $\psi_j = 0.8(0.5)^{j-1}$ para $1\le j\le 20$; $\psi_{20} = 1.5259\times10^{-6}$.
+\item[\textbf{21.7}] Con la serie del capítulo y orígenes 300, 306, \ldots, 330 a seis pasos, el MAE medio
+de AR(1), MA(1) y ARMA(1,1) por CSS es 1.1835, 1.1529 y 1.2437. Los orígenes
+comparten la trayectoria; no son realizaciones independientes.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 22. Modelos ARIMA}
+\addcontentsline{toc}{section}{Soluciones del capítulo 22}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $p$: orden AR de la serie diferenciada; $d$: número de diferencias ordinarias; $q$:
+orden MA en esa escala.
+\item[\textbf{P2.}] Con tendencia determinista, las desviaciones son transitorias alrededor de una
+función fija; con raíz unitaria, las perturbaciones se acumulan y la dispersión
+crece con el tiempo.
+\item[\textbf{P3.}] Diferenciar de más añade ruido, pierde datos y puede introducir raíces MA no
+invertibles: diferenciar ruido blanco produce un MA(1) con coeficiente $-1$.
+\item[\textbf{P4.}] Dos errores de nivel comparten incrementos futuros; en la caminata,
+$\Cov(e_h, e_k) = \sigma^2\min(h, k)$. Sumar varianzas sin los términos cruzados subestima la
+incertidumbre de agregados.
+\item[\textbf{P5.}] Distintos órdenes de diferencia cambian las observaciones, la escala y el tamaño
+efectivo; se conserva $d$ o se usa una verosimilitud comparable en niveles, y se
+valida.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{22.1}] Primeras $(3, 4, 5)$; segundas $(1, 1)$.
+\item[\textbf{22.2}] Suma acumulada: $(22, 23, 22)$.
+\item[\textbf{22.3}] $10 + 0.5h$: 10.5, 11 y 11.5.
+\item[\textbf{22.4}] $h\sigma^2 = 4(3) = 12$.
+\item[\textbf{22.5}] $\theta = \alpha - 1 = -0.7$ en la convención del libro, con inicialización y error consistentes.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{22.6}] Con $10 + 0.25t + \varepsilon_t$ y $10 + 0.25t + \sum_{j\le t}\varepsilon_j$ (180 datos, semilla 2211, el
+mismo ruido), la ACF(1) tras quitar una recta es 0.0741 y 0.9475, y tras diferenciar,
+$-0.4908$ y 0.0776: la diferencia sobrante en la serie determinista deja un MA(1)
+negativo. Son patrones de esta simulación, no un criterio infalible.
+\item[\textbf{22.7}] Con 320 niveles de incrementos ARMA(1,1) $(0.5, 0.3)$, media 0.35 (semilla 22), se
+reestima ARIMA(1,1,1) en los orígenes 250 a 300 cada diez y se pronostican diez
+pasos: MAE agrupado 4.3967 frente a 4.8004 de la persistencia. Los órdenes los fijó el
+diseño.
+\item[\textbf{22.8}] Con 3000 caminos de 24 innovaciones gaussianas de varianza 3 (semilla 2213), las
+bandas $\pm1.96\sqrt{3h}$ cubren en promedio 0.9505 de forma marginal y 0.7400 de forma
+conjunta en los 24 horizontes.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 23. Metodología Box--Jenkins}
+\addcontentsline{toc}{section}{Soluciones del capítulo 23}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Identificación, estimación, diagnóstico, pronóstico y evaluación; si el
+diagnóstico o el desempeño revelan problemas, se vuelve a identificar sin reutilizar
+la prueba final como validación.
+\item[\textbf{P2.}] Muestras finitas, cancelaciones, raíces cercanas y procesos distintos generan ACF
+parecidas; se interpreta junto con la PACF, el contexto y el diagnóstico.
+\item[\textbf{P3.}] La exacta incorpora la distribución inicial y toda la densidad conjunta; CSS
+aproxima las innovaciones con condiciones iniciales fijas y puede descartar un
+tramo (sección~\ref{sec:exacta23}).
+\item[\textbf{P4.}] No hay evidencia suficiente contra la ausencia de autocorrelación conjunta en los
+rezagos elegidos; no demuestra independencia, normalidad ni validez predictiva.
+\item[\textbf{P5.}] El AR(1) gana el MAE de validación de 30 pasos, mientras que los criterios y
+Ljung--Box favorecen el ARMA(1,1): la pérdida operativa y el diagnóstico contestan
+preguntas distintas, y un único bloque es variable.
+\item[\textbf{P6.}] La varianza de innovación se estima, igual que la media y los coeficientes
+dinámicos; por eso entra en la penalización.
+\item[\textbf{P7.}] La prueba queda fuera de las decisiones de especificación; elegir el menor error de
+prueba entre muchos candidatos induce optimismo.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{23.1}] $180 + 2(4) = 188$.
+\item[\textbf{23.2}] $180 + 4\log 100\approx 198.42$.
+\item[\textbf{23.3}] $K - p - q = 12 - 2 - 1 = 9$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{23.4}] Con el origen 300 y los cuatro candidatos ajustados sobre la misma historia, el MAE
+sobre los primeros 1, 6 y 12 objetivos de validación es menor para el AR(1) en los tres
+horizontes (1.3048, 1.9526 y 1.6068). A un paso hay una sola pérdida, no un promedio
+robusto.
+\item[\textbf{23.5}] Regla: exigir $p_{\mathrm{LB}}\ge 0.05$ en el entrenamiento y después minimizar el MAE de
+validación a doce pasos; si ninguno cumple, volver a identificar. Se elige el
+ARMA(1,1) ($p = 0.8771$, MAE de validación 1.6523) y, reajustado con 330 datos, su MAE
+de prueba es 1.1722. Es una demostración retrospectiva, no una validación
+independiente de la regla.
+\item[\textbf{23.6}] Con los orígenes 300 a 324 cada seis periodos y seis objetivos por origen dentro de
+la validación, gana el ruido blanco (MAE 1.1400), frente a MA(1) 1.2012, AR(1) 1.2271
+y ARMA(1,1) 1.3083; reajustado con 330 datos, su MAE en los 30 pasos de prueba es
+1.1694. No se comparan reglas para escoger otra usando esa prueba.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 24. Modelos SARIMA}
+\addcontentsline{toc}{section}{Soluciones del capítulo 24}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $(p, d, q)$: AR, integración y MA ordinarios; $(P, D, Q)$: sus análogos estacionales;
+$m$: periodos por ciclo.
+\item[\textbf{P2.}] En Holt--Winters multiplicativo los factores modulan el nivel en proporción; en
+SARIMA se multiplican polinomios de rezago y el modelo sigue siendo lineal en
+observaciones e innovaciones.
+\item[\textbf{P3.}] Si la estacionalidad es determinista o estacionaria, diferenciar introduce raíces MA
+no invertibles y elimina información útil (sección~\ref{sec:raices24}).
+\item[\textbf{P4.}] Si la fecha del rezago supera el origen, su observación aún no existe y se usa la
+predicción emitida en el mismo origen.
+\item[\textbf{P5.}] Distintos $d$ y $D$ cambian la escala, la respuesta y la longitud efectiva; no se
+comparan criterios CSS sin una verosimilitud comparable en niveles, y se usa una
+validación común.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{24.1}] $1 - B - B^4 + B^5$.
+\item[\textbf{24.2}] $(9-8, 12-10, 13-12, 16-14) = (1, 2, 1, 2)$.
+\item[\textbf{24.3}] El coeficiente dinámico cruzado es $-\phi\Phi_1 = -0.3$ (aparece con signo positivo en el
+polinomio AR).
+\item[\textbf{24.4}] $\theta\Theta_1 = 0.4(-0.5) = -0.2$.
+\item[\textbf{24.5}] Se suma cada diferencia al mismo trimestre del ciclo anterior: $(12, 19, 30, 41)$ y el
+quinto punto $12 + 2 = 14$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{24.6}] Con 204 meses de un SARIMA$(1,0,0)(1,1,0)_{12}$, $\phi = 0.4$, $\Phi_1 = 0.5$ (semilla 2411),
+la ACF de las diferencias estacionales en los rezagos 1, 12 y 24 es 0.3181, 0.3661 y
+0.1466; el generador incorpora además un término cruzado en el rezago 13.
+\item[\textbf{24.7}] Seleccionando con 144 + 12 meses se elige el orden del generador y, para HW aditivo,
+$(0.2, 0.1, 0.6)$. A doce pasos desde el mes 156, el MAE es 0.5935 (SARIMA), 1.0334 (HW)
+y 0.7676 (ingenuo estacional). No implica superioridad universal.
+\item[\textbf{24.8}] Con órdenes y parámetros de suavizado congelados y los orígenes 156, 168, 180 y
+192, los MAE agrupados son 0.7445, 1.3753 y 0.9433 (figura~\ref{fig:origenes24}). Son
+ventanas sin solapamiento de una misma trayectoria, no series independientes.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 25. Modelos ARMAX, ARIMAX y SARIMAX}
+\addcontentsline{toc}{section}{Soluciones del capítulo 25}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Un predictor conocido (el calendario) está disponible en el origen; uno futuro
+desconocido necesita un pronóstico o un escenario, cuya incertidumbre se propaga a
+la respuesta (sección~\ref{sec:prop25}).
+\item[\textbf{P2.}] Los nombres dependen de la parametrización: en una regresión con errores ARMA se
+filtra $Y_t - \mathbf x_t^\top\boldsymbol\beta$; en un ARMAX se filtra la respuesta y se añade una entrada
+dinámica. Siempre se escribe la ecuación.
+\item[\textbf{P3.}] La respuesta y todas las columnas de $X$: $y_t - \phi y_{t-1}$, $\mathbf x_t - \phi\mathbf x_{t-1}$; la constante se
+transforma en $1 - \phi$.
+\item[\textbf{P4.}] Pulso: indicador igual a uno sólo en la fecha de la intervención. Escalón: uno desde
+esa fecha en adelante. Sus respuestas dinámicas son distintas.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{25.1}] $\delta/(1 - \phi) = 3/0.6 = 5$.
+\item[\textbf{25.2}] $3$, $3(0.4) = 1.2$ y $3(0.4)^2 = 0.48$.
+\item[\textbf{25.3}] $10 + 2(4) + 0.5(3) = 19.5$.
+\item[\textbf{25.4}] Su diferencia es cero: se pierde la identificación del intercepto en niveles.
+\item[\textbf{25.5}] Un dato revisado después puede contener información no publicada en la fecha del
+pronóstico; se usa la versión disponible entonces y se documentan las fechas de
+publicación.
+\item[\textbf{25.6}] Anticipar $Y$ con $X$ no elimina confusión, simultaneidad ni variables omitidas; atribuir
+efectos causales requiere supuestos o diseños de identificación.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{25.7}] Con 300 meses de calendario, un predictor meteorológico AR(0.75) con efecto 2 y error
+AR(0.65) (semilla 2511), se ajusta con 276 meses y se pronostican 24. MAE: 2.2004 con
+la meteorología pronosticada por un AR(1), 2.5203 y 2.9401 con escenarios una unidad
+por debajo y por encima, y 1.7906 con la meteorología observada (oráculo). El
+escenario no se elige a posteriori.
+\item[\textbf{25.8}] Reestimando en siete orígenes (216 a 288, cada 12) con el mismo predictor
+pronosticado, el MAE de la regresión con error AR(1) es 0.9027 a un paso y 2.1393 a
+doce; el de MCO sin dinámica, 1.2681 y 2.1788. La dinámica del error ayuda sobre todo a
+horizontes cortos, cuando el último residuo todavía informa.
+\item[\textbf{25.9}] Con dos columnas que difieren en ruido de escala $10^{-5}$ (semilla 2513), el diseño
+filtrado tiene número de condición 187\,139 y coeficientes $-3140.58$ y $3143.35$, cuya
+suma, 2.7716, sí está bien determinada. Al quitar la columna redundante, la condición
+baja a 2.1 y el coeficiente es 2.7715: un ajuste estable de la media no identifica
+efectos individuales.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 26. Modelos multivariados VAR y VARX}
+\addcontentsline{toc}{section}{Soluciones del capítulo 26}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Un AR describe una serie con sus rezagos; un VAR incluye los rezagos de todas las
+componentes en cada ecuación.
+\item[\textbf{P2.}] Los valores propios dependen también de los elementos fuera de la diagonal: una
+diagonal pequeña no garantiza radio espectral menor que uno.
+\item[\textbf{P3.}] Las innovaciones pueden correlacionarse en el mismo periodo ($\Sigma$ no diagonal); los
+coeficientes cruzados de $A_j$ describen relaciones predictivas entre fechas distintas.
+\item[\textbf{P4.}] Que los rezagos de una variable aportan información predictiva condicional a las
+demás del modelo; no prueba causalidad estructural.
+\item[\textbf{P5.}] Cholesky asigna choques ortogonales con un orden triangular: permutar las
+variables cambia las restricciones contemporáneas y, en general, las respuestas.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{26.1}] Cada $A_j$ es $3\times3$; $\mathbf c$ tiene tres elementos y la matriz compañera es $6\times6$.
+\item[\textbf{26.2}] $k(1 + kp) = 3(1 + 6) = 21$, sin contar los seis parámetros de covarianza.
+\item[\textbf{26.3}] $\boldsymbol\mu = (I - A)^{-1}\mathbf c = (0.5, 1)^\top/0.5 = (1, 2)^\top$.
+\item[\textbf{26.4}] $A\mathbf v = (0.5, 0.8)^\top$.
+\item[\textbf{26.5}] $\Omega_2 = I + AA^\top = \mathrm{diag}(1.25, 1.16)$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{26.6}] Matrices simétricas con diagonal 0.6 y fuera de la diagonal 0.2 o 0.6 tienen radio
+espectral 0.8 y 1.2. Con estado inicial $(1, 1)^\top$ y las mismas 80 innovaciones de
+desviación 0.1 (semilla 2611), las normas finales son 0.2434 y cerca de
+$2.90\times10^6$: explosión dinámica, no una prueba gráfica de estabilidad.
+\item[\textbf{26.7}] Con dos respuestas, calendario conocido y meteorología AR(0.7) desconocida
+(semilla 2612), se ajustan 390 de 420 meses y se pronostican 30. MAE por variable:
+VARX con meteorología pronosticada $(1.7926, 1.0182)$, VAR $(1.9931, 1.2076)$ y VARX
+oráculo $(0.7869, 0.5524)$; el oráculo no es operativo.
+\item[\textbf{26.8}] Reestimando en diez orígenes de 300 a 408 cada doce meses, el VARX obtiene MAE de
+$(1.3060, 0.6988)$ a un paso y $(1.4658, 1.0117)$ a doce; el VAR, $(1.2279, 0.8291)$ y
+$(1.6854, 1.2808)$. A un paso los dos se parecen; a doce, el calendario conocido ayuda.
+Las escalas de las variables no se promedian sin justificación.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 27. Modelos ARCH y GARCH}
+\addcontentsline{toc}{section}{Soluciones del capítulo 27}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La de los niveles mide dependencia lineal de signos y magnitudes; la de los
+cuadrados revela agrupación de magnitudes aunque los niveles no estén
+correlacionados.
+\item[\textbf{P2.}] $r_t^2 = h_tz_t^2$ es una realización aleatoria con esperanza condicional $h_t$, no la varianza
+misma.
+\item[\textbf{P3.}] $\alpha$ mide la reacción al cuadrado de la última innovación y $\beta$ la persistencia del estado;
+su suma fija el retorno de la varianza esperada a su nivel de largo plazo.
+\item[\textbf{P4.}] A un paso actualizado se usa cada residuo nuevo; a horizonte fijo, los cuadrados
+desconocidos se sustituyen por expectativas, sin actualizar con valores futuros.
+\item[\textbf{P5.}] ARCH modela $h_t$ con cuadrados rezagados de las innovaciones; GARCH añade valores
+pasados de la propia varianza condicional.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{27.1}] $\bar h = 0.2/(1 - 0.1 - 0.8) = 2$.
+\item[\textbf{27.2}] $0.2 + 0.1(4) + 0.8(3) = 3$.
+\item[\textbf{27.3}] $0.2 + (0.1 + 0.8)(3) = 2.9$.
+\item[\textbf{27.4}] No: $0.2 + 0.9 = 1.1 > 1$. La condición de segundo momento finito falla, lo que no implica
+necesariamente que no exista estacionariedad estricta.
+\item[\textbf{27.5}] $\log 2 + 4/2\approx 2.6931$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{27.6}] Con $t_5$ multiplicada por $\sqrt{3/5}$ (semilla 2711), GARCH $(0.12, 0.11, 0.83)$, descarte de
+300 y 6000 innovaciones útiles: varianza muestral de $z$ 0.9782, curtosis 6.6233 y
+varianza de $r$ 1.7899, frente a 1, 9 y 2 teóricos. Las colas pesadas hacen muy
+variables los momentos muestrales (sección~\ref{sec:curtosis27}).
+\item[\textbf{27.7}] Con innovaciones normales (semilla 2712) y 2000 observaciones tras el descarte, la
+ACF(1) de $r$, $r^2$ y $z^2$ (oráculo) es $-0.0048$, 0.1178 y 0.0017; la ACF(5),
+$-0.0150$, 0.0894 y $-0.0069$. La estandarización verdadera elimina el agrupamiento.
+\item[\textbf{27.8}] Con 1900 datos y un cambio en el periodo 1200 de $(0.12, 0.11, 0.83)$ a
+$(0.12, 0.18, 0.78)$ (semilla 2713), ajustando sólo los primeros 1200 y actualizando a un
+paso: QLIKE 1.8714 del GARCH frente a 2.0162 de la varianza constante; RMSE contra la
+varianza latente 0.4640 frente a 1.7509. Gana aunque no conoce los nuevos parámetros;
+la varianza real sólo se observa en simulación.
+\solpfin

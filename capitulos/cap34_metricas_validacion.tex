@@ -134,6 +134,36 @@ incertidumbre de las diferencias de pérdida requiere un análisis que reconozca
 dependencia temporal (capítulo~30). Una tabla de promedios no es por sí sola un
 contraste estadístico.
 
+\subsection{Diferencias de pérdida y dependencia}
+\label{sec:dm34}
+
+Para dos modelos A y B evaluados en los mismos $m$ orígenes y un horizonte fijo,
+sea $d_i = L(e_{A,i}) - L(e_{B,i})$; un $\bar d$ positivo favorece a B si las pérdidas
+menores son mejores. Bajo estacionariedad y dependencia débil, la varianza
+asintótica de la media usa la varianza de largo plazo
+\[
+  \Omega_d = \gamma_0 + 2\sum_{j=1}^{\infty}\gamma_j, \qquad \Var(\bar d)\approx\Omega_d/m .
+\]
+El contraste de precisión predictiva de Diebold y Mariano~\cite{diebold1995}
+considera explícitamente esa dependencia: puede estimar $\Omega_d$ con HAC
+(capítulo~30) y usar una referencia normal asintótica. Los tamaños pequeños, los
+modelos anidados y los procesos no estacionarios requieren cuidado. No se escoge
+el contraste, el ancho de banda o el conjunto de modelos después de ver cuál
+produce significancia.
+
+\subsection{Cuantiles y pérdida asimétrica}
+\label{sec:pinball34}
+
+Para una predicción de cuantil $q_\tau$, la pérdida \emph{pinball} es
+\[
+  \rho_\tau(y - q) = \begin{cases}\tau(y - q), & y\ge q,\\ (1-\tau)(q - y), & y < q.\end{cases}
+\]
+Con $\tau = 0.9$ y errores 2 y $-2$, las pérdidas son 1.8 y 0.2. Para intervalos de
+predicción conviene comparar cobertura y amplitud, o evaluar los cuantiles
+inferior y superior con esta pérdida. La mediana ($\tau = 0.5$) minimiza la pérdida
+absoluta, salvo un factor constante. No se elige $\tau$ a posteriori para
+favorecer a un modelo.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab34}

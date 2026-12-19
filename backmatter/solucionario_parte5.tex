@@ -1,0 +1,315 @@
+% =====================================================================
+%  Solucionario de la Parte V (capítulos 28–34)
+% =====================================================================
+\chapter{Solucionario de la Parte V}
+\label{sol:parte5}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 28 a 34. El programa
+\texttt{soluciones\_parte5.py}, en la carpeta \texttt{codigo/soluciones}, reproduce
+las cifras con semillas fijas. Las comparaciones de inferencia reportan el error
+tipo~I junto con las tasas bajo alternativas: un contraste con tamaño inflado no es
+mejor por rechazar más.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 28. Método de mínimos cuadrados}
+\addcontentsline{toc}{section}{Soluciones del capítulo 28}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $X^\top\hat{\mathbf e} = \mathbf 0$: los residuos son ortogonales a cada columna del diseño; con
+intercepto suman cero. Es una propiedad algebraica, no de independencia.
+\item[\textbf{P2.}] El $R^2$ mide el ajuste interno y crece al añadir predictores irrelevantes; un cambio de
+régimen o una fuga de información pueden perjudicar los pronósticos externos.
+\item[\textbf{P3.}] HC0 corrige la heterocedasticidad sin correlación serial; HAC añade las
+autocovarianzas de los scores con pesos y un ancho de banda elegidos.
+\item[\textbf{P4.}] Una innovación actual aparece en regresores rezagados de fechas futuras: la
+exogeneidad estricta no se cumple y se necesitan condiciones dinámicas y
+asintóticas.
+\item[\textbf{P5.}] $S = \mathbf y^\top\mathbf y - 2\boldsymbol\beta^\top X^\top\mathbf y + \boldsymbol\beta^\top X^\top X\boldsymbol\beta$, así que
+$\nabla S = -2X^\top\mathbf y + 2X^\top X\boldsymbol\beta$.
+\item[\textbf{P6.}] Rango completo de columnas: para todo $\mathbf v\ne\mathbf 0$,
+$\mathbf v^\top X^\top X\mathbf v = \lVert X\mathbf v\rVert^2 > 0$; la hessiana es definida positiva y el
+mínimo es único.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{28.1}] $y = 1 + 2x$: intercepto 1, pendiente 2 y residuos cero.
+\item[\textbf{28.2}] $1 + 4 + 1 = 6$.
+\item[\textbf{28.3}] $s^2 = 12/(10 - 2) = 1.5$.
+\item[\textbf{28.4}] $(4/1 + 8/3)/(1 + 1/3) = 5$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{28.5}] Con columnas $x$ y $x + 10^{-8}v$ (semilla 2811), el número de condición de $X$ es cerca de
+$2.06\times10^8$. SVD, ecuaciones normales y ridge con penalización 0.01 dan RMSE de
+ajuste 0.0903, 0.0921 y 0.0932, pero normas de coeficientes de $3.35\times10^6$,
+$7.53\times10^5$ y 1.73. Las ecuaciones normales pueden fallar en otras plataformas;
+ridge estabiliza a costa de cambiar el objetivo.
+\item[\textbf{28.6}] Con el diseño del capítulo y 500 simulaciones (semilla 2812), el RMSE de intercepto y
+pendiente es $(0.3327, 0.0920)$ con MCO y $(0.1785, 0.0615)$ con MCP de desviación
+conocida. La cobertura del intervalo clásico de MCO es $(0.998, 0.930)$ y la de HC0,
+$(0.952, 0.940)$, frente a 0.95: una cobertura excesiva tampoco es calibración.
+\item[\textbf{28.7}] En las mismas realizaciones, ponderar con $\sigma_i^2$ en lugar de $1/\sigma_i^2$ da RMSE
+$(0.9714, 0.1766)$, peor que MCO; los pesos correctos, $(0.1785, 0.0615)$. Con pesos
+incorrectos no hay garantía de eficiencia (sección~\ref{sec:gm28}).
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 29. Método de máxima verosimilitud}
+\addcontentsline{toc}{section}{Soluciones del capítulo 29}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La densidad es función de los datos posibles con el parámetro fijo; la verosimilitud
+es esa densidad evaluada en los datos observados y vista como función del
+parámetro. No es una distribución del parámetro.
+\item[\textbf{P2.}] El logaritmo conserva los máximos, convierte productos en sumas y evita el
+subdesbordamiento numérico.
+\item[\textbf{P3.}] Score $s = \nabla\ell$; información observada $J = -\nabla^2\ell$. Su curvatura aproxima la
+incertidumbre en condiciones regulares.
+\item[\textbf{P4.}] Si $\mathbf y\mid X\sim N(X\boldsymbol\beta, \sigma^2I)$, minimizar la SSE maximiza $\ell$ respecto de
+$\boldsymbol\beta$; para la varianza, los divisores MV e insesgado difieren.
+\item[\textbf{P5.}] La exacta incluye la densidad de $y_1$ y la condicional no: corresponden a productos de
+densidades distintos y no se comparan como criterio de modelo.
+\item[\textbf{P6.}] Fija un parámetro de interés y maximiza respecto de los demás para estudiar su
+curvatura; fijar todos los demás no es perfilar (sección~\ref{sec:perfil29}).
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{29.1}] Media 5; varianza MV $[(3-5)^2 + 0 + (7-5)^2]/3 = 8/3$.
+\item[\textbf{29.2}] $8/(3 - 1) = 4$.
+\item[\textbf{29.3}] Previsión $8 + 0.5(10 - 8) = 9$; innovación $12 - 9 = 3$.
+\item[\textbf{29.4}] La densidad inicial $N(\mu, \sigma^2/(1 - \phi^2))$ bajo estacionariedad gaussiana.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{29.5}] Con 200 AR(1) estacionarios por tamaño, $\mu = 5$, $\phi = 0.7$, $\sigma = 1.2$ (semillas 2931 para
+$n = 20$ y 3411 para $n = 500$), las medias de $\hat\phi$ condicional y exacta son
+0.5066/0.5120 con $n = 20$ y 0.6940/0.6940 con $n = 500$; sus RMSE, 0.2858/0.2815 y
+0.0343/0.0342. Ambos tienen sesgo y error grandes en muestras pequeñas.
+\item[\textbf{29.6}] Con 80 valores estacionarios, $\phi = 0.97$ (semilla 2912), la MV exacta perfilada estima
+$\hat\phi = 0.975$. Las diferencias de pérdida respecto del mínimo en 0.85, 0.95 y 0.99 son
+8.1415, 0.4775 y 0.2678: el perfil es asimétrico cerca de la frontera y no da por sí
+solo una banda normal.
+\item[\textbf{29.7}] Con un AR(1) de innovaciones $t_5$ estandarizadas (semilla 2913), ajustando media, AR
+y escala en 500 datos con densidad normal o $t_5$ y evaluando la log-pérdida a un paso
+en los 200 siguientes: 1.3646 y 1.2830; cobertura del 95\,\%, 0.960 y 0.965. La $t$
+coincide con el generador; no prueba superioridad universal.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 30. Inferencia estadística y p-valores}
+\addcontentsline{toc}{section}{Soluciones del capítulo 30}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Tipo~I: rechazar una nula verdadera; tipo~II: no rechazar una nula falsa. La potencia
+es uno menos la probabilidad de error tipo~II para una alternativa dada.
+\item[\textbf{P2.}] La probabilidad, bajo $H_0$, de un estadístico al menos tan extremo en magnitud como el
+observado; no es la probabilidad de que $H_0$ sea verdadera.
+\item[\textbf{P3.}] Un efecto pequeño puede ser significativo con muestra grande y uno importante,
+impreciso; se reportan magnitud, incertidumbre y pertinencia.
+\item[\textbf{P4.}] HAC requiere una varianza de largo plazo bien definida; con raíz unitaria falla el
+teorema central del límite ordinario y la aproximación.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{30.1}] $z = 0.4/0.2 = 2$.
+\item[\textbf{30.2}] $2[1 - \Phi(2)]\approx 0.0455$.
+\item[\textbf{30.3}] $(1 + \phi)/(1 - \phi) = 1.5/0.5 = 3$ (sección~\ref{sec:nef30}).
+\item[\textbf{30.4}] $\sqrt{4/100} = 0.2$.
+\item[\textbf{30.5}] $0.05/10 = 0.005$.
+\item[\textbf{30.6}] Umbrales 0.0125, 0.025, 0.0375 y 0.05; el último índice que cumple es 2: se rechazan
+0.004 y 0.018.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{30.7}] Con las mismas 1500 series por mecanismo, 240 observaciones tras el descarte
+(semilla 30): con $\phi = 0$, tasas de rechazo de 0.0473 (i.i.d.) y 0.0647 (HAC); con
+$\phi = 0.65$, 0.3673 y 0.1040. Ignorar la dependencia positiva infla el error tipo~I.
+\item[\textbf{30.8}] Fijando de antemano $L\in\{0, 4, 8, 12, 24, 48\}$, los rechazos HAC con $\phi = 0.65$ son
+0.3707, 0.1513, 0.1147, 0.1040, 0.1047 y 0.1373. Una banda mayor no mejora
+necesariamente la calibración, y $L$ no se escoge después de ver las tasas.
+\item[\textbf{30.9}] Con 3000 AR(1) de longitud 240 y $\phi = 0.65$ (semilla 3013): con media cero, niveles
+empíricos i.i.d./HAC/oráculo de 0.3840/0.0957/0.0467; con media 0.2, rechazos de
+0.6043/0.2933/0.2063 (figura~\ref{fig:potencia30}). Las potencias no se comparan
+como si los tres tuvieran el mismo error tipo~I.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 31. Análisis de residuos}
+\addcontentsline{toc}{section}{Soluciones del capítulo 31}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La innovación es la discrepancia frente a la esperanza condicional poblacional; el
+residuo usa parámetros estimados y puede depender de toda la muestra.
+\item[\textbf{P2.}] Las ecuaciones normales imponen $X^\top\mathbf e = \mathbf 0$; con columna de unos, $\sum e_t = 0$.
+Eso no implica sesgo nulo en la prueba.
+\item[\textbf{P3.}] Compara cuantiles empíricos y de referencia; las desviaciones sistemáticas sugieren
+diferencias de forma, dispersión o colas.
+\item[\textbf{P4.}] Cada banda marginal tiene su propia probabilidad de error; examinar muchos rezagos
+aumenta la probabilidad de encontrar alguno fuera.
+\item[\textbf{P5.}] Omitir un efecto semanal en registros diarios deja correlación en el rezago 7 y sus
+múltiplos; también se revisan calendario y cambios de régimen.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{31.1}] $(1 - 1 + 3 - 3)/4 = 0$.
+\item[\textbf{31.2}] Productos adyacentes $-1 - 3 - 9 = -13$ y cuadrados 20: $\hat r_1 = -0.65$.
+\item[\textbf{31.3}] Para $g$ medible con respecto al pasado y producto integrable,
+$\E[a_tg] = \E[g\,\E(a_t\mid\mathcal F_{t-1})] = 0$.
+\item[\textbf{31.4}] $Q = 50(52)(0.2^2/49)\approx 2.1224$; con un grado de libertad, $p\approx 0.145$.
+\item[\textbf{31.5}] $12 - 2 - 1 = 9$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{31.6}] Con un AR(2) $(0.65, -0.26)$ (semilla 3111) y 498 objetivos comunes, los residuos del
+AR(1) tienen ACF(1) $= 0.2051$, ACF(2) $= -0.1830$ y Ljung--Box(12) $Q = 75.68$
+($p\approx10^{-11}$); los del AR(2), $-0.0099$, 0.0123 y $Q = 6.43$ ($p = 0.78$). Otras muestras
+pueden dar conclusiones distintas.
+\item[\textbf{31.7}] Con un ARCH(1), $h_t = 0.3 + 0.65r_{t-1}^2$ (semilla 3112, 4000 observaciones tras el
+descarte), la ACF(1) de $r_t$, $r_t^2$ y los cuadrados estandarizados con la escala real es
+0.0385, 0.7147 y 0.0049. La varianza real sólo se conoce por simulación.
+\item[\textbf{31.8}] Con un AR(1) $\phi = 0.6$ (semilla 3113), se ajustan AR(1), AR(2) y AR(3) con los primeros
+200 datos y se validan 60 pronósticos a un paso sin reestimar: MAE 0.7262, 0.7333 y
+0.7389. Con la regla fijada de antemano se elige el AR(1), se reestima con 260 datos y
+se congelan los parámetros para 100 objetivos de prueba: MAE 0.8169 y ACF(1)
+$-0.0884$. Un diagnóstico que motiva cambios consume la muestra examinada.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 32. Homocedasticidad y heterocedasticidad}
+\addcontentsline{toc}{section}{Soluciones del capítulo 32}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $\Var(\varepsilon_t\mid\mathcal F_{t-1}) = \sigma^2$ constante bajo la información elegida.
+\item[\textbf{P2.}] Sí: un ARCH estacionario con segundo momento finito tiene varianza marginal fija y
+varianza condicional variable.
+\item[\textbf{P3.}] HC0 sólo usa los cuadrados residuales y omite las covarianzas entre fechas; se
+necesita HAC o un modelo de covarianza.
+\item[\textbf{P4.}] La primera se refiere a estimar la esperanza condicional; la segunda incorpora además
+la innovación futura (sección~\ref{sec:cobhet32}).
+\item[\textbf{P5.}] Requiere soporte positivo, y $\E(e^Z)\ne e^{\E Z}$ en general: la retransformación exige
+supuestos adicionales.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{32.1}] La varianza se multiplica por 9: peso relativo $1/9$.
+\item[\textbf{32.2}] $200(0.04) = 8$.
+\item[\textbf{32.3}] Tres, sin contar el intercepto auxiliar.
+\item[\textbf{32.4}] $(2\cdot4 + 1\cdot10)/3 = 6$.
+\item[\textbf{32.5}] Con independencia, $(4\cdot0.5 + 1\cdot1)/9 = 1/3$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{32.6}] En 480 meses con régimen 0 en los primeros seis meses de cada año y 1 en los últimos
+seis, escalas 0.7 y 2 (semilla 3211): se ajusta la tendencia con 360, se estiman
+desviaciones RMS por régimen (0.7197 y 2.0545), se repondera y se evalúan los 120
+últimos. Las desviaciones estandarizadas de prueba son 0.9439 y 0.9662, frente a 0.6792
+y 1.9861 de los residuos ordinarios. La prueba no interviene en las escalas.
+\item[\textbf{32.7}] Con 400 réplicas de 160 observaciones, escala $0.5 + 0.35x$ y pendiente 1.4 (semilla 3212):
+RMSE de la pendiente 0.0698 con MCO y 0.0537 con MCP oráculo; coberturas del 95\,\%
+de 0.9375 (MCO clásico), 0.9450 (MCO con HC1) y 0.9475 (MCP con escala conocida). HC1
+cambia la incertidumbre reportada, no el estimador.
+\item[\textbf{32.8}] Con 1200 valores de media 8 y escalas estacionales 0.7 y 2 (semilla 3213), estimando
+con 600: el intervalo constante, de amplitud 6.196, cubre 100\,\% y 89\,\% en los
+regímenes; el estacional cubre 95.67\,\% y 95.33\,\% con amplitudes 2.724 y 8.336. Se
+compara la cobertura por régimen, no sólo el promedio.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 33. Criterios de información AIC y BIC}
+\addcontentsline{toc}{section}{Soluciones del capítulo 33}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $-2\hat\ell + 2k$: discrepancia relativa de ajuste más una penalización por parámetros que
+corrige el optimismo bajo condiciones regulares.
+\item[\textbf{P2.}] Cambiar los objetivos modifica el significado de la log-verosimilitud;
+condicionar al rezago máximo conserva un conjunto común.
+\item[\textbf{P3.}] No disminuye el máximo teórico si el modelo anterior está anidado y ambos se
+maximizan sobre los mismos objetivos; un algoritmo puede no alcanzarlo.
+\item[\textbf{P4.}] Usa el entrenamiento y una corrección teórica; no mide errores futuros observados ni
+optimiza un MAE a un horizonte dado.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{33.1}] $160 + 4\log 100\approx 178.42$.
+\item[\textbf{33.2}] $160 + 8 = 168$.
+\item[\textbf{33.3}] $\log n > 2$, es decir, $n\ge 8$.
+\item[\textbf{33.4}] $60 + 2(4)(5)/(30 - 4 - 1) = 61.6$.
+\item[\textbf{33.5}] Tres coeficientes, intercepto y varianza: 5.
+\item[\textbf{33.6}] $80/40 = 2$ (estimador MV condicional gaussiano).
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{33.7}] Con 40 valores de un AR(2) tras 250 de descarte (semilla 3311) y 34 objetivos para los
+órdenes 0 a 6, los tres criterios eligen el orden 2: AIC 91.9355, BIC 98.0409 y AICc
+93.3148.
+\item[\textbf{33.8}] Con 100 semillas (33000 a 33099), el orden 2 se elige 55/44/49 veces por AIC/BIC/AICc
+con $n = 40$ y 83/97/84 con $n = 300$. Son tasas del generador elegido, no una
+demostración asintótica.
+\item[\textbf{33.9}] Con 100 caminatas de 300 datos (semilla 3313), el AIC elige AR(1) en niveles 73 veces y
+AR(0) en diferencias 74 veces. Las puntuaciones de las dos escalas no se comparan,
+y la raíz unitaria altera la teoría regular: el AIC no es una prueba de raíz unitaria.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 34. Métricas de error y validación temporal}
+\addcontentsline{toc}{section}{Soluciones del capítulo 34}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $e_{o,h} = y_{o+h} - \hat y_{o+h\mid o}$, con la información disponible en el origen.
+\item[\textbf{P2.}] Divide entre la observación: con un cero no está definido y los valores pequeños
+dominan.
+\item[\textbf{P3.}] La expansiva usa toda la historia; la deslizante, sólo las últimas $W$ observaciones, y
+cambia el equilibrio entre adaptación y varianza de estimación.
+\item[\textbf{P4.}] Un promedio centrado en $t$ incluye datos posteriores; sólo es retrospectivo o con
+retraso explícito.
+\item[\textbf{P5.}] Los pronósticos iterados comparten innovaciones futuras (sección~\ref{sec:solape31}):
+tratarlos como independientes subestima la incertidumbre (sección~\ref{sec:dm34}).
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{34.1}] MAE $= 2$ y RMSE $= \sqrt{20/3}\approx 2.582$.
+\item[\textbf{34.2}] $(0 + 2 - 4)/3 = -2/3$: sobreestimación promedio con esta convención.
+\item[\textbf{34.3}] $(3 + 2 + 4)/3 = 3$.
+\item[\textbf{34.4}] $2/3$, relativo al ingenuo de entrenamiento.
+\item[\textbf{34.5}] Si la prueba empieza en el índice 101, orígenes 80, 85 y 95: sus objetivos 85, 90 y 100 son
+anteriores a la prueba.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{34.6}] Con la semilla 34 y los mismos orígenes y horizontes, la regresión estacional gana la
+validación en ambas ventanas. MAE de prueba a 1, 3 y 4 pasos: 1.413, 1.515 y 1.624 con
+ventana expansiva; 1.441, 1.562 y 1.637 con 48 meses. El generador estable favorece
+usar más historia.
+\item[\textbf{34.7}] Sumando 12 unidades desde el índice 96, a un paso el MAE con ventana expansiva es
+9.519 (ingenuo estacional), 3.506 (deriva) y 8.727 (regresión); la regresión con 48 meses
+baja a 4.965. La ventana corta amortigua la ruptura para la regresión, pero no para
+todos los métodos; la ruptura no se anuncia a los modelos.
+\item[\textbf{34.8}] Con 300 valores de Bernoulli(0.2) por Poisson(4) (semilla 3413) y 200 de
+entrenamiento, la prueba tiene 80\,\% de ceros. El pronóstico cero, la media fija y el
+ingenuo dan MAE 0.780, 1.224 y 1.420; RMSE 2.015, 1.858 y 2.720; MASE 0.621, 0.974 y
+1.130 (escala 1.2563). El cero gana en pérdida absoluta pero subestima la demanda
+(error medio 0.78): la métrica se elige según el costo de faltantes e inventario, y el
+MAPE no se usa con ceros.
+\solpfin

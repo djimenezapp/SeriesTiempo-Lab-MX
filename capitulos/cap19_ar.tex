@@ -135,6 +135,31 @@ estacionario. La ACF puede mostrar oscilaciones amortiguadas aunque no exista
 estacionalidad.
 \end{ejemplo}
 
+\subsection{La covarianza como ecuación de Lyapunov}
+\label{sec:lyapunov19}
+
+Sea $\mathbf S_t = (X_t, X_{t-1}, \dots, X_{t-p+1})^\top$ el estado de un AR($p$)
+centrado, $F$ su matriz compañera y $\mathbf g = (1, 0, \dots, 0)^\top$. La recursión es
+$\mathbf S_t = F\mathbf S_{t-1} + \mathbf g\varepsilon_t$. Si el radio espectral de $F$ es
+menor que uno, la covarianza estacionaria $P = \E(\mathbf S_t\mathbf S_t^\top)$ satisface
+\begin{equation}
+  P = FPF^\top + \sigma^2\mathbf g\mathbf g^\top ,
+  \label{eq:lyapunov19}
+\end{equation}
+porque la innovación es independiente del estado previo y los productos cruzados se
+anulan. Iterando, $P = \sigma^2\sum_{j\ge0}F^j\mathbf g\mathbf g^\top(F^j)^\top$. La
+entrada $(1,1)$ es $\gamma(0)$ y, si $p\ge 2$, la $(1,2)$ es $\gamma(1)$. Para el AR(2)
+del ejemplo~\ref{ej:ar2-19},
+\[
+  F = \begin{pmatrix} 0.6 & -0.2\\ 1 & 0\end{pmatrix}, \qquad
+  P = \frac{1}{0.72}\begin{pmatrix} 1 & 0.5\\ 0.5 & 1\end{pmatrix},
+\]
+y la sustitución comprueba $P - FPF^\top = \mathbf g\mathbf g^\top$ con $\sigma^2 = 1$.
+Esta formulación enlaza Yule--Walker con los modelos de estado del capítulo~41.
+Con el estado conocido, la media centrada a $h$ pasos es $\mathbf g^\top F^h\mathbf S_T$
+y la varianza del error es la entrada $(1,1)$ de
+$\sigma^2\sum_{j=0}^{h-1}F^j\mathbf g\mathbf g^\top(F^j)^\top$.
+
 % ---------------------------------------------------------------------
 \section{Estimación por mínimos cuadrados}
 \label{sec:mco19}

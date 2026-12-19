@@ -89,6 +89,33 @@ $\phi_1 = 0.9$ y $\phi_2 = -0.81$, y el ángulo corresponde a $1/6$ ciclos por
 muestra. A diferencia de una sinusoide determinista, el proceso tiene una banda
 continua de potencia.
 
+\subsection{Frecuencia de resonancia frente a ángulo del polo}
+\label{sec:resonancia39}
+
+Con $c = \cos\omega$ y $c_0 = \cos\omega_0$, el módulo cuadrado del denominador AR(2) con
+polos $re^{\pm i\omega_0}$ es
+\[
+  (1 - r^2)^2 + 4r^2c^2 - 4r(1 + r^2)c_0c + 4r^2c_0^2 ,
+\]
+que se obtiene al expandir $|1 - 2rc_0e^{-i\omega} + r^2e^{-2i\omega}|^2$ y sustituir
+$\cos 2\omega = 2c^2 - 1$. Esta cuadrática convexa en $c$ alcanza su mínimo en
+$c^* = (1 + r^2)c_0/(2r)$ si cae en $[-1, 1]$, y en el extremo más cercano si no. En una
+densidad AR(2) sin ceros, el máximo ocurre en $\omega^* = \arccos c^*$ cuando es interior.
+Con $r = 0.9$ y $\omega_0 = \pi/3$, $c^* = 0.50278$ y la frecuencia del máximo es cerca de
+0.1662 ciclos por muestra, ligeramente distinta de $1/6$. Con polos cerca del
+círculo unitario la diferencia suele ser pequeña, pero no es una identidad general.
+
+\subsection{Limitaciones de la identificación espectral}
+\label{sec:identif39}
+
+Si $H_1$ y $H_2$ difieren en un filtro de módulo uno sobre la circunferencia,
+producen la misma densidad al filtrar el mismo ruido blanco. El retardo puro
+$z^{-k}$ es el ejemplo más sencillo: cambia la fase, no la potencia. Para un MA(1),
+$V(1 + \theta^2 + 2\theta\cos\omega)$ coincide con el espectro de $\theta' = 1/\theta$ y $V' = V\theta^2$ si
+$\theta\ne0$. La invertibilidad selecciona el representante interior. Una misma PSD no
+implica una misma representación causal de las innovaciones sin restricciones
+adicionales.
+
 % ---------------------------------------------------------------------
 \section{Selección del orden y métodos alternativos}
 \label{sec:orden39}
@@ -166,6 +193,7 @@ laboratorio no demuestra una selección exitosa en datos desconocidos.
   \item Explica por qué la matriz de autocovarianzas es de Toeplitz.
   \item ¿Por qué puede fallar un AR de orden demasiado alto?
   \item ¿La PSD permite recuperar la fase de un filtro?
+  \item Explica el efecto de aplicar el polinomio AR a la señal.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

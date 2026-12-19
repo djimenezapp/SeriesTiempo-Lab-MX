@@ -97,6 +97,31 @@ bajo los supuestos habituales. La normalidad condicional ($\kappa = 3$) no impli
 normalidad de la distribución marginal de $r_t$: las colas marginales son más
 pesadas.
 
+\subsection{Derivación del cuarto momento}
+\label{sec:curtosis27}
+
+En un GARCH(1,1) con $z_t$ i.i.d.\ e independiente del pasado, escribimos
+$h_t = \omega + a_{t-1}h_{t-1}$, con $a_{t-1} = \alpha z_{t-1}^2 + \beta$. Sean $p = \alpha + \beta$ y
+$q = \alpha^2\kappa + 2\alpha\beta + \beta^2$, donde $\kappa = \E(z_t^4)$. Al elevar al cuadrado y tomar
+esperanzas,
+\[
+  (1 - q)\,\E(h_t^2) = \omega^2 + 2\omega p\bar h, \qquad \bar h = \frac{\omega}{1-p}.
+\]
+Si $p < 1$ y $q < 1$, la varianza de largo plazo y el cuarto momento son finitos, y la
+curtosis marginal de $r_t$ es
+\[
+  \frac{\E(r_t^4)}{[\E(r_t^2)]^2} = \kappa\,\frac{1 - p^2}{1 - q}.
+\]
+Con $\alpha = 0.11$, $\beta = 0.83$ y $\kappa = 3$, $p = 0.94$, $q = 0.9078$ y la curtosis es cerca
+de 3.79. Con innovaciones $t$ de Student de cinco grados de libertad
+estandarizadas, $\kappa = 9$ y $q = 0.9804$, y la curtosis teórica es mucho mayor:
+cerca de 53. La varianza de la $t_5$ sin estandarizar es $5/3$: debe multiplicarse por
+$\sqrt{3/5}$ para que $h_t$ siga siendo la varianza condicional. En muestras finitas la
+curtosis estimada es muy inestable. Si la normalidad condicional falla pero los
+dos primeros momentos están bien especificados, la cuasi-verosimilitud gaussiana
+sigue siendo útil, aunque la inferencia robusta exige condiciones
+adicionales~\cite{bollerslev1992}.
+
 % ---------------------------------------------------------------------
 \section{Predicción de varianza}
 \label{sec:pron27}
@@ -236,6 +261,7 @@ garantiza desempeño en fenómenos reales.
   \item ¿Qué representan $\alpha$ y $\beta$ en GARCH(1,1)?
   \item Explica la diferencia entre una predicción a un paso actualizada y una a
   horizonte fijo.
+  \item Define los modelos ARCH y GARCH.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

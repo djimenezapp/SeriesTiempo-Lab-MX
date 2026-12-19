@@ -105,6 +105,26 @@ infinita de observaciones. El efecto de una condición inicial incorrecta decae
 geométricamente si $|\theta| < 1$; si $|\theta|$ es cercano a uno, la
 recuperación es más sensible a la inicialización.
 
+\subsection{Recuperación por momentos y ambigüedad}
+\label{sec:momentos20}
+
+En un MA(1), si $r = \rho(1)\ne 0$, la relación $\rho(1) = \theta/(1+\theta^2)$ equivale a
+$r\theta^2 - \theta + r = 0$, cuyas soluciones son recíprocas:
+\[
+  \theta_{\pm} = \frac{1\pm\sqrt{1 - 4r^2}}{2r}.
+\]
+Para $r = 0.4$ se obtienen 0.5 y 2. Si $\gamma(0) = 1.25$, la primera usa $\sigma^2 = 1$
+y la segunda $\sigma^2 = 0.25$, con autocovarianzas idénticas. Elegir la raíz de
+módulo menor que uno impone la invertibilidad. Si la ACF muestral da $|r| > 0.5$,
+este método de momentos no tiene solución real; eso no excluye un MA(1), porque el
+estimador fluctúa, y se puede recurrir a una estimación con restricciones.
+
+Dos secuencias de innovaciones recuperadas de la misma historia con inicios
+distintos cumplen $e_t - e_t' = -\theta(e_{t-1} - e_{t-1}')$. Después de $b$ pasos, el
+error de inicialización se multiplica por $|\theta|^b$: con $|\theta| = 0.95$ y $b = 24$
+persiste cerca del 29.2\,\%. El descarte fijo del laboratorio es una convención
+didáctica, no una garantía universal de olvido.
+
 % ---------------------------------------------------------------------
 \section{Ajuste condicional}
 \label{sec:css20}

@@ -58,6 +58,32 @@ $\sum_i\mathbf{x}_i\mathbf{x}_i^{\top}e_i^2$ \cite{white1980}; HC1 aplica ademá
 corrección $n/(n-k)$. Estas fórmulas no corrigen la autocorrelación; para
 dependencia temporal se usan estimaciones HAC (capítulo~30).
 
+\subsection{Varianza robusta con observaciones de gran influencia}
+\label{sec:hc32}
+
+Sea $H = X(X^\top X)^{-1}X^\top$ y $h_{ii}$ su elemento diagonal. Como
+$\mathbf e = (I - H)\boldsymbol\varepsilon$, con $I - H$ simétrica e idempotente, si los
+errores son homocedásticos $\Var(e_i\mid X) = \sigma^2(1 - h_{ii})$: un punto de alta
+influencia geométrica puede tener residuo pequeño aunque su error sea grande. Las
+correcciones HC2 y HC3 sustituyen los cuadrados $e_i^2$ de HC0 por
+\[
+  \frac{e_i^2}{1 - h_{ii}} \qquad\text{y}\qquad \frac{e_i^2}{(1 - h_{ii})^2},
+\]
+si $h_{ii} < 1$. HC3 usa el cuadrado del residuo de predicción que se obtiene al
+excluir la observación $i$ en MCO. Esto no vuelve válida automáticamente una
+inferencia temporal: excluir una fila no reproduce la validación hacia el futuro,
+y la influencia de una observación es distinta de la varianza condicional variable.
+
+\subsection{Ejemplo de cobertura heterogénea}
+\label{sec:cobhet32}
+
+Con innovaciones normales de media cero y desviaciones 1 y 3 en dos regímenes de
+igual frecuencia, la varianza marginal es 5. Un intervalo de radio $1.96\sqrt5$
+cubre en cada régimen $2\Phi(1.96\sqrt5/\sigma) - 1$: casi 1 y 0.856, respectivamente.
+El promedio, cercano a 0.928, oculta una desigualdad sistemática; un intervalo
+con la escala correcta de cada régimen cubre 0.95 en ambos bajo parámetros
+conocidos. En la práctica se estiman las escalas y se evalúa también la amplitud.
+
 % ---------------------------------------------------------------------
 \section{Identificación de varianza variable}
 \label{sec:ident32}

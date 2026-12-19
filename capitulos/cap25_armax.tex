@@ -143,6 +143,22 @@ especificados. Para modelos con MA o integración estacional se requiere una
 recursión más general, y una verosimilitud exacta puede incorporar los estados
 iniciales (capítulo~29).
 
+\subsection{Filtrado exacto con parámetro conocido}
+\label{sec:pw25}
+
+En una regresión con errores AR(1) gaussianos estacionarios, la primera
+observación aporta información si se conoce $\phi$ y $|\phi| < 1$: el error inicial tiene
+varianza $\sigma^2/(1-\phi^2)$. La transformación de mínimos cuadrados generalizados
+usa para la primera fila
+\[
+  y_1^* = \sqrt{1-\phi^2}\,y_1, \qquad \mathbf x_1^* = \sqrt{1-\phi^2}\,\mathbf x_1,
+\]
+y para las demás el filtro $y_t - \phi y_{t-1}$. Así todos los errores transformados
+tienen varianza $\sigma^2$ y no están correlacionados. La estimación condicional del
+laboratorio omite esa fila; si $\phi$ se estima por verosimilitud exacta, debe
+incorporarse además el término del determinante de la transformación. No se
+confunden los dos criterios.
+
 % ---------------------------------------------------------------------
 \section{Pronóstico condicionado a escenarios}
 \label{sec:escen25}
@@ -164,6 +180,25 @@ Si $x$ es desconocido en el futuro, estos son pronósticos
 deben propagarse sus errores y sus covarianzas con el error residual; no basta
 añadir mecánicamente una banda de AR(1). Cuando existen realimentaciones entre
 variables, un modelo multivariado (capítulo~26) puede resultar más apropiado.
+
+\subsection{Propagación de la incertidumbre de un predictor}
+\label{sec:prop25}
+
+Con coeficientes conocidos y una predicción $\hat x_{T+h\mid T}$ del predictor, el error
+del pronóstico se descompone como
+\[
+  e_h = \beta e_{x,h} + e_{u,h}, \qquad e_{x,h} = x_{T+h} - \hat x_{T+h\mid T},
+\]
+y, condicionando en la información disponible,
+\[
+  \Var(e_h) = \beta^2\Var(e_{x,h}) + \Var(e_{u,h}) + 2\beta\Cov(e_{x,h}, e_{u,h}).
+\]
+Con error AR(1), $\Var(e_{u,h}) = \sigma^2\sum_{j=0}^{h-1}\phi^{2j}$ si el residuo inicial es
+conocido. Si $\beta = 2$, $\Var(e_{x,h}) = 1.5$, $\Var(e_{u,h}) = 4$ y los errores no están
+correlacionados, la varianza es 10, frente a 4 si se finge conocer el predictor
+futuro. El caso oráculo, que usa el valor real posterior al origen, sólo ilustra el
+costo de desconocer la covariable; no es una estrategia operativa. Los escenarios
+alternativos no son, por sí mismos, intervalos probabilísticos.
 
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}

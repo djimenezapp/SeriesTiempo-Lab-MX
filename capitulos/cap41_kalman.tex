@@ -103,6 +103,43 @@ pasado usando observaciones posteriores. El suavizador de Rauch--Tung--Striebel 
 retrospectivo: sus estados no son características causales para un sistema en
 tiempo real.
 
+\subsection{Actualización con varios sensores}
+\label{sec:sensores41}
+
+Para mediciones escalares simultáneas e independientes $y_i = x + v_i$ con varianzas
+$R_i > 0$ y una distribución previa de media $m^-$ y varianza $P^- > 0$, completar
+cuadrados en la densidad gaussiana posterior da
+\[
+  P^+ = \Bigl((P^-)^{-1} + \sum_i R_i^{-1}\Bigr)^{-1}, \qquad
+  m^+ = P^+\Bigl(\frac{m^-}{P^-} + \sum_i\frac{y_i}{R_i}\Bigr).
+\]
+Con $P^- = 2$, $m^- = 3$, sensores con $R_1 = 1$ y $R_2 = 4$ y lecturas 4 y 6, la
+precisión posterior es $1/2 + 1 + 1/4 = 1.75$, así que $P^+ = 4/7$ y $m^+ = 4$. Una
+lectura ausente se excluye de ambas sumas. Si las mediciones están
+correlacionadas, no se suman precisiones escalares como si fueran independientes:
+se usa la covarianza matricial.
+
+\subsection{Recursión de suavizado retrospectivo}
+\label{sec:rts41}
+
+El suavizador de Rauch, Tung y Striebel~\cite{rauch1965} calcula los estados
+condicionados al registro completo $1{:}T$. Si $P_{t+1\mid t}$ es invertible, se define
+\[
+  J_t = P_{t\mid t}F_{t+1}^\top P_{t+1\mid t}^{-1},
+\]
+y, partiendo del último estado filtrado,
+\[
+  \hat{\mathbf x}_{t\mid T} = \hat{\mathbf x}_{t\mid t} + J_t(\hat{\mathbf x}_{t+1\mid T} - \hat{\mathbf x}_{t+1\mid t}),
+  \qquad
+  P_{t\mid T} = P_{t\mid t} + J_t(P_{t+1\mid T} - P_{t+1\mid t})J_t^\top .
+\]
+La recursión se deriva de la esperanza y la covarianza condicionales de $\mathbf x_t$
+dados $\mathbf x_{t+1}$ y la historia hasta $t$, integradas sobre el estado futuro
+suavizado. Bajo el modelo correcto, el riesgo cuadrático esperado disminuye al
+ampliar la información, por la propiedad de proyección; eso no garantiza que
+disminuya cada error de una trayectoria concreta. La estimación retrospectiva no
+es un pronóstico.
+
 % ---------------------------------------------------------------------
 \section{Estimación de parámetros y diagnóstico}
 \label{sec:param41}
@@ -158,6 +195,24 @@ El intervalo normal nominal del 95\,\% contiene al estado verdadero en el
 con precisión la calibración. Los parámetros son los del generador; en datos
 reales, estimarlos y validar su incertidumbre es trabajo adicional.
 
+\section{Comparación del filtro con el suavizador}
+\label{sec:suav41}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap41/fig02_suavizador.pdf}
+  \caption{Estado simulado, filtro causal y suavizador retrospectivo en un nivel
+  local (semilla 4113).}
+  \label{fig:suav41}
+\end{figure}
+
+En esta realización de 240 pasos, con $Q = 0.09$ y $R = 1$, el RMSE es 0.4917 en el
+filtrado y 0.5159 en el suavizado, aunque las varianzas medias modeladas son
+0.2565 y 0.1486. El ejemplo reporta la trayectoria tal como salió, sin elegir la
+semilla por la ventaja de un método. No contradice la optimalidad en esperanza del
+suavizador ni legitima usar estados suavizados como características en una prueba
+temporal.
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej41}
@@ -169,6 +224,8 @@ reales, estimarlos y validar su incertidumbre es trabajo adicional.
   \item Distingue los intervalos de estado y de medición.
   \item ¿Por qué puede preferirse la forma de Joseph?
   \item ¿Por qué un estado suavizado no sirve como predictor causal?
+  \item Escribe las ecuaciones de predicción.
+  \item Deriva la ganancia por ortogonalidad.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}
@@ -188,7 +245,8 @@ reales, estimarlos y validar su incertidumbre es trabajo adicional.
 \begin{ejercicios}[resume]
   \item Cambia $Q$ en el filtro sin cambiar el generador y registra el RMSE.
   \item Simula un sensor adicional y formula $H$ y $R$.
-  \item Estima $Q$ y $R$ por máxima verosimilitud de las innovaciones.
+  \item Compara el filtro con el suavizador RTS y explica por qué el estado suavizado no
+  sirve como predictor causal.
 \end{ejercicios}
 
 % ---------------------------------------------------------------------

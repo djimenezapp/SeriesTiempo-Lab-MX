@@ -103,6 +103,37 @@ así que un polo $z_0$ con $|z_0| < 1$ corresponde a una raíz $1/z_0$ fuera del
 círculo.
 \end{cuidado}
 
+\subsection{Polos conjugados y modos amortiguados}
+\label{sec:polos37}
+
+Para un filtro causal con denominador $(1 - re^{i\omega_0}z^{-1})(1 - re^{-i\omega_0}z^{-1})$ y
+numerador uno, la expansión geométrica de cada factor da
+\[
+  h[n] = r^n\,\frac{\sin((n+1)\omega_0)}{\sin\omega_0}\,u[n], \qquad 0 < \omega_0 < \pi .
+\]
+En efecto, al multiplicar las series y agrupar potencias de $z^{-1}$ aparece una
+suma geométrica finita de $n + 1$ exponenciales. La cota
+$|h[n]|\le r^n/|\sin\omega_0|$ muestra la sumabilidad absoluta si $0 < r < 1$. Con
+$r = 0.85$ y $\omega_0 = \pi/3$, los primeros valores son $1$, $0.85$, $0$ y $-0.614125$. El
+módulo controla la envolvente y el ángulo la oscilación; el máximo de la ganancia
+no coincide necesariamente con el ángulo (capítulo~39).
+
+\subsection{Causalidad, estabilidad y estados internos}
+\label{sec:interna37}
+
+Una cancelación algebraica elimina un polo del cociente, pero no necesariamente
+de una realización física. El sistema $\mathbf x_{n+1} = A\mathbf x_n + Bu_n$,
+$y_n = C\mathbf x_n$, con
+\[
+  A = \begin{pmatrix}0.5 & 0\\ 0 & 1.2\end{pmatrix}, \quad
+  B = \begin{pmatrix}1\\ 0\end{pmatrix}, \quad
+  C = \begin{pmatrix}1 & 0\end{pmatrix},
+\]
+tiene transferencia (con estado inicial cero) $1/(z - 0.5)$. Sin embargo, un estado
+inicial con segunda coordenada no nula crece como $1.2^n$. Ese modo oculto no
+aparece en la salida: la estabilidad entrada-salida no prueba la estabilidad
+interna. Se analiza la realización, no sólo los polos que quedan tras cancelar.
+
 % ---------------------------------------------------------------------
 \section{Respuesta en frecuencia y filtrado}
 \label{sec:respfrec37}
@@ -182,7 +213,8 @@ parámetros ni se evaluaron pronósticos.
 \begin{ejercicios}[resume]
   \item Modifica $\alpha$ y compara la respuesta al escalón.
   \item Obtén una función de transferencia de segundo orden con polos conjugados.
-  \item Grafica polos y ceros de un ARMA(1,1) y relaciónalos con su espectro.
+  \item Simula la realización con cancelación polo-cero de la sección~\ref{sec:interna37} y muestra
+  la dinámica interna que la transferencia oculta.
 \end{ejercicios}
 
 % ---------------------------------------------------------------------

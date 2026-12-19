@@ -133,6 +133,43 @@ intervalo gaussiano se construye con este error sobre el \emph{nivel}
 pronosticado, no sobre la diferencia.
 \end{ejemplo}
 
+\subsection{Comportamiento de la incertidumbre a largo plazo}
+\label{sec:largo22}
+
+En un ARMA causal los pesos $\psi_j$ son absolutamente sumables y los pesos
+acumulados $\eta_j = \sum_{i\le j}\psi_i$ convergen a $\Psi(1) = \Theta(1)/\Phi(1)$. Si no
+hay cancelación de la raíz de integración, $\Psi(1)\ne0$ y el promedio de los
+cuadrados de los $\eta_j$ converge a $\Psi(1)^2$. Por tanto,
+\[
+  \lim_{h\to\infty}\frac{\Var(e_h)}{h} = \sigma^2\left(\frac{\Theta(1)}{\Phi(1)}\right)^2 .
+\]
+En un ARIMA(1,1,0) con $\phi = 0.5$ el multiplicador es $1/(1-0.5) = 2$ y la
+pendiente asintótica de la varianza es $4\sigma^2$. Con doble diferencia, aun sin
+dinámica ARMA (ARIMA(0,2,0)), los pesos en nivel son $\eta_j = j + 1$ y
+\[
+  \Var(e_h) = \sigma^2\,\frac{h(h+1)(2h+1)}{6},
+\]
+un crecimiento cúbico por acumulación reiterada de perturbaciones: a cuatro pasos
+vale $30\sigma^2$, frente a $4\sigma^2$ de la caminata. No se elige $d = 2$ sólo para que
+el gráfico parezca estacionario: la incertidumbre extrapolada depende de esa
+decisión. Las expresiones ignoran la incertidumbre de los parámetros estimados.
+
+% ---------------------------------------------------------------------
+\section{Comparaciones válidas}
+\label{sec:comp22}
+
+Los residuos en la escala diferenciada sirven para diagnosticar la dinámica,
+pero la evaluación operativa suele requerir MAE y RMSE en escala original. Si se
+aplican transformaciones adicionales, como el logaritmo, al invertir se obtiene
+la mediana bajo lognormalidad, no la media (capítulo~9).
+
+\begin{cuidado}
+No se comparan directamente verosimilitudes ni criterios de información
+calculados sobre series diferenciadas de distinto tamaño y distinto orden $d$.
+Se conserva $d$ al comparar órdenes AR y MA en una escala común, o se usa una
+verosimilitud comparable en niveles, acompañada de validación temporal.
+\end{cuidado}
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab22}
@@ -175,22 +212,6 @@ una serie integrada la incertidumbre crece con el horizonte, y un solo origen de
 especificado. La comparación con varios orígenes se estudia en el capítulo~34.
 
 % ---------------------------------------------------------------------
-\section{Comparaciones válidas}
-\label{sec:comp22}
-
-Los residuos en la escala diferenciada sirven para diagnosticar la dinámica,
-pero la evaluación operativa suele requerir MAE y RMSE en escala original. Si se
-aplican transformaciones adicionales, como el logaritmo, al invertir se obtiene
-la mediana bajo lognormalidad, no la media (capítulo~9).
-
-\begin{cuidado}
-No se comparan directamente verosimilitudes ni criterios de información
-calculados sobre series diferenciadas de distinto tamaño y distinto orden $d$.
-Se conserva $d$ al comparar órdenes AR y MA en una escala común, o se usa una
-verosimilitud comparable en niveles, acompañada de validación temporal.
-\end{cuidado}
-
-% ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej22}
 
@@ -200,6 +221,7 @@ verosimilitud comparable en niveles, acompañada de validación temporal.
   \item ¿En qué se diferencia una tendencia determinista de una raíz unitaria?
   \item Explica la sobrediferenciación.
   \item ¿Por qué integrar implica covarianzas entre errores?
+  \item Explica por qué no se comparan sin cuidado criterios CSS calculados con distintas diferencias.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

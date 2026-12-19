@@ -151,6 +151,28 @@ conocida. Este cálculo no autoriza a asignar pesos por conveniencia a las
 observaciones que favorecen una hipótesis.
 \end{ejemplo}
 
+\subsection{Demostración de eficiencia lineal}
+\label{sec:gm28}
+
+Si $\Var(\boldsymbol\varepsilon\mid X) = \sigma^2\Omega$, con $\Omega$ definida positiva y conocida, sea $A = (X^\top\Omega^{-1}X)^{-1}X^\top\Omega^{-1}$, de modo
+que $\hat{\boldsymbol\beta}_{\mathrm{MCG}} = A\mathbf y$. Todo estimador lineal
+condicionalmente insesgado puede escribirse como $(A + D)\mathbf y$ con $DX = 0$. Como
+\[
+  A\Omega D^\top = (X^\top\Omega^{-1}X)^{-1}X^\top D^\top = 0,
+\]
+la diferencia de covarianzas es
+\[
+  \Var[(A + D)\mathbf y\mid X] - \Var[A\mathbf y\mid X] = \sigma^2 D\Omega D^\top ,
+\]
+semidefinida positiva. Esto prueba la eficiencia de MCG entre los estimadores
+lineales insesgados bajo exogeneidad y covarianza conocida; en el caso esférico
+$\Omega = I$ se recupera Gauss--Markov para MCO. Si los pesos se estiman o están mal
+especificados, el resultado no implica que MCP sea más eficiente que MCO: los
+ejercicios de programación~28.6 y 28.7 comparan los dos casos con 500 repeticiones
+y diseño fijo. Con la descomposición de Cholesky $\Omega = LL^\top$, regresar $L^{-1}\mathbf y$
+sobre $L^{-1}X$ implementa MCG; en código conviene resolver sistemas triangulares en
+lugar de formar inversas explícitas.
+
 % ---------------------------------------------------------------------
 \section{Estabilidad numérica}
 \label{sec:num28}
@@ -229,6 +251,8 @@ puede ser mayor o menor que el convencional.
   \item ¿Por qué el $R^2$ de entrenamiento no basta para comparar pronósticos?
   \item Distingue HC0 de HAC.
   \item Explica por qué los rezagos endógenos requieren cuidado inferencial.
+  \item Deriva el gradiente de la pérdida cuadrática.
+  \item ¿Qué condición garantiza un mínimo único?
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

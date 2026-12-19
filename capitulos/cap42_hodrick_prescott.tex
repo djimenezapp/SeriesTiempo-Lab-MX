@@ -64,6 +64,25 @@ con $a = 13/7 = 1.8571$ y $b = 16/7 = 2.2857$. El ciclo es $(-6/7, 12/7, -6/7)$,
 suma cero. Los extremos cambian aunque sólo la observación central sea mayor.
 \end{ejemplo}
 
+\subsection{Vínculo con un modelo probabilístico de tendencia}
+\label{sec:map42}
+
+El costo HP es el máximo a posteriori de un modelo gaussiano con observación
+$y_t = \tau_t + v_t$, $\Var(v_t) = R$, y segunda diferencia de la tendencia
+$\Delta^2\tau_t = w_t$, $\Var(w_t) = Q$, con perturbaciones independientes. Si las dos
+condiciones iniciales de la tendencia reciben una previa plana difusa, la
+verosimilitud y la penalización dan una densidad posterior proporcional a
+\[
+  \exp\Bigl(-\frac{1}{2R}\lVert\mathbf y - \boldsymbol\tau\rVert^2 - \frac{1}{2Q}\lVert D\boldsymbol\tau\rVert^2\Bigr).
+\]
+Así, $\lambda = R/Q$ y la matriz de precisión posterior es $(I + \lambda D^\top D)/R$. La media
+coincide con la moda porque la posterior es gaussiana propia, aun con la previa
+difusa inicial. Un modelo de estados causal propaga la pendiente y se actualiza con
+los datos publicados hasta el origen; el equivalente bilateral usa el suavizado, no
+sólo el filtrado. La interpretación depende del modelo de segundas diferencias, de
+los supuestos gaussianos y de las condiciones iniciales, y no valida por sí misma
+una convención fija de $\lambda$.
+
 % ---------------------------------------------------------------------
 \section{Interpretación frecuencial}
 \label{sec:frec42}
@@ -160,6 +179,7 @@ superioridad predictiva.
   \item Define el criterio HP e interpreta su penalización.
   \item Describe el límite de la tendencia cuando $\lambda$ crece.
   \item Explica por qué el HP bilateral puede producir fuga.
+  \item Demuestra que $I + \lambda D^{\top}D$ es definida positiva.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

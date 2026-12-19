@@ -231,3 +231,73 @@ if __name__ == "__main__":
     r = cap41(); print(f"Cap. 41  RMSE Kalman {r['rmse_k']:.4f}  última medición {r['rmse_u']:.4f}  P[79] {r['P'][79]:.4f}  P[99] {r['P'][99]:.4f}  P[100] {r['P'][100]:.4f}  cobertura {r['cobertura']:.2f} %")
     r = cap42(); print(f"Cap. 42  RMSE bilateral {r['rmse_bil']:.4f}  extremo {r['rmse_ext']:.4f}  revisión media {r['rev_media']:.4f}  máx {r['rev_max']:.4f}")
     r = cap43(); print(f"Cap. 43  energía {r['energia_x']:.4f} / {r['energia']:.4f}  umbral {r['umbral']:.4f}  RMSE {r['rmse_obs']:.4f} -> {r['rmse_haar']:.4f}")
+
+
+# ======================================================= v0.19: experimentos nuevos
+def escalon35(semilla=3511, n=200, n0=100, A=5.0, sigma=0.8, ventanas=(3, 11)):
+    """Escalón con ruido y medias causales: dispersión, RMSE y retardo a la mitad."""
+    rng = np.random.default_rng(semilla)
+    s = A * (np.arange(n) >= n0)
+    x = s + rng.normal(0, sigma, n)
+    r = dict(x=x, s=s, n0=n0, filtros={})
+    for M in ventanas:
+        y = lfilter(np.ones(M) / M, [1.0], x)
+        limpio = lfilter(np.ones(M) / M, [1.0], s)
+        r["filtros"][M] = dict(y=y, sd_pre=float(np.std(y[10:90])),        # índices 10–89
+                               rmse=rmse(y[10:] - s[10:]),
+                               retardo=int(np.argmax(limpio[n0:] >= A / 2)))
+    return r
+
+
+def ventanas36():
+    """Ganancia coherente y ENBW; dos tonos de 10 y 10.5 Hz con Hann y dos duraciones."""
+    from scipy.signal import get_window, find_peaks
+    N = 64
+    for w in (np.ones(N), np.hanning(N)):          # Hann simétrica
+        Gc, Beq = w.sum() / N, N * (w * w).sum() / w.sum() ** 2
+    assert np.isclose(Gc, (N - 1) / (2 * N)) and np.isclose(Beq, 3 * N / (2 * (N - 1)))
+    fs, r = 100.0, {}
+    for N in (100, 800):
+        t = np.arange(N) / fs
+        x = np.cos(2 * np.pi * 10 * t) + 0.75 * np.cos(2 * np.pi * 10.5 * t)
+        w = np.hanning(N)
+        X = np.abs(np.fft.rfft(x * w)) * 2 / w.sum()   # misma normalización de ganancia
+        f = np.fft.rfftfreq(N, 1 / fs)
+        banda = (f >= 8) & (f <= 12.5)
+        picos, _ = find_peaks(X[banda], height=0.2)
+        r[N] = dict(f=f, X=X, picos=f[banda][picos])
+    return r
+
+
+def ruptura38(semilla=3813, fs=64, N=2048, sigma=1.0, salto=4.0):
+    """Periodogramas de ruido, ruido con escalón a la mitad y diferencias."""
+    rng = np.random.default_rng(semilla)
+    e = rng.normal(0, sigma, N)
+    x = e + salto * (np.arange(N) >= N // 2)
+    out = {}
+    for nombre, z in (("ruido", e), ("salto", x), ("diferencias", np.diff(x))):
+        f, p = periodogram(z - z.mean(), fs=fs, window="boxcar", detrend=False)
+        df = f[1] - f[0]
+        out[nombre] = dict(f=f, p=p, baja=float(p[(f > 0) & (f <= 0.5)].sum() * df))
+    return out
+
+
+def rts_nivel(y, Q, R, m0=0.0, p0=0.0):
+    """Filtro de Kalman y suavizador RTS para el nivel local."""
+    M, P = kalman_nivel(y, Q, R, m0, p0)
+    Ms, Ps = M.copy(), P.copy()
+    for t in range(len(y) - 2, -1, -1):
+        pp = P[t] + Q                                   # P_{t+1|t}
+        J = P[t] / pp if pp > 0 else 0.0
+        Ms[t] = M[t] + J * (Ms[t + 1] - M[t])
+        Ps[t] = P[t] + J * J * (Ps[t + 1] - pp)
+    return M, P, Ms, Ps
+
+
+def suavizador41(semilla=4113, n=240, Q=0.09, R=1.0):
+    rng = np.random.default_rng(semilla)
+    x = np.cumsum(rng.normal(0, np.sqrt(Q), n))
+    y = x + rng.normal(0, np.sqrt(R), n)
+    M, P, Ms, Ps = rts_nivel(y, Q, R)
+    return dict(x=x, y=y, M=M, P=P, Ms=Ms, Ps=Ps, rmse_f=rmse(M - x), rmse_s=rmse(Ms - x),
+                var_f=float(P.mean()), var_s=float(Ps.mean()))

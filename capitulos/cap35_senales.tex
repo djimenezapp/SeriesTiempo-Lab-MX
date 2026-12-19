@@ -164,6 +164,29 @@ una simulación, no con pronósticos. El filtro tiene un retardo nominal de dos
 muestras que la mejora del RMSE no elimina; un filtro centrado tendría ventajas
 retrospectivas, pero no sería causal para esta tarea.
 
+\section{Compromiso entre suavizado y detección}
+\label{sec:escalon35}
+
+Para un escalón de altura $A$ que comienza en $n_0$, la media móvil causal de $M$
+muestras, con valores previos cero, produce $A(n - n_0 + 1)/M$ para
+$n_0\le n < n_0 + M - 1$ y $A$ después. Para ruido blanco de varianza $\sigma^2$, la varianza
+filtrada en ventanas completas es $\sigma^2/M$: un filtro largo reduce la varianza,
+pero tarda más en representar el cambio.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap35/fig02_escalon.pdf}
+  \caption{Escalón sintético de altura 5 con ruido y medias causales de 3 y 11
+  muestras; semilla 3511.}
+  \label{fig:escalon35}
+\end{figure}
+
+Con ruido de desviación 0.8 y el escalón en la muestra 100, la desviación antes del
+escalón (índices 10 a 89) es 0.438 con $M = 3$ y 0.196 con $M = 11$, mientras que el
+RMSE frente al escalón limpio (índices 10 a 199) es 0.526 y 0.692. El retardo para
+alcanzar la mitad del escalón limpio es de 1 y 5 muestras. La pérdida y la latencia
+admisibles se eligen según la aplicación, no sólo según el nivel de ruido.
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej35}

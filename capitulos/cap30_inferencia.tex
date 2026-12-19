@@ -89,6 +89,22 @@ fórmula independiente es $1.6/0.4 = 4$, y la de errores estándar es 2. La
 aproximación falla cerca de raíces unitarias cuando las muestras no son
 suficientemente largas.
 
+\subsection{Varianza finita y tamaño efectivo}
+\label{sec:nef30}
+
+Para un AR(1) estacionario, la razón exacta entre la varianza de la media y la de
+una muestra independiente del mismo tamaño es
+\[
+  R_n = 1 + 2\sum_{k=1}^{n-1}\Bigl(1 - \frac kn\Bigr)\phi^k ,
+\]
+y se define el tamaño efectivo descriptivo $n_{\mathrm{ef}} = n/R_n$. Cuando $n$ crece
+con $\phi = 0.65$, $R_n\to(1+\phi)/(1-\phi)\approx 4.714$; con $n = 240$ exactamente
+$R_n = 4.670$, así que la serie equivale a unas 51 observaciones independientes
+para la varianza de su media, no para cualquier estimador. Con parámetros
+conocidos y gaussianidad, $\bar Y$ es normal exacta con esa varianza finita. En
+aplicaciones $\phi$ y $\sigma^2$ deben estimarse: ignorarlo confunde el efecto de la
+estimación con el de la dependencia.
+
 % ---------------------------------------------------------------------
 \section{Errores estándar HAC}
 \label{sec:hac}
@@ -218,6 +234,33 @@ En la primera trayectoria la media es 0.088; los errores estándar son 0.0920 y
 0.1893 (independencia y HAC), con p-valores 0.3393 y 0.6418. Ninguno rechaza en
 esa trayectoria: la decisión particular no debe confundirse con las tasas de
 rechazo del experimento completo.
+
+\subsection{Potencia y calibración no son lo mismo}
+\label{sec:potencia30}
+
+En otra simulación (semilla 3013) se generan 3000 series AR(1) gaussianas de
+longitud 240, con inicio estacionario, $\phi = 0.65$ y varianza de innovación uno, y
+se contrasta $H_0\colon\mu = 0$ con medias generadoras entre 0 y 0.4, usando las mismas
+perturbaciones para todas. El contraste normal ``oráculo'' conoce la varianza
+finita exacta de la media; los otros estiman la incertidumbre con el supuesto
+i.i.d.\ o con HAC y $L = 12$ fijado de antemano.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap30/fig02_potencia.pdf}
+  \caption{Frecuencias simuladas de rechazo bajo la nula (media cero) y bajo
+  alternativas. El mayor rechazo del contraste i.i.d.\ no es mayor potencia a igual
+  nivel de error tipo I.}
+  \label{fig:potencia30}
+\end{figure}
+
+Con media cero se rechaza el 38.40, 9.57 y 4.67\,\% de las veces con el contraste
+i.i.d., HAC y el oráculo; con media 0.2, el 60.43, 29.33 y 20.63\,\%. Comparar
+potencias sin considerar sus tamaños reales lleva a conclusiones engañosas. Sólo
+el oráculo supone conocidos los parámetros del generador; HAC reduce el exceso de
+rechazos, pero sigue descalibrado en esta muestra finita. El ancho de banda no se
+elige después de ver estas tasas, como si se tratara de una evaluación
+confirmatoria.
 
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}

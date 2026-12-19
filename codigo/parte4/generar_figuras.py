@@ -62,3 +62,15 @@ pronostico(np.arange(180), y, 156, [("SARIMA", p["SARIMA seleccionado"], NARANJA
            ("Ingenuo estacional", p["Ingenuo estacional"], AQUA), ("AR(1) en nivel", p["AR(1) en nivel"], VIOLETA)],
            "cap24", "fig01_sarima", 120, "serie mensual sintética")
 print("ok")
+
+# ------------------------------------------------ cap. 24, cuatro orígenes (v0.19)
+r = M.origenes24()
+fig, ax = plt.subplots(figsize=(7.0, 3.0))
+mes = np.arange(1, 13)
+for (k, c, mk) in (("SARIMA", AZUL, "o"), ("HW", NARANJA, "s"), ("Estacional", AQUA, "^")):
+    ax.plot(mes, r["por_mes"][k], marker=mk, ms=4, color=c, label=f"{k} ({r['total'][k]:.3f})")
+ax.set_xticks(mes); ax.set_xlabel("mes del ciclo (enero = 1)"); ax.set_ylabel("MAE de cuatro orígenes")
+ax.legend(fontsize=8, loc="upper right")
+nota(fig, "Simulación SARIMA con AR estacional, semilla 2411; orígenes 156, 168, 180 y 192")
+fig.tight_layout(); guardar(fig, "cap24", "fig02_origenes")
+print("ok 24 v0.19")

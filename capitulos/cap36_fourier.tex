@@ -158,6 +158,35 @@ cuadrados es 2464 en tiempo y en frecuencia, como indica Parseval
 de $10^{-15}$. El ejemplo no estima una densidad espectral ni recupera sin error la
 amplitud del tono desalineado a partir de su bin máximo.
 
+\section{Resolución y ganancia de ventana}
+\label{sec:ganancia36}
+
+Multiplicar por una ventana en el tiempo equivale a convolucionar en frecuencia.
+Para un tono complejo alineado con un bin, la contribución a ese bin es su
+amplitud multiplicada por $\sum_n w[n]$; para un tono real se divide además entre dos
+en los bins interiores, si la imagen conjugada es despreciable. La ganancia
+coherente es $G_c = \sum_n w[n]/N$ y la anchura equivalente de ruido (ENBW, en bins)
+\[
+  B_{\mathrm{eq}} = N\,\frac{\sum_n w[n]^2}{\bigl(\sum_n w[n]\bigr)^2}.
+\]
+La ventana rectangular tiene $G_c = B_{\mathrm{eq}} = 1$; la de Hann simétrica, con
+$N > 3$, tiene $G_c = (N-1)/(2N)$ y $B_{\mathrm{eq}} = 3N/[2(N-1)]$, que se deducen de las
+sumas de cosenos. Con $N$ grande la ENBW de Hann se acerca a 1.5 bins. Esto
+distingue la normalización de amplitud de la de potencia~\cite{harris1978}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap36/fig02_ventanas.pdf}
+  \caption{Dos tonos de 10 y 10.5 Hz, muestreados a 100 Hz, con amplitudes 1 y 0.75;
+  ventana de Hann y dos duraciones.}
+  \label{fig:ventanas36}
+\end{figure}
+
+La señal corta ($N = 100$, bins de 1 Hz) muestra un solo máximo en la banda; la
+larga ($N = 800$, bins de 0.125 Hz) separa los dos tonos, con la misma normalización
+de ganancia. No es una garantía de detectar tonos débiles en presencia de ruido o
+interferencia.
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej36}

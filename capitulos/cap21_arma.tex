@@ -143,6 +143,26 @@ primer paso y la dinámica autorregresiva transmite su efecto a los siguientes.
 La varianza a tres pasos es $1 + 1 + 0.36 = 2.36$.
 \end{ejemplo}
 
+\subsection{Covarianza entre horizontes y cancelación cercana}
+\label{sec:covh21}
+
+Para $1\le h < k$, los errores de dos pronósticos emitidos en el mismo origen
+comparten las primeras $h$ innovaciones posteriores. De la representación MA
+infinita~\eqref{eq:psi},
+\[
+  \Cov(e_h, e_k) = \sigma^2\sum_{j=0}^{h-1}\psi_j\psi_{j+k-h}.
+\]
+En un ARMA(1,1) con $\phi = 0.5$ y $\theta = 0.3$, los primeros pesos son 1, 0.8 y 0.4;
+para $h = 2$, $k = 3$ y $\sigma^2 = 2$, la covarianza vale $2(0.8 + 0.8\cdot0.4) = 2.24$. La
+matriz de errores hasta un horizonte $H$ es $\sigma^2LL^\top$, con $L$ triangular inferior
+y $L_{ij} = \psi_{i-j}$ para $i\ge j$: así se simulan caminos futuros coherentes en
+lugar de un error independiente por horizonte.
+
+Si $\theta\approx-\phi$, la respuesta $\psi_j = (\phi+\theta)\phi^{j-1}$, $j\ge 1$, es pequeña.
+Por eso los dos parámetros pueden estimarse con gran variabilidad mientras su
+suma se estima con menor dispersión. El ejercicio de programación~21.5 ilustra el
+fenómeno con varias realizaciones; no es una prueba formal de identificabilidad.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab21}
@@ -189,6 +209,7 @@ al nivel habitual.
   \item Distingue pesos de impulso y coeficientes AR.
   \item ¿Por qué la ACF y la PACF no suelen truncarse ambas?
   \item ¿Por qué no basta un valor $p$ grande para declarar un buen modelo?
+  \item Explica por qué la inicialización puede afectar el criterio CSS.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

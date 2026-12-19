@@ -85,6 +85,25 @@ $\hat\sigma^2 = S/n$:
 Es una aproximación CSS, no la verosimilitud exacta con la distribución inicial
 estacionaria.
 
+\subsection{Ejemplo de verosimilitud exacta frente a condicional}
+\label{sec:exacta23}
+
+En un AR(1) gaussiano centrado con $|\phi| < 1$, $X_1\sim N(0, \sigma^2/(1-\phi^2))$. La
+densidad conjunta se factoriza en la marginal inicial y las condicionales de las
+observaciones siguientes, de modo que
+\[
+  -2\ell = n\log(2\pi\sigma^2) - \log(1-\phi^2)
+  + \frac{(1-\phi^2)x_1^2 + \sum_{t=2}^{n}(x_t - \phi x_{t-1})^2}{\sigma^2}.
+\]
+La versión condicional elimina la densidad inicial y usa $n - 1$ términos normales.
+Para $\mathbf x = (1, 2, 1)$, $\phi = 0.5$ y $\sigma^2 = 1$, los errores condicionales son
+1.5 y 0, y el cuadrado ponderado inicial es 0.75. La diferencia entre las dos
+desviaciones es $\log(2\pi) - \log 0.75 + 0.75\approx 2.8756$. La comparación usa
+parámetros fijos; no identifica los estimadores de máxima verosimilitud. Para
+ARMA generales existen algoritmos de verosimilitud exacta basados en el filtro de
+Kalman~\cite{gardner1980}; el código de este capítulo conserva la aproximación CSS
+con descarte común.
+
 % ---------------------------------------------------------------------
 \section{Criterios de información}
 \label{sec:criterios}
@@ -226,6 +245,8 @@ más estable.
   \item Distingue la verosimilitud exacta y la puntuación CSS.
   \item ¿Qué significa no rechazar Ljung--Box?
   \item Explica el conflicto observado en el laboratorio.
+  \item Explica por qué la varianza de innovación cuenta en $k$.
+  \item ¿Por qué no se elige el ganador usando la prueba?
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

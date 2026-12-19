@@ -395,3 +395,29 @@ if __name__ == "__main__":
     for nom, v in zip(METODOS34, r["prueba"]):
         print(f"         prueba     {nom:21s}", v.round(3))
     print("   elegido:", METODOS34[r["elegido"]], " D12 =", round(r["D12"], 4), " MASE =", r["mase"].round(3))
+
+
+# ======================================================= cap. 30 (v0.19)
+def potencia30(R=3000, n=240, phi=0.65, L=12, semilla=3013,
+               medias=(0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4)):
+    """Rechazos de H0: μ = 0 con t i.i.d., HAC (L fijo) y normal con varianza conocida.
+
+    AR(1) gaussiano con inicio estacionario; las mismas perturbaciones para cada media.
+    """
+    rng = np.random.default_rng(semilla)
+    e = rng.normal(size=(R, n))
+    e[:, 0] /= np.sqrt(1 - phi ** 2)                   # X_1 ~ N(0, 1/(1 − φ²))
+    X = lfilter([1.0], [1.0, -phi], e, axis=1)
+    k = np.arange(1, n)
+    Rn = 1 + 2 * np.sum((1 - k / n) * phi ** k)
+    se_or = np.sqrt(Rn / (1 - phi ** 2) / n)          # varianza finita exacta de la media
+    tasas = {"t i.i.d.": [], "HAC": [], "oráculo": []}
+    se_hac = se_hac_media(X, L)
+    se_iid = X.std(axis=1, ddof=1) / np.sqrt(n)
+    for mu in medias:
+        m = (X + mu).mean(axis=1)
+        tasas["t i.i.d."].append(100 * np.mean(2 * tdist.sf(np.abs(m / se_iid), n - 1) < .05))
+        tasas["HAC"].append(100 * np.mean(2 * norm.sf(np.abs(m / se_hac)) < .05))
+        tasas["oráculo"].append(100 * np.mean(2 * norm.sf(np.abs(m / se_or)) < .05))
+    return dict(medias=np.array(medias), tasas={k: np.array(v) for k, v in tasas.items()},
+                Rn=Rn, n_ef=n / Rn)

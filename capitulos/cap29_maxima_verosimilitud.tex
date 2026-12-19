@@ -145,6 +145,29 @@ $\ell_e \approx -7.5257$. No se declara mejor el modelo condicional por tener un
 log-verosimilitud mayor: las dos incluyen factores distintos.
 \end{ejemplo}
 
+\subsection{Perfil analítico en un AR(1) gaussiano}
+\label{sec:perfil29}
+
+Para un valor fijo de $\phi$, sean $u_t = y_t - \phi y_{t-1}$ y $a_t = 1 - \phi$ en las filas
+$t = 2, \dots, T$; en la verosimilitud exacta se añaden $u_1 = \sqrt{1-\phi^2}\,y_1$ y
+$a_1 = \sqrt{1-\phi^2}$. Con los vectores $\mathbf u$ y $\mathbf a$, la media y la varianza
+estimadas para ese $\phi$ son
+\[
+  \hat\mu(\phi) = \frac{\mathbf a^\top\mathbf u}{\mathbf a^\top\mathbf a}, \qquad
+  \hat\sigma^2(\phi) = \frac{\lVert\mathbf u - \mathbf a\hat\mu(\phi)\rVert^2}{n_*},
+\]
+con $n_* = T$ en la exacta y $T - 1$ en la condicional. En la exacta, la
+log-verosimilitud negativa perfilada es
+\[
+  \frac{T}{2}\bigl[\log(2\pi\hat\sigma^2(\phi)) + 1\bigr] - \frac12\log(1-\phi^2).
+\]
+El último término proviene del factor de la transformación inicial y no se elimina
+al optimizar sobre $\phi$; en la condicional es cero y se usa $T - 1$. La reducción
+permite optimizar en una dimensión sin perder la reestimación de los demás
+parámetros. El ejercicio de programación~29.6 usa una rejilla para localizar un
+mínimo candidato y refina el intervalo local, revisando los extremos; no garantiza
+un óptimo global en modelos generales.
+
 % ---------------------------------------------------------------------
 \section{Score, curvatura e inferencia}
 \label{sec:score29}

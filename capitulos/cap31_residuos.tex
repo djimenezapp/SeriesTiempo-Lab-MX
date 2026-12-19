@@ -89,6 +89,24 @@ observaciones no bastan para una conclusión inferencial; el ejemplo sólo ilust
 el cálculo.
 \end{ejemplo}
 
+\subsection{Dependencia de los errores a varios pasos}
+\label{sec:solape31}
+
+Aun con parámetros conocidos y modelo correcto, los errores de pronósticos
+iterados emitidos en orígenes próximos están autocorrelacionados. Para una
+caminata $Y_t = Y_{t-1} + a_t$ con innovaciones independientes de varianza $\sigma^2$, el
+error de horizonte $h$ emitido en el origen $o$ es $e_{o,h} = \sum_{j=1}^{h}a_{o+j}$. Dos
+errores emitidos a $k$ periodos de distancia comparten $h - k$ innovaciones si
+$0\le k < h$, de modo que
+\[
+  \Cov(e_{o,h}, e_{o+k,h}) = \sigma^2\max(h - k, 0).
+\]
+Con $h = 4$, $\sigma^2 = 2$ y $k = 1$, la covarianza es 6 y la correlación $6/8 = 0.75$.
+Esta autocorrelación mecánica no indica una mala especificación: para revisar
+innovaciones se usan errores de un paso, y al comparar pérdidas de varios pasos se
+reconoce el solapamiento. Lo mismo ocurre con ventanas superpuestas, como la
+incidencia semanal móvil o la demanda acumulada.
+
 % ---------------------------------------------------------------------
 \section{Contraste conjunto de Ljung--Box}
 \label{sec:ljungbox31}

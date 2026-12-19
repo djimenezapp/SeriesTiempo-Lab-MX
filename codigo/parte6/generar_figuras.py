@@ -121,3 +121,54 @@ axs[1].set_ylabel("detalle nivel 1"); axs[1].set_xlabel("muestra")
 nota(fig, "Cinco niveles Haar; umbral universal suave")
 fig.tight_layout(); guardar(fig, "cap43", "fig01_haar")
 print("ok")
+
+# ------------------------------------------------ v0.19: cap. 35 escalón
+r = S.escalon35(); k = np.arange(len(r["x"]))
+fig, ax = plt.subplots(figsize=(7.0, 2.9))
+ax.plot(k, r["x"], color=CLARO, lw=0.9, label="observada")
+ax.plot(k, r["s"], color=TEXTO, lw=1.4, label="escalón")
+ax.plot(k, r["filtros"][3]["y"], color=AZUL, lw=1.3, label="M = 3")
+ax.plot(k, r["filtros"][11]["y"], color=NARANJA, lw=1.5, label="M = 11")
+ax.set_xlim(60, 140); ax.set_xlabel("muestra"); ax.set_ylabel("amplitud")
+ax.legend(fontsize=8, loc="upper left", ncol=2)
+nota(fig, "Escalón de altura 5 con ruido de desviación 0.8; semilla 3511")
+fig.tight_layout(); guardar(fig, "cap35", "fig02_escalon")
+
+# ------------------------------------------------ v0.19: cap. 36 dos tonos
+r = S.ventanas36()
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7), sharey=True)
+for ax, N, c in zip(axs, (100, 800), (AZUL, NARANJA)):
+    d = r[N]; b = (d["f"] >= 8) & (d["f"] <= 12.5)
+    ax.plot(d["f"][b], d["X"][b], color=c, marker="o" if N == 100 else None, ms=3)
+    for f0 in (10, 10.5):
+        ax.axvline(f0, color=TEXTO2, lw=0.7, ls=":")
+    ax.set_title(f"N = {N}, separación {100 / N:g} Hz"); ax.set_xlabel("Hz")
+axs[0].set_ylabel("amplitud (Hann)")
+nota(fig, "Tonos de 10 y 10.5 Hz, amplitudes 1 y 0.75, fs = 100 Hz")
+fig.tight_layout(); guardar(fig, "cap36", "fig02_ventanas")
+
+# ------------------------------------------------ v0.19: cap. 38 ruptura
+r = S.ruptura38()
+fig, ax = plt.subplots(figsize=(7.0, 2.9))
+bordes = np.logspace(np.log10(r["ruido"]["f"][1]), np.log10(32), 40)
+for (k, c) in (("salto", NARANJA), ("ruido", TEXTO2), ("diferencias", AZUL)):
+    d = r[k]; idx = np.digitize(d["f"], bordes)
+    fm = [d["f"][idx == i].mean() for i in range(1, len(bordes)) if np.any(idx == i)]
+    pm = [d["p"][idx == i].mean() for i in range(1, len(bordes)) if np.any(idx == i)]
+    ax.loglog(fm, pm, color=c, lw=1.4, marker="o", ms=2.5, label=k)
+ax.set_xlabel("frecuencia (Hz)"); ax.set_ylabel("PSD (unidad²/Hz)")
+ax.legend(fontsize=8, loc="upper right", ncol=3)
+nota(fig, "Promedios del periodograma en bandas logarítmicas; 2048 muestras a 64 Hz; semilla 3813")
+fig.tight_layout(); guardar(fig, "cap38", "fig02_ruptura")
+
+# ------------------------------------------------ v0.19: cap. 41 suavizador
+r = S.suavizador41(); t = np.arange(len(r["x"]))
+fig, ax = plt.subplots(figsize=(7.0, 2.9))
+ax.plot(t, r["y"], ".", color=CLARO, ms=2.5, label="observación")
+ax.plot(t, r["x"], color=TEXTO, lw=1.3, label="estado")
+ax.plot(t, r["M"], color=AZUL, lw=1.1, label="filtrado")
+ax.plot(t, r["Ms"], color=NARANJA, lw=1.4, label="suavizado RTS")
+ax.set_xlabel("tiempo"); ax.set_ylabel("nivel"); ax.legend(fontsize=8, ncol=2, loc="lower left")
+nota(fig, "Nivel local, Q = 0.09, R = 1, semilla 4113")
+fig.tight_layout(); guardar(fig, "cap41", "fig02_suavizador")
+print("ok v0.19 35-41")

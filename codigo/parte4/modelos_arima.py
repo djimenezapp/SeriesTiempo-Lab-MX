@@ -306,3 +306,45 @@ if __name__ == "__main__":
           "| Theta", a["Theta"].round(4), "| Phi", a["Phi"].round(4))
     for k, (ma, rm) in r["metricas"].items():
         print(f"Cap. 24  {k:20s} MAE {ma:.3f}  RMSE {rm:.3f}")
+
+
+# ======================================================= cap. 24 (v0.19)
+def origenes24(semilla=2411, n=204, m=12):
+    """Segunda simulación: D = 1, φ = 0.4, Φ1 = 0.5; cuatro orígenes no solapados.
+
+    Órdenes SARIMA y parámetros de Holt-Winters se eligen con 144 + 12 meses y se
+    congelan; los coeficientes SARIMA se reestiman con la historia de cada origen.
+    """
+    import sys as _s, pathlib as _p
+    from itertools import product
+    _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1] / "parte3"))
+    from metodos_clasicos import holt_winters
+    w = simular_arma(n - m, 0.0, phi=(0.4,), Phi=(0.5,), m=m, semilla=semilla)
+    y = np.zeros(n)
+    y[:m] = 75 + 8 * np.sin(2 * np.pi * np.arange(m) / m)
+    for t in range(m, n):
+        y[t] = y[t - m] + w[t - m]
+    G = operador_diferencias(0, 1, m)
+
+    def sarima(hist, orden, h=12):
+        wd = diferenciar(hist, G)
+        return integrar(hist, pronosticar(wd, ajustar_css(wd, orden, m), h), G)
+
+    candidatos = [(0, 0, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1), (1, 0, 1, 0), (1, 0, 0, 1), (0, 0, 1, 0)]
+    val = {o: mae(y[144:156], sarima(y[:144], o)) for o in candidatos}
+    orden = min(val, key=val.get)
+    rejilla = list(product((.1, .2, .5, .8), (.01, .1, .3), (.1, .3, .6)))
+    vhw = {p: mae(y[144:156], holt_winters(y[:144], 12, *p, m=m)) for p in rejilla}
+    phw = min(vhw, key=vhw.get)
+    origenes = (156, 168, 180, 192)
+    err = {k: np.zeros((4, 12)) for k in ("SARIMA", "HW", "Estacional")}
+    for i, o in enumerate(origenes):
+        real = y[o:o + 12]
+        err["SARIMA"][i] = np.abs(real - sarima(y[:o], orden))
+        err["HW"][i] = np.abs(real - holt_winters(y[:o], 12, *phw, m=m))
+        err["Estacional"][i] = np.abs(real - y[o - 12:o])
+    # referencia: el orden del generador, (1,0,0)(1,1,0)12, también congelado
+    verdadero = float(np.mean([np.abs(y[o:o + 12] - sarima(y[:o], (1, 0, 1, 0))) for o in origenes]))
+    return dict(verdadero=verdadero, y=y, orden=orden, val=val, phw=phw, origenes=origenes,
+                por_mes={k: v.mean(axis=0) for k, v in err.items()},
+                total={k: float(v.mean()) for k, v in err.items()})

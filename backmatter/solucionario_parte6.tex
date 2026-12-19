@@ -1,0 +1,371 @@
+% =====================================================================
+%  Solucionario de la Parte VI (capítulos 35–42)
+% =====================================================================
+\chapter{Solucionario de la Parte VI}
+\label{sol:parte6}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 35 a 42; el capítulo 43
+queda para una versión posterior. El programa \texttt{soluciones\_parte6.py}, en la
+carpeta \texttt{codigo/soluciones}, reproduce las cifras. Todas las señales son
+sintéticas: se distingue la estimación espectral y la recuperación de estados de un
+pronóstico, los resultados con parámetros conocidos de los estimados, y los
+métodos bilaterales de los causales.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 35. Introducción al procesamiento de señales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 35}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El muestreo discretiza los instantes; la cuantización, las amplitudes, con un error
+que depende de la resolución del dispositivo.
+\item[\textbf{P2.}] Linealidad: superposición de entradas. Invariancia temporal: desplazar la entrada
+desplaza igual la salida.
+\item[\textbf{P3.}] La causalidad exige no usar valores futuros; la estabilidad BIBO, salidas acotadas para
+entradas acotadas. Un filtro causal puede ser inestable.
+\item[\textbf{P4.}] Las componentes por encima de la nueva frecuencia de Nyquist se pliegan sobre
+frecuencias bajas y ya no se distinguen de las genuinas.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{35.1}] $T_s = 1/100 = 0.01$ s.
+\item[\textbf{35.2}] $f_s/2 = 50$ Hz.
+\item[\textbf{35.3}] $2\pi(5/20) = \pi/2$ radianes por muestra.
+\item[\textbf{35.4}] Sí, con periodo fundamental $N_0 = 7$.
+\item[\textbf{35.5}] $20 - 14 = 6$ Hz (coseno de fase cero).
+\item[\textbf{35.6}] Con ventanas completas, $(3+6+9)/3 = 6$ y $(6+9+12)/3 = 9$; con ceros iniciales
+aparecen además 1 y 3.
+\item[\textbf{35.7}] $(7 - 1)/2 = 3$ muestras.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{35.8}] Con un escalón de altura 5 en la muestra 100 y ruido de desviación 0.8 (semilla 3511),
+las medias causales de 3 y 11 muestras dan RMSE 0.526 y 0.692 frente al escalón,
+desviaciones antes del cambio de 0.438 y 0.196, y alcanzan la mitad del escalón limpio
+tras 1 y 5 muestras (sección~\ref{sec:escalon35}).
+\item[\textbf{35.9}] Con tonos de 7 y 30 Hz adquiridos a 100 Hz y reducidos por 4 a 25 Hz, sin filtro el tono
+de 30 Hz aparece en 5 Hz y ambas amplitudes valen 1. Con un FIR de 101 coeficientes y
+corte de 10 Hz, tras el transitorio, las amplitudes son 1.0028 y 0.00026. El filtro va
+antes de submuestrear: el tono no se recupera de muestras ya plegadas.
+\item[\textbf{35.10}] Se auditan las marcas y la frecuencia esperada antes de interpolar. Con 600 marcas
+equiespaciadas, 12\,\% de pérdidas al azar y un hueco 250--269 (semilla 3513) quedan 510
+marcas, 90 faltantes, 63 saltos mayores que uno y un salto máximo de 22. Se conserva
+el indicador de ausencia y la reconstrucción se decide según longitud, mecanismo y
+finalidad, nunca con valores futuros para predicción.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 36. Transformada de Fourier}
+\addcontentsline{toc}{section}{Soluciones del capítulo 36}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Continua: integral en el tiempo. DTFT: suma de una secuencia infinita, frecuencia
+continua y periódica. DFT: transformación finita de $N$ muestras. FFT: algoritmo para
+calcular la DFT.
+\item[\textbf{P2.}] La componente continua no tiene pareja conjugada distinta: duplicarla contaría dos
+veces la media (lo mismo para Nyquist con $N$ par).
+\item[\textbf{P3.}] Hann reduce los lóbulos laterales y ensancha el principal; altera la ganancia y la
+anchura equivalente de ruido (sección~\ref{sec:ganancia36}).
+\item[\textbf{P4.}] Rellenar con ceros evalúa más densamente la DTFT del mismo segmento; no prolonga la
+duración informativa.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{36.1}] Para $r = e^{i2\pi(k-l)/N}\ne 1$, $\sum_{n=0}^{N-1}r^n = (1 - r^N)/(1 - r) = 0$; si $r = 1$, la suma es $N$.
+\item[\textbf{36.2}] $(4, 0, 0, 0)$: sólo componente continua.
+\item[\textbf{36.3}] $(0, 0, 4, 0)$: sólo Nyquist.
+\item[\textbf{36.4}] $100/500 = 0.2$ Hz.
+\item[\textbf{36.5}] $6/0.2 = 30$.
+\item[\textbf{36.6}] $\sum|x_n|^2 = 4$ y $\sum|X_k|^2/N = 16/4 = 4$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{36.7}] Con $N = 255$ y $f_s = 63$ Hz, nivel 2, coseno de amplitud 3 en el bin 20 y seno de
+amplitud 1.5 en el bin 127: tras dividir entre $N$ se duplican todos los bins
+positivos, incluido el último, porque con $N$ impar no hay bin de Nyquist. Se recuperan
+2, 3 y 1.5 en 0, 4.9412 y 31.3765 Hz.
+\item[\textbf{36.8}] Con los tonos de 10 y 10.5 Hz (sección~\ref{sec:ganancia36}), 100 muestras dan un solo
+máximo de 1.195 en 10 Hz; 800 muestras separan dos máximos en 10 y 10.5 Hz (1.0001
+y 0.7501).
+\item[\textbf{36.9}] Con 240 muestras de $0.05t + 2\cos(2\pi t/12)$, las amplitudes en DC, bin 1 y bin 20 son
+5.975, 3.8198 y 1.9589. Centrar sólo elimina DC; quitar la recta por regresión baja el
+bin 1 a 0.0159 y preserva el bin 20 (1.9998). En predicción, la tendencia se ajusta sin
+valores futuros.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 37. Transformada Z}
+\addcontentsline{toc}{section}{Soluciones del capítulo 37}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $X(z) = \sum_nx[n]z^{-n}$; la ROC es el conjunto de $z$ con convergencia absoluta y
+distingue secuencias con la misma expresión racional.
+\item[\textbf{P2.}] $B = z^{-1}$ invierte las raíces no nulas: polos dentro del círculo unitario en $z$
+corresponden a raíces del polinomio AR en $B$ fuera de él.
+\item[\textbf{P3.}] No: un IIR causal con respuesta al impulso absolutamente sumable es BIBO estable
+aunque dure infinitamente.
+\item[\textbf{P4.}] La cancelación elimina el polo del cociente, pero un estado de la realización puede
+seguir creciendo sin aparecer en la salida (sección~\ref{sec:interna37}).
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{37.1}] $z^{-2}$, por la propiedad selectora del impulso.
+\item[\textbf{37.2}] $|z| > 0.6$, para que la razón $0.6/z$ tenga módulo menor que uno.
+\item[\textbf{37.3}] $-(0.6)^nu[-n-1]$, con ROC $|z| < 0.6$.
+\item[\textbf{37.4}] $(0.4)^nu[n]$.
+\item[\textbf{37.5}] $1 - 0.7z^{-1} = 0$: $z = 0.7$.
+\item[\textbf{37.6}] En $z = 1$, $0.3/0.3 = 1$; en $z = -1$, $0.3/1.7 = 3/17$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{37.7}] Para $H(z) = (1-\alpha)/(1 - \alpha z^{-1})$ con $\alpha = 0.3, 0.7, 0.95$, la respuesta al escalón
+desde reposo es $1 - \alpha^{n+1}$ y alcanza el 90\,\% en los índices 1, 6 y 44; las
+ganancias en Nyquist son 0.5385, 0.1765 y 0.0256, que coinciden con la energía del
+impulso, $(1-\alpha)^2/(1-\alpha^2)$. Un polo mayor atenúa más, pero responde más lento.
+\item[\textbf{37.8}] Con $r = 0.85$ y $\omega_0 = \pi/3$, $H(z) = 1/(1 - 0.85z^{-1} + 0.7225z^{-2})$ tiene polos
+$0.425\pm0.73612i$ de módulo 0.85; el impulso empieza con $1, 0.85, 0, -0.614125,
+-0.522006, 0$ (sección~\ref{sec:polos37}) y el máximo de la ganancia en una rejilla de
+2048 frecuencias es 4.1611.
+\item[\textbf{37.9}] Con $A = \mathrm{diag}(0.5, 1.2)$, $B = (1, 0)^\top$, $C = (1, 0)$ y estado inicial $(0, 1)^\top$, la
+salida ante un impulso es $1, 0.5, 0.25, \ldots$, mientras el estado oculto vale
+$1.2, 1.44, 1.728, \ldots$: la salida estable no prueba la estabilidad de todos los
+estados.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 38. Densidad espectral de potencia}
+\addcontentsline{toc}{section}{Soluciones del capítulo 38}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La amplitud describe la magnitud de componentes armónicas; la PSD, la potencia por
+unidad de frecuencia. Integrar la PSD da potencia, no amplitud.
+\item[\textbf{P2.}] DC es su propio conjugado, igual que Nyquist con $N$ par; duplicarlo contaría dos
+veces su contribución.
+\item[\textbf{P3.}] La amplitud de un tono usa la suma de los pesos de la ventana; la PSD, la suma de sus
+cuadrados y la frecuencia de muestreo.
+\item[\textbf{P4.}] Más segmentos reducen la variabilidad, pero segmentos cortos empeoran la
+resolución; el solapamiento no equivale a independencia (sección~\ref{sec:chi38}).
+\item[\textbf{P5.}] La coherencia mide la asociación lineal entre dos series frecuencia por frecuencia;
+una fuente común o un retardo de medición la producen sin que una cause a la otra.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{38.1}] En la transformada inversa de Wiener--Khinchin, con $k = 0$, $e^{i2\pi f\cdot0} = 1$ y se obtiene
+la varianza de un proceso centrado.
+\item[\textbf{38.2}] Bilateral constante 4 por ciclo/muestra; en Hz, $4/f_s$.
+\item[\textbf{38.3}] $1/(1 - 0.5)^2 = 4$.
+\item[\textbf{38.4}] V$^2$/Hz.
+\item[\textbf{38.5}] $100/200 = 0.5$ Hz.
+\item[\textbf{38.6}] $1 + \lfloor(1000 - 200)/100\rfloor = 9$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{38.7}] Con la semilla 38 y solapamiento de 50\,\%, segmentos de 128, 256 y 512 producen 31, 15 y
+7 segmentos, separaciones de 0.5, 0.25 y 0.125 Hz y potencias integradas de 2.5551,
+2.6068 y 2.5968; todos los máximos están en 5 Hz. Se comparan espectros en unidades
+comunes, no sólo alturas de pico.
+\item[\textbf{38.8}] Sumando las densidades unilaterales en $4\le f\le 6$ Hz por el ancho del bin:
+periodograma 2.0196; Welch 128, 1.9788; Welch 256, 2.0142; Welch 512, 2.0122
+unidades cuadradas. El tono de amplitud 2 aporta una potencia media teórica de 2,
+más el ruido de la banda.
+\item[\textbf{38.9}] Con $X$ un AR(1) de coeficiente 0.6, $Y_t = X_{t-2} + V_t$ y $V$ de desviación 0.7 (semilla
+3814), la coherencia media es 0.913 en $f\le 0.05$ y 0.438 en $f\ge 0.4$, donde la señal
+pierde potencia frente al ruido. La pendiente de la fase del espectro cruzado da un
+retardo de 2.02 muestras: la coherencia detecta la relación y la fase su dirección
+temporal, sin probar causalidad.
+\item[\textbf{38.10}] Con 2048 muestras a 64 Hz y un escalón de 4 a mitad del registro (semilla 3813), la
+potencia en $0 < f\le 0.5$ Hz es 0.01073 en el ruido, 3.90051 con el escalón y 0.000122 en
+las diferencias (sección~\ref{sec:ruptura38}). Una ruptura no es un ciclo; diferenciar
+atenúa las bajas frecuencias y cambia el espectro del error.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 39. Filtros espectrales paramétricos}
+\addcontentsline{toc}{section}{Soluciones del capítulo 39}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $S(f) = \sigma^2|C(e^{-i2\pi f})|^2/|A(e^{-i2\pi f})|^2$ (bilateral), si el ARMA causal es estable.
+\item[\textbf{P2.}] El generador transforma innovaciones en la serie observada; un filtro diseñado
+transforma observaciones para estimar, atenuar o realzar componentes.
+\item[\textbf{P3.}] Bajo estacionariedad débil la covarianza sólo depende de $i - j$: cada diagonal es
+constante.
+\item[\textbf{P4.}] Puede convertir fluctuaciones muestrales en picos estrechos y dar estimaciones
+inestables; el orden se somete a evaluación y diagnóstico.
+\item[\textbf{P5.}] No: un retardo puro cambia la fase pero conserva el módulo y la PSD
+(sección~\ref{sec:identif39}).
+\item[\textbf{P6.}] $A(B)X_t$ elimina la dinámica AR identificada: en un AR bien especificado deja las
+innovaciones; en un ARMA queda la parte MA.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{39.1}] Multiplicando $X_t = \phi X_{t-1} + \epsilon_t$ por $X_{t-1}$ y tomando esperanza, $\gamma(1) = \phi\gamma(0)$; en el
+rezago cero, $\sigma^2 = \gamma(0) - \phi\gamma(1)$.
+\item[\textbf{39.2}] $\phi = 2/4 = 0.5$ y $\sigma^2 = 4 - 0.5(2) = 3$.
+\item[\textbf{39.3}] $\phi_1 = 2(0.8)\cos(\pi/2) = 0$ y $\phi_2 = -0.64$.
+\item[\textbf{39.4}] $\omega_0/(2\pi) = 1/4$ ciclos por muestra.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{39.5}] Con el generador del capítulo ($r = 0.93$, $f_0 = 0.14$, semilla 39), los órdenes 1, 2 y 8
+ubican el pico en 0, 0.1406 y 0.1387 (rejilla de 1/1024), con RMSE del log de la PSD
+frente al generador de 1.9344, 0.0288 y 0.0797 y radios máximos de 0.6323, 0.9267 y
+0.9283. El orden 2 representa mejor esta forma conocida; la PSD verdadera es un
+oráculo de simulación.
+\item[\textbf{39.6}] Con un MA(1) de coeficiente $-0.9$ (semilla 3912), la PSD bilateral verdadera vale 0.01 en
+DC y 3.61 en Nyquist. AR(1), AR(2) y AR(8) estiman en DC 0.6278, 0.3054 y 0.0467, con
+RMSE del log de la PSD de 1.1079, 0.8388 y 0.3085: un AR de orden bajo representa mal la
+atenuación, y aumentar el orden no identifica el mecanismo MA.
+\item[\textbf{39.7}] Con 1000 valores resonantes (semilla 3913), se ajustan órdenes 1, 2, 4, 8 y 12 con 600 datos
+y se validan 200 pronósticos a un paso con parámetros fijos: RMSE 2.1991, 0.9902,
+0.9892, 0.9890 y 0.9835. Se elige 12, se reestima con 800 y se congela para 200 objetivos
+de prueba: RMSE 1.0557. La selección predictiva no identifica el orden generador ni
+garantiza fidelidad espectral.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 40. Filtro de Wiener}
+\addcontentsline{toc}{section}{Soluciones del capítulo 40}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Minimizar el error cuadrático esperado entre la señal objetivo y una estimación
+lineal de las mediciones disponibles.
+\item[\textbf{P2.}] En el mínimo, $\E[\mathbf Y(s - \mathbf w^\top\mathbf Y)] = \mathbf r - R\mathbf w = \mathbf 0$: el error es ortogonal a
+cada predictor, no necesariamente independiente.
+\item[\textbf{P3.}] El cociente de las PSD se optimiza frecuencia a frecuencia sin exigir que el impulso
+sea cero en índices negativos: puede requerir mediciones futuras.
+\item[\textbf{P4.}] Cuando las medias de la señal o de las observaciones no son cero: el intercepto
+$\E s - \mathbf w^\top\E\mathbf Y$ corrige el nivel y se estima con el entrenamiento.
+\item[\textbf{P5.}] Estimar el estado actual usa la medición del instante que se reconstruye;
+pronosticar un estado futuro no dispone de ella.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{40.1}] $J = \E(s^2) - 2\mathbf w^\top\mathbf r + \mathbf w^\top R\mathbf w$; como $R$ es simétrica, $\nabla J = -2\mathbf r + 2R\mathbf w$.
+\item[\textbf{40.2}] $w = r/R = 1/4 = 0.25$.
+\item[\textbf{40.3}] $J_{\min} = 2 - r^2/R = 2 - 1/4 = 1.75$.
+\item[\textbf{40.4}] $H = 2/(2 + 6) = 0.25$.
+\item[\textbf{40.5}] $2(6)/(2 + 6) = 1.5$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{40.6}] Con una señal AR(1) de coeficiente 0.85 e innovaciones de escala 0.5, ruido unitario y
+1500 datos (semilla 4011), se ajustan longitudes 2, 5 y 12 con 700 datos y se validan
+300: RMSE 0.6057, 0.5632 y 0.5575. Se elige 12 por regla previa y, reestimado con 1000,
+su RMSE en los 500 de prueba es 0.5340. La señal limpia sólo existe en simulación.
+\item[\textbf{40.7}] Con la longitud 12 y los coeficientes entrenados, multiplicar la escala del ruido de
+prueba por 1, 2 y 3 da RMSE de Wiener de 0.5340, 0.8517 y 1.2149, frente a 0.9665,
+1.9330 y 2.8996 sin filtrar. El cambio degrada la recuperación aunque se supere la
+medición original.
+\item[\textbf{40.8}] Se alinea un sensor de referencia calibrado con error independiente, se documentan
+retardos y se separan bloques. En simulación (semillas 4013 y 4014, referencia de
+escala 0.3), el Wiener de longitud 5 entrenado con la señal limpia o con la referencia
+da RMSE contra el estado de 0.5495 y 0.5509, y contra la referencia, 0.6151 y 0.6156. El
+error de la referencia afecta la evaluación; el estado limpio sólo se observa en
+simulación.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 41. Filtro de Kalman}
+\addcontentsline{toc}{section}{Soluciones del capítulo 41}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Estado: variable latente de la dinámica. Observación: medición relacionada con el
+estado, posiblemente ruidosa.
+\item[\textbf{P2.}] Un cero sería una medición informativa que alteraría el estado; si falta el dato, se
+propaga sin actualizar.
+\item[\textbf{P3.}] El intervalo de una medición futura incorpora además la varianza $R$; el del estado no.
+\item[\textbf{P4.}] La forma de Joseph suma dos matrices semidefinidas positivas y reduce los
+problemas de redondeo y asimetría.
+\item[\textbf{P5.}] Usa mediciones posteriores a cada fecha; emplearlo como característica causal
+introduce fuga (sección~\ref{sec:suav41}).
+\item[\textbf{P6.}] $\hat{\mathbf x}_t^- = F_t\hat{\mathbf x}_{t-1}^+ + B_t\mathbf u_t$ y $P_t^- = F_tP_{t-1}^+F_t^\top + Q_t$.
+\item[\textbf{P7.}] El error posterior es $\mathbf e^+ = \mathbf e^- - K\boldsymbol\nu$; exigir
+$\E[\mathbf e^+\boldsymbol\nu^\top] = P^-H^\top - KS = 0$ da $K = P^-H^\top S^{-1}$ si $S$ es invertible.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{41.1}] $K = 2/(2 + 3) = 0.4$.
+\item[\textbf{41.2}] $5 + 0.4(10 - 5) = 7$.
+\item[\textbf{41.3}] $P^+ = (1 - 0.4)2 = 1.2$; con Joseph, $0.6^2(2) + 0.4^2(3) = 1.2$.
+\item[\textbf{41.4}] $0.5 + 5(0.2) = 1.5$ en un nivel local sin observación.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{41.5}] Con la trayectoria del capítulo (semilla 41) y $Q$ del filtro igual a 0.01, 0.09 y 0.5 (el
+generador usa 0.09), el RMSE es 0.8139, 0.7532 y 0.8231; la cobertura del 95\,\%,
+0.6000, 0.9375 y 0.9750; y la varianza en el índice 99, 0.2951, 2.0584 y 10.5. La cobertura
+de una sola trayectoria no calibra el modelo.
+\item[\textbf{41.6}] Con un nivel local $Q = 0.09$ y dos lecturas independientes, $H = (1, 1)^\top$ y
+$R = \mathrm{diag}(1, 4)$ (semilla 4112), omitiendo el sensor 1 en 60--79, el 2 en 160--179 y
+ambos en 250--259, el RMSE del estado es 0.4876 con el sensor 1 y 0.4590 con ambos;
+las coberturas, 0.970 y 0.990. Se actualiza con la subecuación disponible
+(sección~\ref{sec:sensores41}), nunca imputando cero.
+\item[\textbf{41.7}] Con 240 estados (semilla 4113), el RMSE es 0.4917 en el filtro y 0.5159 en el
+suavizado RTS, con varianzas modeladas medias de 0.2565 y 0.1486
+(sección~\ref{sec:suav41}). El suavizado reduce el riesgo esperado bajo el modelo
+correcto, no el error de cada trayectoria, y usa mediciones posteriores: como
+característica causal introduciría fuga.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 42. Filtro Hodrick--Prescott}
+\addcontentsline{toc}{section}{Soluciones del capítulo 42}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Minimizar $\lVert\mathbf y - \boldsymbol\tau\rVert^2 + \lambda\lVert D\boldsymbol\tau\rVert^2$, con $D$ de segundas diferencias: se
+penalizan los cambios de pendiente, no los niveles constantes ni las rectas.
+\item[\textbf{P2.}] Como el núcleo de $D$ son las rectas, la solución converge a la proyección ortogonal
+de $\mathbf y$ sobre ese subespacio (la recta de mínimos cuadrados).
+\item[\textbf{P3.}] Los coeficientes de $(I + \lambda D^\top D)^{-1}$ dependen de observaciones posteriores a la fecha
+de interés; usarlo como predictor histórico cruza la frontera informativa.
+\item[\textbf{P4.}] Para $\mathbf a\ne\mathbf 0$, $\mathbf a^\top(I + \lambda D^\top D)\mathbf a = \lVert\mathbf a\rVert^2 + \lambda\lVert D\mathbf a\rVert^2 > 0$ si $\lambda\ge 0$.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{42.1}] $\boldsymbol\tau = \mathbf y$ y el ciclo es cero.
+\item[\textbf{42.2}] $(1 - 6 + 5, 3 - 10 + 7)^\top = (0, 0)^\top$.
+\item[\textbf{42.3}] $H_\tau(0) = 1$ (filtro bilateral idealizado).
+\item[\textbf{42.4}] $1/(1 + 16) = 1/17$.
+\item[\textbf{42.5}] $1600(12/4)^4 = 129\,600$, como convención de ajuste de frecuencia.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{42.6}] Con la semilla 42 y $\lambda = 100$, 1600 y 10\,000, desde la muestra 11: RMSE bilateral de 0.5487,
+0.2704 y 0.2699; del extremo por prefijo, 1.4349, 0.8696 y 0.7665; revisión absoluta
+media de 0.9507, 0.7287 y 0.6222. No elige un $\lambda$ operativo: usa la tendencia latente
+y la muestra completa para evaluar.
+\item[\textbf{42.7}] Con 120 fechas, tendencia $20 + 0.15t + 5\cdot\mathbb 1(t\ge70)$ y ruido 0.6 (semilla 4212), para
+$\lambda = 1600$ la revisión tiene MAE 0.3734 y máximo 2.0330 en 109 fechas comunes. El
+componente bilateral anticipa parcialmente la ruptura; el extremo sólo conoce el
+pasado y el presente. La revisión no es un error de pronóstico.
+\item[\textbf{42.8}] Con el estado $(\tau, \beta)^\top$, $F = \begin{psmallmatrix}1 & 1\\ 0 & 1\end{psmallmatrix}$, $H = (1, 0)$,
+$Q = \mathrm{diag}(0.05, 0.002)$ y $R = 0.36$, fijados de forma ilustrativa
+(sección~\ref{sec:map42}), en la serie con ruptura del ejercicio anterior el RMSE en
+fechas comunes es 0.6362 para el HP extremo, 0.4914 para el Kalman causal y 0.6388 para
+el HP bilateral. No es una comparación con parámetros optimizados ni prueba que
+Kalman gane siempre.
+\solpfin

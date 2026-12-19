@@ -96,6 +96,24 @@ La potencia integrada corresponde a la media ponderada de cuadrados del segmento
 La normalización para PSD usa la \emph{energía} de la ventana, no la suma de pesos
 empleada para la amplitud coherente de un tono.
 
+\subsection{Incertidumbre de una densidad estimada}
+\label{sec:chi38}
+
+Para ruido blanco gaussiano, en los bins interiores de una DFT rectangular, las
+partes real e imaginaria son normales independientes de varianza $N\sigma^2/2$. En
+frecuencia normalizada, el periodograma bilateral se distribuye como
+$S(f)\chi^2_2/2$: su varianza es $S(f)^2$ aunque $N$ crezca, por lo que una estimación
+puntual cruda es muy ruidosa. Con $K$ segmentos independientes, en este caso
+ideal, el promedio se distribuye como $S(f)\chi^2_{2K}/(2K)$. Si $q_{a,\nu}$ es el cuantil
+$a$ de la ji cuadrada con $\nu$ grados de libertad, el intervalo de nivel $1 - \alpha$ para
+$S(f)$ es
+\[
+  \left[\frac{2K\hat S(f)}{q_{1-\alpha/2,\,2K}},\ \frac{2K\hat S(f)}{q_{\alpha/2,\,2K}}\right].
+\]
+Con ventanas solapadas o espectros no planos esos grados de libertad no se aplican
+directamente: intervienen la correlación entre segmentos y el suavizado espectral.
+Las bandas puntuales tampoco controlan la exploración de muchas frecuencias.
+
 % ---------------------------------------------------------------------
 \section{Método de Welch}
 \label{sec:welch}
@@ -182,6 +200,25 @@ teórico $2^2/2 + 0.8^2 = 2.64$); la de Welch es 2.6068, porque estima la potenc
 promedio de segmentos ponderados. El tono es determinista: el objetivo es ilustrar
 registros finitos, no estimar la densidad de un proceso de fase aleatoria.
 
+\section{Efecto de una ruptura de nivel}
+\label{sec:ruptura38}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap38/fig02_ruptura.pdf}
+  \caption{Periodogramas de ruido blanco, del mismo ruido con un escalón de cuatro
+  unidades y de las diferencias del registro con escalón; semilla 3813.}
+  \label{fig:ruptura38}
+\end{figure}
+
+Con 2048 muestras a 64 Hz y ruido de varianza uno, la potencia en la banda
+$0 < f\le 0.5$ Hz pasa de 0.0107 a 3.9005 al añadir un salto de cuatro unidades en el
+punto medio; al diferenciar baja a 0.00012. La diferencia también modifica el
+espectro del ruido, porque el operador tiene ganancia cuadrática
+$4\sin^2(\pi f/f_s)$. Un pico de baja frecuencia puede deberse a una ruptura y no a un
+ritmo recurrente, y ninguna reducción por diferenciación prueba que el registro
+resultante sea estacionario.
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej38}
@@ -218,6 +255,7 @@ por ciclo/muestra). \textbf{38.3} 4. \textbf{38.4} V$^2$/Hz. \textbf{38.5} 0.5~H
   \item Integra la potencia estimada entre 4 y 6 Hz.
   \item Simula $Y_t = X_{t-2} + V_t$ y estima la coherencia y la fase con
   \texttt{scipy.signal.coherence} y \texttt{csd}.
+  \item Simula un salto de nivel y discute cómo afecta al espectro.
 \end{ejercicios}
 
 % ---------------------------------------------------------------------

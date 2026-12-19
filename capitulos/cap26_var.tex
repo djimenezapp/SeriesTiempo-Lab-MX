@@ -135,6 +135,25 @@ La segunda predicción usa las dos componentes de la primera, no los valores
 reales desconocidos del siguiente periodo.
 \end{ejemplo}
 
+\subsection{Covarianzas entre variables y horizontes}
+\label{sec:covh26}
+
+En un VAR(1) centrado con parámetros conocidos, sean $\mathbf e_h$ y $\mathbf e_k$ los
+errores vectoriales con $k = h + d$, $d\ge 0$. Por la recursión,
+\[
+  \mathbf e_k = A^d\mathbf e_h + \sum_{j=0}^{d-1}A^j\boldsymbol\varepsilon_{T+k-j},
+\]
+y la suma nueva no se correlaciona con $\mathbf e_h$, de modo que
+\[
+  \Cov(\mathbf e_h, \mathbf e_k) = \Omega_h(A^d)^\top .
+\]
+Con $d = 0$ se recupera $\Omega_h$. Para un sistema diagonal con $A = \mathrm{diag}(0.5, 0.4)$ y
+$\Sigma = I$, la covarianza entre los errores a dos y tres pasos es
+$\mathrm{diag}(0.625, 0.464)$: los errores de un mismo camino futuro dependen entre sí
+aunque cada innovación sea independiente. En un VARX con covariables futuras no
+observadas se añade la propagación de su error a través de $A$ y $C$, no sólo la
+varianza de las innovaciones de la respuesta.
+
 % ---------------------------------------------------------------------
 \section{VARX y escenarios}
 \label{sec:varx}
@@ -153,7 +172,8 @@ predictor externo contiene tendencia u otro patrón no estacionario.
 \section{Causalidad de Granger y respuesta a impulsos}
 \label{sec:granger}
 
-Una serie aporta \textbf{causalidad en el sentido de Granger} respecto de otra
+A partir de la noción predictiva de Granger~\cite{granger1969}, una serie aporta
+\textbf{causalidad en el sentido de Granger} respecto de otra
 cuando sus rezagos mejoran la información predictiva condicional a los demás
 regresores, bajo la especificación del modelo. En un VAR, la hipótesis de
 exclusión se contrasta sobre los coeficientes cruzados. Esto no prueba un efecto
@@ -238,6 +258,7 @@ para fines docentes, no una selección de orden a partir de la prueba.
   \item Explica la diferencia entre innovaciones correlacionadas e
   interacciones rezagadas.
   \item ¿Qué afirma y qué no afirma la causalidad de Granger?
+  \item Explica por qué la descomposición de Cholesky depende del orden de las variables.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

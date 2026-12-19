@@ -94,6 +94,25 @@ $9/10 = 0.9$ en ambos casos: intercambiar las potencias conserva el producto
 dividido entre la suma.
 \end{ejemplo}
 
+\subsection{Ejemplo poblacional de filtro causal}
+\label{sec:pobl40}
+
+Sea $s_t = \phi s_{t-1} + \epsilon_t$ estacionario, $|\phi| < 1$, con varianza de innovación $q$, y
+ruido de medición blanco e independiente de varianza $R_v$. Entonces
+$V_s = q/(1 - \phi^2)$ y, con $M$ mediciones disponibles,
+\[
+  R_{ij} = V_s\phi^{|i-j|} + R_v\delta_{ij}, \qquad r_i = V_s\phi^i, \qquad i, j = 0, \dots, M-1 .
+\]
+Para $M = 1$, $w = V_s/(V_s + R_v)$ y
+\[
+  J_{\min} = V_s - \frac{V_s^2}{V_s + R_v} = \frac{V_sR_v}{V_s + R_v}.
+\]
+Con $q = 0.25$, $\phi = 0.8$ y $R_v = 1$: $V_s = 0.69444$, $w = 0.40984$ y el error mínimo
+también es 0.40984. Al añadir mediciones a la clase de estimadores lineales, el
+mínimo poblacional no aumenta, porque al nuevo predictor se le puede asignar peso
+cero; en muestras finitas, estimar más coeficientes sí puede aumentar el error de
+prueba. Por eso la longitud se elige con validación.
+
 % ---------------------------------------------------------------------
 \section{Diseño causal con referencia y validación}
 \label{sec:causal40}

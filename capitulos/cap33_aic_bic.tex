@@ -84,6 +84,30 @@ del BIC ($2\log 100 = 9.21$). Si el objetivo es pronosticar, la validación temp
 ofrece evidencia adicional.
 \end{ejemplo}
 
+\subsection{Umbral de mejora para modelos anidados}
+\label{sec:umbral33}
+
+Sea A un modelo restringido y B uno ampliado con $d = k_B - k_A > 0$ parámetros
+adicionales, y sea $G = 2(\hat\ell_B - \hat\ell_A)$. Entonces
+\[
+  \mathrm{AIC}_B - \mathrm{AIC}_A = 2d - G, \qquad
+  \mathrm{BIC}_B - \mathrm{BIC}_A = d\log n - G .
+\]
+Con $n = 300$, $d = 1$ y $G = 4$, el AIC prefiere el ampliado (diferencia $-2$) y el BIC
+el restringido (diferencia 1.704). Esto no implica que el modelo más parsimonioso
+tenga menor error de predicción en cada realización.
+
+Si las log-verosimilitudes son comparables, las diferencias
+$\Delta_i = \mathrm{AIC}_i - \min_j\mathrm{AIC}_j$ dan pesos relativos
+\[
+  w_i = \frac{e^{-\Delta_i/2}}{\sum_j e^{-\Delta_j/2}} .
+\]
+Con diferencias 0, 2 y 8 se obtienen 0.721, 0.265 y 0.013. Son pesos que dependen
+del conjunto de candidatos y de una aproximación de información, no
+probabilidades de que cada modelo sea verdadero. Si se combinan predicciones con
+ellos, los pesos se estiman sin los datos de prueba y la combinación se evalúa
+como otro candidato.
+
 % ---------------------------------------------------------------------
 \section{Corrección de muestra pequeña}
 \label{sec:aicc}
