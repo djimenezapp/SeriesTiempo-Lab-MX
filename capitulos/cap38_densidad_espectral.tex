@@ -1,0 +1,230 @@
+% =====================================================================
+%  Capítulo 38. Densidad espectral de potencia y espectros cruzados
+% =====================================================================
+\chapter{Densidad espectral de potencia y espectros cruzados}
+\label{cap:psd}
+
+\begin{objetivos}
+Al terminar este capítulo podrás relacionar la autocovarianza con el espectro;
+distinguir energía, amplitud y densidad de potencia; construir periodogramas con
+normalización física; aplicar el método de Welch, e interpretar la coherencia y la
+fase entre dos series.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{3.1.1} \emph{Densidad
+espectral}, \prog{3.2} \emph{Estimación espectral}, \prog{3.2.2} \emph{No
+paramétrica} y \prog{3.3} \emph{Series múltiples y espectros cruzados}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Cómo se distribuye la variabilidad}
+\label{sec:distrib38}
+\temario{\prog{3.1.1}}
+
+El análisis de Fourier de una trayectoria finita no equivale a estimar la
+distribución de potencia de un proceso. En una serie estacionaria de segundo
+orden, el \textbf{espectro} caracteriza cómo se reparte la varianza entre
+frecuencias, incluidos patrones oscilatorios que pueden no ser visibles en el
+tiempo. Para una secuencia real de media $\mu$ y autocovarianza $\gamma(k)$, si
+$\sum_k|\gamma(k)| < \infty$, la densidad en ciclos por muestra es
+\begin{equation}
+  S_x(f) = \sum_{k=-\infty}^{\infty}\gamma(k)e^{-i2\pi fk},\qquad -\tfrac12\le f\le\tfrac12 .
+  \label{eq:psd38}
+\end{equation}
+Por la relación de Wiener--Khinchin, su inversa es
+\begin{equation}
+  \gamma(k) = \int_{-1/2}^{1/2}S_x(f)e^{i2\pi fk}\,df ,
+\end{equation}
+y en particular $\gamma(0) = \int S_x(f)\,df$. La densidad es real, no negativa y
+par. Existen procesos estacionarios cuyas medidas espectrales contienen átomos
+(\emph{líneas espectrales}); una sinusoide de fase aleatoria uniforme las produce.
+
+% ---------------------------------------------------------------------
+\section{Espectros de procesos básicos}
+\label{sec:basicos38}
+
+Si $\gamma(0) = \sigma^2$ y $\gamma(k) = 0$ en otros rezagos, $S_x(f) = \sigma^2$: el
+ruido blanco tiene espectro plano, aunque ello no implica independencia de orden
+superior. Para el AR(1) causal $X_t = \phi X_{t-1} + \varepsilon_t$, $|\phi| < 1$, con
+$H(z) = 1/(1 - \phi z^{-1})$, el filtrado de ruido blanco da
+\begin{equation}
+  S_x(f) = \frac{\sigma_\varepsilon^2}{1 - 2\phi\cos(2\pi f) + \phi^2}.
+  \label{eq:ar1psd}
+\end{equation}
+Con $\phi = 0.8$ e innovación de varianza uno, $S_x(0) = 1/0.04 = 25$ y
+$S_x(0.5) = 1/3.24 \approx 0.3086$; la integral bilateral es $1/(1 - 0.64) = 2.7778$,
+la varianza marginal. Un AR(1) con coeficiente positivo enfatiza las bajas
+frecuencias; uno negativo, las cercanas a Nyquist.
+
+% ---------------------------------------------------------------------
+\section{Unidades y periodograma}
+\label{sec:period38}
+\temario{\prog{3.2}}
+
+Con frecuencia de muestreo $f_s$, la densidad bilateral por Hz es
+$S_x(f/f_s)/f_s$. Para $N$ observaciones centradas y su DFT $X[k]$ (capítulo~36), el
+\textbf{periodograma} bilateral en los bins $f_k = kf_s/N$ es
+\begin{equation}
+  I(f_k) = \frac{|X[k]|^2}{Nf_s},
+\end{equation}
+en unidades de amplitud al cuadrado por Hz. Con $\Delta f = f_s/N$, la suma
+$\sum_kI(f_k)\Delta f$ sobre los $N$ bins es $\sum_n|x_n|^2/N$ por Parseval. La
+amplitud unilateral de la DFT y la PSD no se obtienen elevando al cuadrado la misma
+escala: hay que considerar el ancho del bin. Para señales reales, la versión
+unilateral duplica los bins positivos interiores, excepto DC y Nyquist (si $N$ es
+par); así se conserva la potencia total.
+
+\begin{ejemplo}{Densidad en el bin de Nyquist}{nyq38}
+Para $x = (1, -1, 1, -1)$ a 4 Hz, $N = 4$ y $X[2] = 4$. La densidad en el bin de
+Nyquist de 2 Hz es $16/(4\cdot 4) = 1$ unidad cuadrada por Hz y no se duplica. Con
+$\Delta f = 1$ Hz, la potencia total es 1, igual a la media de los cuadrados.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Ventanas, sesgo y variabilidad}
+\label{sec:vent38}
+
+El periodograma muestra alta variabilidad entre bins incluso con muestras largas:
+en una frecuencia interior fija, su valor crudo no es un estimador consistente de
+la densidad. Una ventana $w_n$ cambia la fuga y el ancho de banda efectivo; la
+normalización bilateral para densidad es
+\begin{equation}
+  I_w(f_k) = \frac{\bigl|\sum_nw_nx_ne^{-i2\pi kn/N}\bigr|^2}{f_s\sum_nw_n^2}.
+\end{equation}
+La potencia integrada corresponde a la media ponderada de cuadrados del segmento.
+La normalización para PSD usa la \emph{energía} de la ventana, no la suma de pesos
+empleada para la amplitud coherente de un tono.
+
+% ---------------------------------------------------------------------
+\section{Método de Welch}
+\label{sec:welch}
+\temario{\prog{3.2.2}}
+
+Welch~\cite{welch1967} propuso promediar periodogramas modificados calculados en
+segmentos. Para longitud $L$, desplazamiento $D$ y
+$K = 1 + \lfloor(N - L)/D\rfloor$ segmentos completos,
+\begin{equation}
+  \hat S(f) = \frac1K\sum_{j=1}^{K}I_{w,j}(f).
+\end{equation}
+El solapamiento aprovecha más datos, pero los segmentos no son independientes y
+no multiplica por $K$ los grados de libertad. Reducir $L$ promedia más segmentos a
+costa de una separación de bins más gruesa, $f_s/L$: es el compromiso entre
+variabilidad y resolución. Ventana, solapamiento, eliminación de tendencia y
+unidades deben especificarse para reproducir el análisis. La potencia en una banda
+$B$ se aproxima con $\Delta f\sum_{k\in B}\hat S(f_k)$, definiendo cómo se incluyen los
+límites.
+
+% ---------------------------------------------------------------------
+\section{Espectros cruzados, coherencia y fase}
+\label{sec:cruzado}
+\temario{\prog{3.3}}
+
+Para dos series conjuntamente estacionarias con covarianza cruzada
+$\gamma_{xy}(k) = \Cov(X_{t+k}, Y_t)$, el \textbf{espectro cruzado} es
+\begin{equation}
+  S_{xy}(f) = \sum_k\gamma_{xy}(k)e^{-i2\pi fk} = C_{xy}(f) - i\,Q_{xy}(f),
+\end{equation}
+donde la parte real $C_{xy}$ es el \textbf{coespectro} y $Q_{xy}$ el espectro de
+cuadratura. A diferencia de la PSD, es complejo. La \textbf{coherencia} cuadrada
+\begin{equation}
+  \kappa^2_{xy}(f) = \frac{|S_{xy}(f)|^2}{S_x(f)S_y(f)}\in[0, 1]
+\end{equation}
+es el análogo, frecuencia por frecuencia, de un coeficiente de determinación, y la
+\textbf{fase} $\arg S_{xy}(f)$ indica qué serie adelanta a la otra en esa banda.
+
+\begin{ejemplo}{Retardo de un periodo con ruido}{coher38}
+Sea $Y_t = X_{t-1} + V_t$, con $X$ y $V$ ruidos blancos independientes de varianza 1.
+Entonces $\gamma_{yx}(1) = 1$ es la única covarianza cruzada no nula, así que
+$|S_{xy}(f)| = 1$ y su fase es lineal en $f$, con pendiente $2\pi$ por ciclo: un
+retardo de una muestra. Como $S_x = 1$ y $S_y = 2$, la coherencia es $1/2$ en todas las
+frecuencias: la mitad de la varianza de $Y$ en cada banda es explicable linealmente
+por $X$.
+\end{ejemplo}
+
+La coherencia muestral sin promediar vale 1 trivialmente; por eso se estima con
+segmentos (Welch) o con suavizado, como en \texttt{scipy.signal.coherence}. Una
+coherencia alta no implica causalidad, y la fase sólo se interpreta donde la
+coherencia es apreciable.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab38}
+
+Se genera una señal de 2048 muestras a 64 Hz: coseno de 5 Hz con amplitud 2 y
+ruido normal de desviación estándar 0.8 (semilla 38). Se resta la media global y se
+calculan el periodograma rectangular y Welch con ventana de Hann de 256 muestras y
+solapamiento de 128, sin quitar tendencia por segmento.
+
+\begin{codigo}[procesamiento\_senales.py]
+x = x - x.mean()
+f, p = periodogram(x, fs=fs, window="boxcar", detrend=False)
+fw, pw = welch(x, fs=fs, window="hann", nperseg=256, noverlap=128, detrend=False)
+assert np.isclose(p.sum() * fs / N, np.mean(x * x))
+\end{codigo}
+
+\begin{salida}
+Cap. 38  media cuadrática 2.6149  integral periodograma 2.6149  integral Welch 2.6068  picos 5.0 / 5.0 Hz  segmentos 15
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap38/fig01_psd}
+  \caption{Periodograma y estimación de Welch del mismo registro. El eje
+  logarítmico facilita examinar el fondo de ruido.}
+  \label{fig:psd38}
+\end{figure}
+
+Ambos máximos están en 5 Hz. La separación de bins es 0.03125 Hz en el
+periodograma y 0.25 Hz en Welch, que usa 15 segmentos completos. La integral del
+periodograma sin ventana coincide con la media cuadrática, 2.6149 (cerca del valor
+teórico $2^2/2 + 0.8^2 = 2.64$); la de Welch es 2.6068, porque estima la potencia
+promedio de segmentos ponderados. El tono es determinista: el objetivo es ilustrar
+registros finitos, no estimar la densidad de un proceso de fase aleatoria.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej38}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue amplitud espectral y densidad de potencia.
+  \item ¿Por qué no se duplica DC en la PSD unilateral?
+  \item Explica la diferencia entre la normalización de amplitud y la de PSD.
+  \item Explica el compromiso de Welch.
+  \item ¿Qué mide la coherencia y por qué no prueba causalidad?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Intermedio} Deriva la identidad $\gamma(0) = \int S(f)\,df$.
+  \item \nivel{Básico} Calcula la densidad del ruido blanco de varianza 4.
+  \item \nivel{Básico} Calcula $S(0)$ para un AR(1) con $\phi = 0.5$ e innovación
+  de varianza 1.
+  \item \nivel{Básico} ¿Cuáles son las unidades para un sensor que mide voltios?
+  \item \nivel{Básico} Calcula el ancho de bin si $f_s = 100$ Hz y $N = 200$.
+  \item \nivel{Básico} Calcula el número de segmentos con $N = 1000$, $L = 200$ y
+  $D = 100$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{38.1} Evaluar la inversa en $k = 0$. \textbf{38.2} 4 (bilateral,
+por ciclo/muestra). \textbf{38.3} 4. \textbf{38.4} V$^2$/Hz. \textbf{38.5} 0.5~Hz.
+\textbf{38.6} 9.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite el laboratorio con segmentos de longitud 128 y 512.
+  \item Integra la potencia estimada entre 4 y 6 Hz.
+  \item Simula $Y_t = X_{t-2} + V_t$ y estima la coherencia y la fase con
+  \texttt{scipy.signal.coherence} y \texttt{csd}.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy38}
+
+Compara los espectros de dos registros sintéticos con la misma frecuencia de
+muestreo pero distinta dispersión y periodicidad. Reporta potencias por bandas,
+detalles de ventanas y limitaciones de la inferencia. No interpretes un pico como
+evidencia causal sin un mecanismo y una validación independientes.

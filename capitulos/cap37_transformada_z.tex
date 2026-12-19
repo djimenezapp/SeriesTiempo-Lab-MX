@@ -1,0 +1,195 @@
+% =====================================================================
+%  Capítulo 37. Transformada Z
+% =====================================================================
+\chapter{Transformada Z}
+\label{cap:transz}
+
+\begin{objetivos}
+Al terminar este capítulo podrás definir la transformada Z bilateral y su región de
+convergencia; relacionar diferencias, convolución y respuesta en frecuencia;
+analizar polos, ceros, causalidad y estabilidad, e implementar un filtro recursivo.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo completa \prog{3.4.1} \emph{Filtros
+lineales} con los filtros recursivos (IIR) y conecta la estabilidad de los
+sistemas con la de los modelos AR de la Parte~IV.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Del tiempo discreto al plano complejo}
+\label{sec:plano37}
+
+La transformada de Fourier estudia las frecuencias sobre el círculo unitario. La
+transformada Z amplía esta representación al plano complejo y permite analizar
+sistemas descritos por ecuaciones en diferencias; es especialmente útil para
+comprender la estabilidad de una dinámica autorregresiva y el efecto de una
+realimentación. Para una secuencia $x[n]$, $n\in\mathbb{Z}$, la transformada
+bilateral es
+\begin{equation}
+  X(z) = \sum_{n=-\infty}^{\infty}x[n]z^{-n},\qquad z\in\mathbb{C}.
+\end{equation}
+La \textbf{región de convergencia} (ROC) contiene los $z$ donde la serie converge
+absolutamente y forma parte de la descripción: una expresión algebraica sin ROC
+puede representar secuencias distintas. Con $z = re^{i\omega}$, la transformación
+combina la ponderación exponencial $r^{-n}$ y la oscilación $e^{-i\omega n}$; la DTFT
+se obtiene con $r = 1$ si esa circunferencia pertenece a la ROC~\cite{oppenheim2014}.
+
+% ---------------------------------------------------------------------
+\section{Pares elementales y región de convergencia}
+\label{sec:roc}
+
+Sea $u[n] = 1$ para $n\ge 0$ y cero en otro caso. Para $x[n] = a^nu[n]$,
+\begin{equation}
+  X(z) = \sum_{n=0}^{\infty}(a/z)^n = \frac{1}{1 - az^{-1}},\qquad |z| > |a|,
+\end{equation}
+porque la suma geométrica exige $|a/z| < 1$. La secuencia $x[n] = -a^nu[-n-1]$
+tiene la misma expresión racional, pero con ROC $|z| < |a|$: al sustituir $m = -n$,
+$-\sum_{m=1}^{\infty}(z/a)^m = z/(z-a)$ en esa región. Ambas tienen un polo en $a$;
+sólo la primera es causal. Para una secuencia de soporte finito, la ROC cubre todo
+punto finito no nulo; en particular, $\mathcal{Z}\{\delta[n-n_0]\} = z^{-n_0}$.
+
+% ---------------------------------------------------------------------
+\section{Propiedades y transformación inversa}
+\label{sec:prop37}
+
+Por linealidad, $\mathcal{Z}\{ax + by\} = aX + bY$ en la intersección de las ROC.
+Por cambio de índice,
+\begin{equation}
+  \mathcal{Z}\{x[n-k]\} = z^{-k}X(z),
+\end{equation}
+y la convolución satisface $\mathcal{Z}\{h * x\} = H(z)X(z)$ cuando el
+intercambio de sumas es válido. Estas propiedades convierten operaciones sobre
+secuencias en operaciones algebraicas. La inversión formal es
+$x[n] = \frac{1}{2\pi i}\oint_C X(z)z^{n-1}dz$, con $C$ una curva cerrada dentro de
+la ROC; en casos racionales se usan fracciones parciales y la expansión apropiada
+para esa región.
+
+\begin{ejemplo}{Inversión por fracciones parciales}{inv37}
+Dado
+\[
+  X(z) = \frac{1}{(1 - 0.5z^{-1})(1 - 0.25z^{-1})},\qquad |z| > 0.5,
+\]
+las fracciones parciales son $2/(1 - 0.5z^{-1}) - 1/(1 - 0.25z^{-1})$. Por tanto,
+$x[n] = [2(0.5)^n - (0.25)^n]u[n]$, con primeros valores 1, 0.75 y 0.4375, que
+también se obtienen al convolucionar las dos secuencias geométricas.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Ecuaciones en diferencias y función de transferencia}
+\label{sec:transfer37}
+
+Un sistema LTI en reposo inicial descrito por
+$y[n] - \sum_{j=1}^{p}a_jy[n-j] = \sum_{j=0}^{q}b_jx[n-j]$ tiene función de
+transferencia
+\begin{equation}
+  H(z) = \frac{Y(z)}{X(z)} = \frac{\sum_{j=0}^{q}b_jz^{-j}}{1 - \sum_{j=1}^{p}a_jz^{-j}} .
+  \label{eq:transfer37}
+\end{equation}
+La relación presupone condiciones iniciales nulas; para condiciones no nulas se
+usan términos adicionales (transformada unilateral). Los polos y ceros se obtienen
+tras cancelar factores comunes, y debe distinguirse la estabilidad
+entrada-salida de la estabilidad interna de una realización no mínima.
+
+Para un sistema racional causal, la ROC está fuera del polo de mayor módulo, y la
+estabilidad BIBO exige que el círculo unitario pertenezca a ella: todos los polos
+efectivos deben estar dentro del círculo.
+
+\begin{cuidado}
+En los modelos AR con operador de rezago $B$, el polinomio
+$1 - a_1B - \cdots - a_pB^p$ usa la convención inversa: sus \emph{raíces} deben
+quedar fuera del círculo unitario (capítulo~19). No hay contradicción: $B = z^{-1}$,
+así que un polo $z_0$ con $|z_0| < 1$ corresponde a una raíz $1/z_0$ fuera del
+círculo.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Respuesta en frecuencia y filtrado}
+\label{sec:respfrec37}
+
+La ganancia y la fase son $|H(e^{i\omega})|$ y $\arg H(e^{i\omega})$. Por ejemplo,
+\begin{equation}
+  H(z) = \frac{1-\alpha}{1 - \alpha z^{-1}},\qquad 0 < \alpha < 1,
+\end{equation}
+representa el suavizado recursivo $y[n] = (1-\alpha)x[n] + \alpha y[n-1]$: el
+suavizado exponencial simple del capítulo~16 con constante $1-\alpha$. Su ganancia
+en $\omega = 0$ es uno y en $\omega = \pi$ es $(1-\alpha)/(1+\alpha)$; cuanto mayor
+es $\alpha$, mayor la atenuación y más lenta la respuesta a cambios de nivel. Su
+impulso $h[n] = (1-\alpha)\alpha^nu[n]$ es absolutamente sumable aunque de duración
+infinita: es un filtro \textbf{IIR}. Un FIR causal con coeficientes finitos es
+siempre BIBO estable; pero la estabilidad no basta para detectar eventos: la fase,
+el retardo y la distorsión de amplitudes también importan.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab37}
+
+Se implementa $H(z) = 0.2/(1 - 0.8z^{-1})$. La respuesta al impulso se obtiene con
+la ecuación recursiva desde estado cero, y la respuesta en frecuencia sustituyendo
+$z = e^{i\omega}$.
+
+\begin{codigo}[procesamiento\_senales.py]
+a = np.array([1.0, -0.8]); b = np.array([0.2])
+h = lfilter(b, a, np.r_[1.0, np.zeros(39)])
+assert np.allclose(h, 0.2 * 0.8 ** np.arange(40))
+w, H = freqz(b, a, worN=512, include_nyquist=True)
+\end{codigo}
+
+\begin{salida}
+Cap. 37  polo 0.80  ganancia 0: 1.0000  pi: 0.1111  h[:5] [0.2 0.16 0.128 0.1024 0.08192]  energía 0.11111
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap37/fig01_respuesta}
+  \caption{Impulso causal decreciente y ganancia del filtro recursivo.}
+  \label{fig:resp37}
+\end{figure}
+
+El polo está en 0.8; la ganancia en 0 es 1 y en Nyquist es $0.2/1.8 = 1/9$. La
+energía teórica del impulso es $0.04/(1 - 0.64) = 0.11111$, reproducida con 40
+términos salvo error de truncamiento. El filtro es causal y estable; no se ajustaron
+parámetros ni se evaluaron pronósticos.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej37}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define la transformada Z y la ROC.
+  \item Explica la diferencia entre polos en $z$ y raíces en $B$.
+  \item ¿Un filtro IIR siempre es inestable? Justifica.
+  \item Explica cómo una cancelación polo-cero puede ocultar dinámica interna.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $\mathcal{Z}\{\delta[n-2]\}$.
+  \item \nivel{Básico} Encuentra la ROC de $0.6^nu[n]$.
+  \item \nivel{Básico} ¿Qué secuencia anticausal comparte esa expresión algebraica?
+  \item \nivel{Básico} Invierte $1/(1 - 0.4z^{-1})$ con ROC exterior.
+  \item \nivel{Básico} Calcula el polo de $H(z) = 0.3/(1 - 0.7z^{-1})$.
+  \item \nivel{Básico} Determina su ganancia en 0 y en $\pi$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{37.1} $z^{-2}$. \textbf{37.2} $|z| > 0.6$.
+\textbf{37.3} $-(0.6)^nu[-n-1]$. \textbf{37.4} $(0.4)^nu[n]$. \textbf{37.5} 0.7.
+\textbf{37.6} 1 y $3/17$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Modifica $\alpha$ y compara la respuesta al escalón.
+  \item Obtén una función de transferencia de segundo orden con polos conjugados.
+  \item Grafica polos y ceros de un ARMA(1,1) y relaciónalos con su espectro.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy37}
+
+Simula lecturas de temperatura con escalones y oscilaciones. Compara tres filtros
+recursivos causales de distinto polo y registra la respuesta al escalón, la ganancia
+en Nyquist y el retardo de detección de cambios. Distingue el análisis con
+condiciones iniciales conocidas de la operación desde una lectura arbitraria.

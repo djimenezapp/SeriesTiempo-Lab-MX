@@ -1,0 +1,202 @@
+% =====================================================================
+%  Capítulo 41. Filtro de Kalman
+% =====================================================================
+\chapter{Filtro de Kalman}
+\label{cap:kalman}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar modelos lineales de espacio de
+estados; derivar las etapas de predicción y actualización; manejar observaciones
+ausentes, covarianza e incertidumbre, y distinguir filtrado, pronóstico y
+suavizado.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo completa \prog{3.4.3} \emph{Extracción
+de señales y filtro óptimo} con la versión recursiva del problema de Wiener, y
+justifica la verosimilitud exacta de los ARMA mencionada en el capítulo~29.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Estados que no se observan directamente}
+\label{sec:estados41}
+\temario{\prog{3.4.3}}
+
+En muchas aplicaciones la magnitud de interés no se mide sin error. Un sensor de
+calidad del aire registra concentraciones ruidosas mientras el nivel subyacente
+evoluciona por causas propias. El \textbf{filtro de Kalman} combina una ecuación de
+evolución y una de observación, y actualiza la distribución del estado conforme
+llegan datos~\cite{kalman1960, durbin2012}. Para un estado
+$\mathbf{x}_t\in\mathbb{R}^d$ y una medición $\mathbf{y}_t\in\mathbb{R}^m$,
+\begin{equation}
+  \mathbf{x}_t = F_t\mathbf{x}_{t-1} + B_t\mathbf{u}_t + \mathbf{w}_t,\qquad
+  \mathbf{y}_t = H_t\mathbf{x}_t + \mathbf{v}_t .
+  \label{eq:ee41}
+\end{equation}
+Las innovaciones de proceso $\mathbf{w}_t$ y de medición $\mathbf{v}_t$ tienen media
+cero y covarianzas $Q_t$ y $R_t$; suponemos independencia mutua, temporal y del
+estado inicial, con entrada $\mathbf{u}_t$ conocida. Con distribuciones normales y
+parámetros conocidos, las recursiones calculan la media y la covarianza
+condicionales exactas; sin normalidad, representan la proyección lineal óptima.
+
+% ---------------------------------------------------------------------
+\section{Etapa de predicción}
+\label{sec:pred41}
+
+Denotamos $\hat{\mathbf{x}}_{t\mid s}$ la estimación del estado en $t$ con información
+hasta $s$, y $P_{t\mid s}$ su covarianza de error. Partiendo de la distribución
+filtrada en $t-1$,
+\begin{equation}
+  \hat{\mathbf{x}}_{t\mid t-1} = F_t\hat{\mathbf{x}}_{t-1\mid t-1} + B_t\mathbf{u}_t,\qquad
+  P_{t\mid t-1} = F_tP_{t-1\mid t-1}F_t^{\top} + Q_t .
+\end{equation}
+La segunda ecuación es la propagación lineal del error más el ruido de proceso
+independiente. Una $Q$ grande atribuye más variabilidad a la dinámica latente.
+
+% ---------------------------------------------------------------------
+\section{Etapa de actualización}
+\label{sec:act41}
+
+Al observar $\mathbf{y}_t$ se obtienen la innovación y su covarianza:
+\begin{equation}
+  \boldsymbol\nu_t = \mathbf{y}_t - H_t\hat{\mathbf{x}}_{t\mid t-1},\qquad
+  S_t = H_tP_{t\mid t-1}H_t^{\top} + R_t .
+\end{equation}
+Buscamos $\hat{\mathbf{x}}_{t\mid t} = \hat{\mathbf{x}}_{t\mid t-1} + K_t\boldsymbol\nu_t$. La
+covarianza cruzada del error con $\boldsymbol\nu_t$ es $P_{t\mid t-1}H_t^{\top}$, y el
+principio de ortogonalidad (capítulo~40) exige $P_{t\mid t-1}H_t^{\top} - K_tS_t = 0$:
+\begin{equation}
+  K_t = P_{t\mid t-1}H_t^{\top}S_t^{-1}.
+\end{equation}
+En el código se resuelve el sistema en lugar de invertir. La covarianza posterior se
+calcula en la \textbf{forma de Joseph},
+\begin{equation}
+  P_{t\mid t} = (I - K_tH_t)P_{t\mid t-1}(I - K_tH_t)^{\top} + K_tR_tK_t^{\top},
+\end{equation}
+que conserva mejor la simetría y la semidefinitud en aritmética finita; con la
+ganancia óptima y aritmética exacta equivale a $(I - K_tH_t)P_{t\mid t-1}$.
+
+\begin{ejemplo}{Nivel local escalar}{nivel41}
+Sea $x_t = x_{t-1} + w_t$ y $y_t = x_t + v_t$, con $\hat x_{t-1\mid t-1} = 10$,
+$P_{t-1\mid t-1} = 0.5$, $Q = 0.25$ y $R = 1$. Antes de observar,
+$\hat x_{t\mid t-1} = 10$ y $P_{t\mid t-1} = 0.75$. Con la medición 12, la innovación
+es 2 y
+\[
+  K_t = 0.75/1.75 = 3/7,\qquad \hat x_{t\mid t} = 10 + 6/7 = 10.8571 ,
+\]
+con varianza $(1 - 3/7)(0.75) = 3/7$. Si falta la observación, se conservan la
+predicción 10 y la varianza 0.75. Un dato ausente no se reemplaza por cero ni se
+trata como medición exacta.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Pronóstico y observaciones ausentes}
+\label{sec:ausentes41}
+
+En un paso sin medición se omite la actualización y se propaga el modelo. En el
+nivel local con $Q$ constante, tras $h$ pasos sin información la varianza del estado
+es $P_{t\mid t} + hQ$, y la varianza predictiva de una medición futura añade $R$.
+
+\textbf{Filtrar} estima el estado actual con datos hasta hoy; \textbf{pronosticar}
+estima un estado o una medición futuros, y \textbf{suavizar} reconstruye un estado
+pasado usando observaciones posteriores. El suavizador de Rauch--Tung--Striebel es
+retrospectivo: sus estados no son características causales para un sistema en
+tiempo real.
+
+% ---------------------------------------------------------------------
+\section{Estimación de parámetros y diagnóstico}
+\label{sec:param41}
+
+En la práctica $Q$, $R$, las matrices y el estado inicial pueden ser desconocidos y
+se estiman por máxima verosimilitud de las innovaciones (capítulo~29). En un
+modelo gaussiano, la contribución de una fecha con $m_t$ componentes observadas es
+\begin{equation}
+  \ell_t = -\tfrac12\bigl[m_t\log(2\pi) + \log|S_t| + \boldsymbol\nu_t^{\top}S_t^{-1}\boldsymbol\nu_t\bigr].
+\end{equation}
+Si falta toda la medición, no hay contribución; si falta una parte, se usa la
+subecuación observada. Se inspeccionan las innovaciones estandarizadas, la
+estabilidad numérica y la cobertura en fechas retenidas; una buena estimación
+puntual no asegura que $Q$ y $R$ estén bien especificadas.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab41}
+
+Se genera un nivel local de 240 pasos desde estado cero con $Q = 0.09$ y $R = 1$
+(semilla 41), conocidos del simulador. Se omiten las mediciones en los índices 80
+a 99 y 170 a 179. Se usa el filtro escalar con media y varianza iniciales cero antes
+de la primera transición; como referencia se conserva la última medición
+disponible.
+
+\begin{codigo}[procesamiento\_senales.py]
+pm = p + Q; mm = m                        # predicción
+if np.isfinite(z):                        # actualización
+    K = pm / (pm + R)
+    m = mm + K * (z - mm)
+    p = (1 - K) ** 2 * pm + K * K * R     # forma de Joseph
+else:
+    m, p = mm, pm                         # dato ausente
+\end{codigo}
+
+\begin{salida}
+Cap. 41  RMSE Kalman 0.7532  última medición 1.0799  P[79] 0.2584  P[99] 2.0584  P[100] 0.6824  cobertura 93.75 %
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap41/fig01_kalman}
+  \caption{Estimación causal del nivel local. La banda de incertidumbre del estado
+  se amplía en los intervalos sin mediciones.}
+  \label{fig:kalman41}
+\end{figure}
+
+El RMSE sobre los 240 estados es 0.7532 para Kalman y 1.0799 para la última
+medición disponible. La varianza filtrada es 0.2584 en el índice 79, aumenta a
+$0.2584 + 20(0.09) = 2.0584$ en el 99 y, tras recibir la medición 100, baja a 0.6824.
+El intervalo normal nominal del 95\,\% contiene al estado verdadero en el
+93.75\,\% de las fechas; la cobertura de una sola trayectoria dependiente no estima
+con precisión la calibración. Los parámetros son los del generador; en datos
+reales, estimarlos y validar su incertidumbre es trabajo adicional.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej41}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue estado y observación.
+  \item Explica por qué una medición ausente no es cero.
+  \item Distingue los intervalos de estado y de medición.
+  \item ¿Por qué puede preferirse la forma de Joseph?
+  \item ¿Por qué un estado suavizado no sirve como predictor causal?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $K$ con $P^- = 2$, $R = 3$ y $H = 1$.
+  \item \nivel{Básico} Si la predicción es 5 y la medición 10, calcula la
+  actualización.
+  \item \nivel{Básico} Calcula la varianza posterior del mismo ejemplo.
+  \item \nivel{Básico} Con $Q = 0.2$ y $P = 0.5$, calcula $P$ tras cinco pasos sin
+  medición.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{41.1} 0.4. \textbf{41.2} 7. \textbf{41.3} 1.2. \textbf{41.4} 1.5.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Cambia $Q$ en el filtro sin cambiar el generador y registra el RMSE.
+  \item Simula un sensor adicional y formula $H$ y $R$.
+  \item Estima $Q$ y $R$ por máxima verosimilitud de las innovaciones.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy41}
+
+Simula dos sensores independientes de un nivel dinámico con varianzas distintas,
+omite algunas observaciones y formula un filtro de espacio de estados. Compara el
+RMSE del estado y el del pronóstico de medición a un paso, e incluye el diagnóstico
+de innovaciones y la cobertura, especificando si $Q$ y $R$ son conocidas o
+estimadas.

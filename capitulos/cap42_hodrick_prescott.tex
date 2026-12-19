@@ -1,0 +1,192 @@
+% =====================================================================
+%  Capítulo 42. Filtro Hodrick--Prescott
+% =====================================================================
+\chapter{Filtro Hodrick--Prescott}
+\label{cap:hp}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular una tendencia penalizada por segundas
+diferencias; derivar el sistema lineal del filtro HP; analizar la frecuencia, el
+parámetro de suavidad y las revisiones del extremo, y distinguir la descomposición
+retrospectiva de la evaluación causal.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} El filtro HP es un caso de \prog{3.4.3} \emph{Extracción
+de señales}: separa un componente lento de las fluctuaciones, como la
+descomposición del capítulo~8.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Separar tendencia y fluctuación}
+\label{sec:separar42}
+
+En macroeconomía, movilidad y otros registros largos se desea distinguir un
+componente lento de las desviaciones de plazo más corto. Una descomposición no es
+única sin hipótesis adicionales. El filtro de Hodrick y
+Prescott~\cite{hodrick1997} propone una tendencia suave penalizando los cambios de
+pendiente; no es un ajuste causal ni identifica necesariamente un ciclo económico
+verdadero. Para observaciones $y_1,\dots,y_T$ de frecuencia regular, se busca la
+tendencia $\tau$ que minimiza
+\begin{equation}
+  J(\tau) = \sum_{t=1}^{T}(y_t - \tau_t)^2 + \lambda\sum_{t=2}^{T-1}(\tau_{t+1} - 2\tau_t + \tau_{t-1})^2,
+  \qquad \lambda\ge 0 .
+  \label{eq:hp}
+\end{equation}
+La primera suma mantiene la cercanía a los datos y la segunda penaliza la
+curvatura. El componente cíclico $c_t = y_t - \tau_t$ es el residuo de la regla
+elegida, no necesariamente una oscilación estacionaria.
+
+% ---------------------------------------------------------------------
+\section{Representación matricial y solución}
+\label{sec:matriz42}
+
+Con $D$ de tamaño $(T-2)\times T$ y banda $(1, -2, 1)$,
+$J(\tau) = (\mathbf{y} - \tau)^{\top}(\mathbf{y} - \tau) + \lambda\tau^{\top}D^{\top}D\tau$, y al
+igualar el gradiente a cero,
+\begin{equation}
+  (I + \lambda D^{\top}D)\tau = \mathbf{y}.
+\end{equation}
+La matriz es definida positiva: $\mathbf{a}^{\top}(I + \lambda D^{\top}D)\mathbf{a} =
+\lVert\mathbf{a}\rVert^2 + \lambda\lVert D\mathbf{a}\rVert^2 > 0$ para $\mathbf{a}\ne 0$.
+La solución es única y se calcula con un sistema disperso, sin inversa densa. Si
+$\lambda = 0$, $\tau = \mathbf{y}$. Cuando $\lambda\to\infty$, la solución tiende a la
+proyección por mínimos cuadrados sobre el espacio nulo de $D$, las rectas: una
+tendencia exactamente lineal se reproduce para cualquier $\lambda$.
+
+\begin{ejemplo}{Tres fechas}{hp3}
+Para $\mathbf{y} = (1, 4, 1)^{\top}$ y $\lambda = 1$, $D = (1, -2, 1)$. Por simetría,
+$\tau = (a, b, a)$ y el sistema es
+\[
+  3a - 2b = 1,\qquad -4a + 5b = 4,
+\]
+con $a = 13/7 = 1.8571$ y $b = 16/7 = 2.2857$. El ciclo es $(-6/7, 12/7, -6/7)$, de
+suma cero. Los extremos cambian aunque sólo la observación central sea mayor.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Interpretación frecuencial}
+\label{sec:frec42}
+
+Para una secuencia bilateral sin bordes, la segunda diferencia tiene módulo al
+cuadrado $|1 - 2e^{-i\omega} + e^{-2i\omega}|^2 = 16\sin^4(\omega/2)$, así que la
+respuesta de la tendencia en el interior es
+\begin{equation}
+  H_\tau(\omega) = \frac{1}{1 + 16\lambda\sin^4(\omega/2)},
+\end{equation}
+y la del ciclo, $H_c = 1 - H_\tau$. La tendencia tiene ganancia uno en frecuencia
+cero y atenúa las altas: es un filtro pasa-bajas (capítulo~37). Es una aproximación
+de serie infinita; en los extremos de una muestra finita el HP no es invariante en
+el tiempo. Con $\lambda = 1600$, la ganancia en $\omega = \pi$ es
+$1/(1 + 25600) \approx 0.000039$.
+
+% ---------------------------------------------------------------------
+\section{Elección del parámetro y frecuencia}
+\label{sec:lambda42}
+
+El valor 1600 es una convención frecuente para datos trimestrales.
+Ravn y Uhlig~\cite{ravn2002} justifican escalar $\lambda$ por la cuarta potencia de la
+razón de frecuencias para preservar un comportamiento frecuencial comparable:
+\begin{equation}
+  \lambda_{\text{nuevo}} = \lambda_{\text{base}}\,(f_{\text{nuevo}}/f_{\text{base}})^4 ,
+\end{equation}
+lo que da 6.25 para datos anuales y 129\,600 para mensuales. No es una regla
+universal ni demuestra que esos valores sean adecuados en salud, movilidad o
+sensores; la frecuencia, el modelo, el propósito y la incertidumbre orientan la
+elección.
+
+% ---------------------------------------------------------------------
+\section{Extremos, revisiones y precauciones}
+\label{sec:extremos42}
+
+Como la tendencia se resuelve sobre toda la muestra, el valor de una fecha depende
+de observaciones posteriores.
+
+\begin{cuidado}
+Calcular el HP una sola vez sobre todos los datos y usar sus componentes como
+características de un pronosticador introduce fuga de información. El último valor
+calculado sobre cada prefijo sí representa lo disponible en ese instante, pero tiene
+propiedades distintas de la tendencia bilateral.
+\end{cuidado}
+
+Hamilton~\cite{hamilton2018} muestra cómo el HP puede inducir dinámica espuria y
+problemas cerca del final de la muestra. Para interpretar ciclos conviene comparar
+métodos alternativos, como modelos de estado (capítulo~41), regresión de tendencia
+o diferencias apropiadas. Un cambio estructural no se confunde con una oscilación
+recurrente.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab42}
+
+Se generan 120 trimestres con nivel 20, pendiente 0.15 hasta el índice 70 y 0.39
+después, ciclo seno de amplitud 2 y periodo 16, y ruido de desviación 0.6 (semilla
+42). Con $\lambda = 1600$ se compara la tendencia bilateral con la estimación de
+extremo de cada prefijo a partir de la observación 12.
+
+\begin{codigo}[procesamiento\_senales.py]
+D = diags([np.ones(n - 2), -2 * np.ones(n - 2), np.ones(n - 2)], [0, 1, 2],
+          shape=(n - 2, n), format="csc")
+tau = spsolve(eye(n, format="csc") + lam * (D.T @ D), y)
+extremo = np.array([hp(y[:k])[-1] for k in range(12, n + 1)])
+\end{codigo}
+
+\begin{salida}
+Cap. 42  RMSE bilateral 0.2704  extremo 0.8696  revisión media 0.7287  máx 1.6568
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap42/fig01_hp}
+  \caption{Tendencia estimada con la muestra completa y añadiendo datos uno a uno.
+  Abajo: revisión final menos estimación del extremo.}
+  \label{fig:hp42}
+\end{figure}
+
+Sobre los 109 instantes comunes, el RMSE contra la tendencia verdadera es 0.2704
+para el HP bilateral y 0.8696 para las estimaciones de extremo; la primera cifra se
+beneficia de datos futuros. La revisión absoluta media es 0.7287 y la máxima,
+1.6568; la revisión de la última fecha es cero por construcción. La revisión oscila
+con el periodo del ciclo: el extremo confunde la fase del ciclo con un cambio de
+tendencia. La comparación muestra la dependencia de información futura, no una
+superioridad predictiva.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej42}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el criterio HP e interpreta su penalización.
+  \item Describe el límite de la tendencia cuando $\lambda$ crece.
+  \item Explica por qué el HP bilateral puede producir fuga.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} ¿Qué ocurre si $\lambda = 0$?
+  \item \nivel{Básico} Calcula $D(1, 3, 5, 7)^{\top}$.
+  \item \nivel{Básico} Calcula la ganancia de la tendencia en $\omega = 0$.
+  \item \nivel{Básico} Calcula la ganancia en $\pi$ con $\lambda = 1$.
+  \item \nivel{Básico} Escala 1600 trimestral a frecuencia mensual.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{42.1} $\tau = \mathbf{y}$. \textbf{42.2} $(0, 0)^{\top}$. \textbf{42.3} 1.
+\textbf{42.4} $1/17$. \textbf{42.5} 129\,600.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara $\lambda = 100$, 1600 y 10\,000.
+  \item Mide las revisiones por prefijo en una serie con una ruptura de nivel.
+  \item Propón una descomposición alternativa basada en estados.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy42}
+
+Construye una serie trimestral sintética con tendencia cambiante y episodios
+transitorios. Compara el HP bilateral, el HP por prefijo y un modelo causal de nivel
+o tendencia local, evaluados en fechas comunes. Reporta las revisiones y no llames
+pronóstico a una estimación revisada con datos futuros.

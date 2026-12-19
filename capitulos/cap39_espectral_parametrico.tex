@@ -1,0 +1,198 @@
+% =====================================================================
+%  Capítulo 39. Filtros espectrales paramétricos
+% =====================================================================
+\chapter{Filtros espectrales paramétricos}
+\label{cap:paramespec}
+
+\begin{objetivos}
+Al terminar este capítulo podrás derivar los espectros ARMA mediante funciones de
+transferencia; estimar un modelo AR por Yule--Walker; interpretar resonancias, y
+distinguir la estimación espectral del diseño de filtros.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{3.2.1}
+\emph{Estimación espectral paramétrica}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Modelar la forma del espectro}
+\label{sec:forma39}
+\temario{\prog{3.2.1}}
+
+Welch estima la densidad sin imponer una ecuación dinámica. Una estimación
+\textbf{paramétrica} supone una estructura de baja dimensión para el generador; si
+la aproximación es razonable, representa un espectro suave con picos estrechos sin
+muchos coeficientes de Fourier, a costa del sesgo por una especificación
+incorrecta. Los modelos AR, MA y ARMA de la Parte~IV se interpretan como filtros de
+innovaciones. Para un ARMA causal de media cero y ruido blanco de varianza
+$\sigma^2$,
+\begin{equation}
+  A(B)X_t = C(B)\varepsilon_t,\qquad A(B) = 1 - \sum_{j=1}^{p}\phi_jB^j,\quad
+  C(B) = 1 + \sum_{j=1}^{q}\theta_jB^j ,
+\end{equation}
+el filtro generador es $C(B)/A(B)$ y, si es causal y estable, su espectro bilateral
+es
+\begin{equation}
+  S(f) = \sigma^2\,\frac{|C(e^{-i2\pi f})|^2}{|A(e^{-i2\pi f})|^2},\qquad -\tfrac12\le f\le\tfrac12 .
+  \label{eq:armapsd}
+\end{equation}
+Los polos controlan las resonancias y los ceros pueden producir atenuación. El
+módulo al cuadrado no identifica en general la fase del filtro: representaciones
+espectralmente equivalentes requieren restricciones de causalidad e invertibilidad
+para identificarse.
+
+% ---------------------------------------------------------------------
+\section{Estimación autorregresiva por Yule--Walker}
+\label{sec:yw}
+
+Para un AR($p$) estacionario causal, se multiplica
+$X_t = \sum_{j=1}^{p}\phi_jX_{t-j} + \varepsilon_t$ por $X_{t-k}$ y se toman
+esperanzas. Para $1\le k\le p$ la innovación es ortogonal a la historia:
+\begin{equation}
+  \gamma(k) = \sum_{j=1}^{p}\phi_j\gamma(k-j).
+\end{equation}
+Con $\Gamma_p$ de entradas $\gamma(i-j)$ y $\mathbf{g} = (\gamma(1),\dots,\gamma(p))^{\top}$,
+\begin{equation}
+  \Gamma_p\boldsymbol\phi = \mathbf{g},\qquad \sigma^2 = \gamma(0) - \boldsymbol\phi^{\top}\mathbf{g}.
+  \label{eq:yw}
+\end{equation}
+Sustituir autocovarianzas empíricas produce las ecuaciones de
+\textbf{Yule--Walker}. La matriz es de Toeplitz y, cuando es definida positiva, se
+resuelve con algoritmos eficientes como Levinson--Durbin~\cite{kay1988}. La
+autocovarianza se estima dividiendo entre $N$ en todos los rezagos, lo que
+garantiza una matriz semidefinida positiva.
+
+\begin{ejemplo}{Yule--Walker de orden dos}{yw39}
+Si $\gamma(0) = 2$, $\gamma(1) = 1$ y $\gamma(2) = 0.3$,
+\[
+  \begin{pmatrix} 2 & 1\\ 1 & 2\end{pmatrix}\begin{pmatrix}\phi_1\\ \phi_2\end{pmatrix}
+  = \begin{pmatrix} 1\\ 0.3\end{pmatrix}
+  \ \Longrightarrow\ \phi_1 = 1.7/3 = 0.5667,\quad \phi_2 = -0.4/3 = -0.1333 .
+\]
+La varianza de innovación es $2 - 0.5667 + 0.04 = 1.4733$ y la densidad en
+frecuencia cero, $1.4733/(1 - 0.5667 + 0.1333)^2 \approx 4.588$. Antes de
+interpretarla como resultado estacionario se verifica que la varianza sea positiva
+y que los polos sean estables.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Polos conjugados y resonancia}
+\label{sec:resonancia}
+
+Un AR(2) con polos $re^{\pm i\omega_0}$, $0<r<1$, tiene denominador
+$1 - 2r\cos(\omega_0)z^{-1} + r^2z^{-2}$; así, $\phi_1 = 2r\cos\omega_0$ y
+$\phi_2 = -r^2$. Conforme $r$ se acerca a uno aumenta la persistencia y aparece una
+resonancia estrecha cerca de $\omega_0$; el máximo exacto del espectro no tiene por
+qué coincidir con el ángulo de los polos. Con $r = 0.9$ y $\omega_0 = \pi/3$,
+$\phi_1 = 0.9$ y $\phi_2 = -0.81$, y el ángulo corresponde a $1/6$ ciclos por
+muestra. A diferencia de una sinusoide determinista, el proceso tiene una banda
+continua de potencia.
+
+% ---------------------------------------------------------------------
+\section{Selección del orden y métodos alternativos}
+\label{sec:orden39}
+
+Un orden pequeño puede ocultar picos y uno grande puede introducir picos
+artificiales. Los órdenes se comparan con criterios de información de
+verosimilitudes compatibles (capítulo~33), predicción retenida y diagnóstico
+residual; AIC y BIC no garantizan que los picos estimados correspondan a fenómenos
+físicos. El método de Burg~\cite{burg1975} estima los coeficientes con errores de
+predicción hacia adelante y hacia atrás y se relaciona con la estimación espectral
+de máxima entropía; debe documentarse cuál se usa. Los MA y ARMA representan
+depresiones espectrales de forma más parsimoniosa, con problemas adicionales de
+identificación y optimización.
+
+% ---------------------------------------------------------------------
+\section{Estimación frente a diseño}
+\label{sec:diseno39}
+
+Ajustar un AR a un sensor produce un modelo \emph{descriptivo} de su espectro.
+\emph{Diseñar} un filtro, por ejemplo para atenuar una banda, exige especificar una
+respuesta deseada y tolerancias. Si un filtro estable $G$ recibe una entrada
+estacionaria con espectro $S_x$, la salida tiene espectro
+$|G(e^{i2\pi f})|^2S_x(f)$: la forma del espectro de entrada no se confunde con la
+ganancia del sistema. El filtro de innovación $A(B)$ blanquea un AR verdadero; con
+un modelo estimado o incorrecto el blanqueamiento es aproximado y se diagnostica.
+El inverso de un filtro puede amplificar ruido o ser inestable; no conviene
+invertir ciegamente un espectro estimado.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab39}
+
+Se simula un AR(2) con polos de módulo 0.93 en 0.14 ciclos por muestra
+(semilla 39); tras descartar 256 observaciones se conservan 2048. Se resta la media,
+se estima Yule--Walker con el orden conocido y se construye una PSD unilateral en
+una rejilla de $1/1024$ ciclos. Se añade Welch como comparación no paramétrica y el
+espectro exacto del generador como referencia, sólo disponible en simulación.
+
+\begin{codigo}[procesamiento\_senales.py]
+g = np.array([x[j:] @ x[:n - j] / n for j in range(p + 1)])
+b = np.linalg.solve(toeplitz(g[:-1]), g[1:])
+s2 = g[0] - b @ g[1:]
+den = np.abs(1 - np.exp(-2j * np.pi * f[:, None] * np.arange(1, p + 1)) @ b) ** 2
+S = s2 / den
+S[1:-1] *= 2                                   # unilateral
+\end{codigo}
+
+\begin{salida}
+Cap. 39  YW [ 1.1753 -0.8588]  s2 0.9988  módulo 0.9267  picos AR 0.1406 teórico 0.1396 Welch 0.1406
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap39/fig01_ar_espectral}
+  \caption{Estimación espectral AR(2), espectro del generador y Welch, en
+  frecuencia normalizada.}
+  \label{fig:arespec39}
+\end{figure}
+
+Los coeficientes estimados son 1.1753 y $-0.8588$ (los verdaderos, 1.1856 y
+$-0.8649$), con varianza de innovación 0.9988 y polos de módulo 0.9267. El máximo
+del AR estimado está en 0.1406 ciclos por muestra; el teórico, en 0.1396, y el de
+Welch, en 0.1406. El modelo de orden correcto representa la forma resonante con una
+curva suave. El orden se fijó a partir del mecanismo conocido, así que el
+laboratorio no demuestra una selección exitosa en datos desconocidos.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej39}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el espectro de un ARMA causal.
+  \item Distingue un filtro generador de uno diseñado.
+  \item Explica por qué la matriz de autocovarianzas es de Toeplitz.
+  \item ¿Por qué puede fallar un AR de orden demasiado alto?
+  \item ¿La PSD permite recuperar la fase de un filtro?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Deriva Yule--Walker para un AR(1).
+  \item \nivel{Básico} Calcula $\phi$ y la varianza de innovación si $\gamma(0) = 4$
+  y $\gamma(1) = 2$.
+  \item \nivel{Básico} Obtén los coeficientes AR(2) con $r = 0.8$ y $\omega_0 = \pi/2$.
+  \item \nivel{Básico} Calcula la frecuencia normalizada de ese $\omega_0$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{39.1} $\gamma(1) = \phi\gamma(0)$ y $\sigma^2 = \gamma(0)(1-\phi^2)$.
+\textbf{39.2} $\phi = 0.5$ y $\sigma^2 = 3$. \textbf{39.3} 0 y $-0.64$.
+\textbf{39.4} 0.25 ciclos/muestra.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara los órdenes 1, 2 y 8 en la simulación.
+  \item Simula un MA y compara su espectro con un AR mal especificado.
+  \item Diseña una comparación que no use el orden verdadero.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy39}
+
+Genera dos series con picos cercanos y compara Welch con modelos AR de distintos
+órdenes. Reporta el ancho de banda, la estabilidad, la incertidumbre y el criterio
+de elección, y explica cuándo la forma espectral podría ser un producto del ajuste.

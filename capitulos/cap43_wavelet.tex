@@ -1,0 +1,199 @@
+% =====================================================================
+%  Capítulo 43. Transformada wavelet
+% =====================================================================
+\chapter{Transformada wavelet}
+\label{cap:wavelet}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir el análisis global del localizado;
+formular las transformadas continua y discreta; derivar la descomposición Haar
+ortonormal, y reconstruir y reducir ruido por umbralización, distinguiendo el
+análisis retrospectivo del causal.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Las wavelets no son un tema obligatorio del programa; se
+incluyen como extensión de la Unidad~III porque permiten localizar cambios que el
+análisis de Fourier (\prog{3.1.2}) no ubica en el tiempo. El capítulo cierra la
+Parte~VI con su proyecto integrador.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{De la frecuencia a la escala}
+\label{sec:escala43}
+
+La transformada de Fourier identifica las frecuencias de una señal completa, pero un
+cambio localizado, como el inicio de una vibración transitoria, es difícil de
+ubicar a partir del módulo espectral. Una \textbf{transformada wavelet} analiza a la
+vez ubicación y escala. Una wavelet madre $\psi$ se dilata y desplaza:
+\begin{equation}
+  \psi_{a,b}(t) = |a|^{-1/2}\psi\bigl((t-b)/a\bigr),\qquad a\ne 0 .
+\end{equation}
+Aumentar $a$ ensancha la función y reduce su frecuencia característica; reducir $a$
+permite examinar variaciones rápidas. El factor $|a|^{-1/2}$ mantiene la norma. La
+escala no equivale a una frecuencia universal: depende de la wavelet y del
+intervalo de muestreo. En el plano tiempo-frecuencia hay un compromiso de
+localización; Fourier de tiempo corto usa una ventana fija, y las wavelets adaptan
+su soporte a la escala.
+
+% ---------------------------------------------------------------------
+\section{Transformada wavelet continua}
+\label{sec:cwt}
+
+La CWT de una señal de energía finita es
+\begin{equation}
+  W_x(a, b) = \int x(t)\,\psi_{a,b}(t)\,dt ,
+\end{equation}
+que mide la semejanza local con una onda de escala $a$ centrada en $b$. Una
+condición habitual de admisibilidad es
+$C_\psi = \int|\hat\psi(\omega)|^2/|\omega|\,d\omega < \infty$, que implica media nula:
+la wavelet responde poco a componentes constantes. Los coeficientes continuos son
+redundantes, y un \textbf{escalograma} muestra $|W_x|^2$, no una PSD con unidades
+por Hz. Cerca de los extremos, los coeficientes dependen del tratamiento de borde;
+deben reportarse la extensión, las escalas y la normalización.
+
+% ---------------------------------------------------------------------
+\section{Multirresolución y transformada discreta}
+\label{sec:dwt}
+
+La DWT ortonormal organiza la señal en aproximaciones de distintas escalas y en
+detalles que explican la diferencia entre resoluciones~\cite{mallat1989}. En un
+banco de filtros, la entrada pasa por un filtro pasa-bajas y uno pasa-altas, cada
+rama se reduce por dos y el proceso se repite sobre la aproximación; con filtros de
+análisis y síntesis correctamente relacionados, la reconstrucción recupera todas las
+muestras. La wavelet de \textbf{Haar} es la más sencilla: para pares de muestras,
+\begin{equation}
+  a_j = \frac{x_{2j} + x_{2j+1}}{\sqrt2},\qquad d_j = \frac{x_{2j} - x_{2j+1}}{\sqrt2},
+\end{equation}
+con inversa $x_{2j} = (a_j + d_j)/\sqrt2$ y $x_{2j+1} = (a_j - d_j)/\sqrt2$. Cada par es una
+transformación ortogonal, de modo que $x_{2j}^2 + x_{2j+1}^2 = a_j^2 + d_j^2$ y se
+conserva la energía. Con $J$ etapas y $N$ divisible entre $2^J$ se conservan $N$
+coeficientes entre la aproximación final y los detalles.
+
+\begin{ejemplo}{Haar a dos niveles}{haar43}
+Para $x = (4, 2, 6, 6)$:
+$a^{(1)} = (6/\sqrt2, 12/\sqrt2)$ y $d^{(1)} = (2/\sqrt2, 0)$. Al descomponer $a^{(1)}$,
+$a^{(2)} = 9$ y $d^{(2)} = -3$. La energía es $16 + 4 + 36 + 36 = 92$ en tiempo y
+$81 + 9 + 2 + 0 = 92$ en coeficientes. Los detalles se relacionan con cambios entre
+muestras o grupos, no con un periodo sinusoidal exacto.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Umbralización y reducción de ruido}
+\label{sec:umbral43}
+
+Bajo ruido blanco gaussiano aditivo y una transformación ortonormal, el ruido
+transformado conserva su varianza en cada coeficiente; las señales suelen
+concentrarse en pocos coeficientes grandes. La idea de reducir los detalles
+pequeños se estudia en~\cite{donoho1994}. Los umbrales duro y suave son
+\begin{equation}
+  T_h(d) = d\,\mathbb{1}_{|d|>\lambda},\qquad T_s(d) = \operatorname{sgn}(d)\max(|d| - \lambda, 0).
+\end{equation}
+El suave también contrae los coeficientes grandes. Para ruido gaussiano
+independiente, el \textbf{umbral universal} es $\lambda = \hat\sigma\sqrt{2\log N}$, con
+$\hat\sigma$ igual a la mediana de las desviaciones absolutas de los detalles finos
+dividida entre 0.67449. Con señal fuerte en esas escalas o ruido correlacionado, esa
+estimación es inadecuada; no hay un umbral óptimo universal. El filtrado wavelet
+puede eliminar transitorios auténticos o depender de la alineación de la rejilla;
+Haar es sensible a cambios de nivel, y las señales suaves pueden requerir wavelets
+con más momentos nulos.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab43}
+
+Se generan 512 muestras con niveles 1, 3 y $-1$ (cambios en 128 y 320), un pulso de
+amplitud 1.5 entre 400 y 415, y ruido normal de desviación 0.7 (semilla 43). Se
+descompone en cinco niveles Haar y se aplica el umbral suave a todos los detalles,
+conservando la aproximación final; 512 es divisible entre $2^5$, así que no se
+rellena.
+
+\begin{codigo}[procesamiento\_senales.py]
+for _ in range(J):                             # descomposición
+    u, v = a[::2], a[1::2]
+    detalles.append((u - v) / np.sqrt(2))
+    a = (u + v) / np.sqrt(2)
+# reconstrucción de un nivel
+z[::2] = (a + d) / np.sqrt(2)
+z[1::2] = (a - d) / np.sqrt(2)
+\end{codigo}
+
+\begin{salida}
+Cap. 43  energía 2319.2971 / 2319.2971  umbral 2.5489  RMSE 0.6901 -> 0.1560
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap43/fig01_haar}
+  \caption{Descomposición Haar: señal observada, referencia limpia, reconstrucción
+  umbralizada y detalle de primer nivel.}
+  \label{fig:haar43}
+\end{figure}
+
+La energía antes y después de descomponer sin umbral es 2319.2971. El umbral
+estimado es 2.5489 y el RMSE respecto de la señal limpia baja de 0.6901 a 0.1560.
+Los cambios de nivel coinciden con los bloques del banco de filtros, lo que favorece
+a Haar. No es una evaluación de pronóstico: el umbral se estima con el registro
+completo y la reconstrucción usa datos posteriores a cada fecha. Para
+características de predicción se recalcula sobre ventanas causales y se valida
+prospectivamente.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej43}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la CWT de la DWT.
+  \item Interpreta los parámetros $a$ y $b$ de una wavelet.
+  \item ¿Por qué una wavelet de media nula responde poco a una constante?
+  \item Explica por qué el truncamiento y el relleno producen efectos de borde.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula Haar para el par $(8, 4)$.
+  \item \nivel{Básico} Reconstruye el par con los coeficientes anteriores.
+  \item \nivel{Básico} Verifica la conservación de energía de ese par.
+  \item \nivel{Básico} ¿Cuántos detalles de nivel 1 hay con $N = 64$?
+  \item \nivel{Básico} Con $d = -3$ y $\lambda = 2$, calcula los umbrales duro y
+  suave.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{43.1} $12/\sqrt2$ y $4/\sqrt2$. \textbf{43.2} $(8, 4)$. \textbf{43.3} 80.
+\textbf{43.4} 32. \textbf{43.5} $-3$ y $-1$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Desplaza el pulso tres muestras y repite.
+  \item Compara el RMSE con dos y con cinco niveles.
+  \item Diseña una evaluación donde un pulso sea genuino y no ruido.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte VI}
+\label{sec:proy43}
+
+Simula un registro de sensor con una frecuencia periódica, un cambio abrupto y
+ruido. Compara Fourier, Welch, Haar y un filtro causal. Describe qué método
+localiza cambios, cuál caracteriza la potencia y cuál puede funcionar en tiempo
+real, y reporta las condiciones de frontera, los errores y las limitaciones.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Simulación, muestreo y unidades documentados & 15\\
+Espectro (DFT y Welch) con escala física correcta & 20\\
+Filtro causal: retardo y desempeño & 20\\
+Localización del cambio con wavelets & 20\\
+Comparación crítica: qué método sirve para qué & 15\\
+Reproducibilidad y comunicación & 10\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}

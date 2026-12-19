@@ -1,0 +1,198 @@
+% =====================================================================
+%  Capítulo 40. Filtro de Wiener y extracción de señales
+% =====================================================================
+\chapter{Filtro de Wiener y extracción de señales}
+\label{cap:wiener}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular la estimación lineal de mínimo error
+cuadrático; derivar las ecuaciones de Wiener--Hopf; interpretar el filtro espectral
+no causal, y construir un filtro FIR causal entrenado con una referencia.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{3.4.3} \emph{Extracción
+de señales y filtro óptimo}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Recuperar una señal bajo ruido}
+\label{sec:recuperar40}
+\temario{\prog{3.4.3}}
+
+Un sensor puede observar $Y_t = S_t + V_t$, donde $S_t$ es el componente de interés
+y $V_t$ una perturbación de medición. Estimar el estado actual desde datos ruidosos
+es un problema distinto de pronosticar $Y_{t+h}$. Una media móvil simple puede ser
+útil, pero no reconoce que las correlaciones de la señal y del ruido varían entre
+rezagos. El \textbf{filtro de Wiener}~\cite{wiener1949} minimiza el error
+cuadrático medio dentro de una clase de estimadores lineales. Su optimalidad se
+refiere a la información y los momentos supuestos; no asume una recuperación
+perfecta ni equivale al mejor estimador no lineal.
+
+% ---------------------------------------------------------------------
+\section{Principio de ortogonalidad}
+\label{sec:ortog40}
+
+Sea $\mathbf{Y}_t = (y_t, y_{t-1},\dots,y_{t-M+1})^{\top}$ y un objetivo escalar $s_t$,
+ambos centrados. Buscamos $\hat s_t = \mathbf{w}^{\top}\mathbf{Y}_t$ que minimice
+$J(\mathbf{w}) = \E[(s_t - \mathbf{w}^{\top}\mathbf{Y}_t)^2]$. Expandiendo,
+\begin{equation}
+  J(\mathbf{w}) = \E[s_t^2] - 2\mathbf{w}^{\top}\mathbf{r} + \mathbf{w}^{\top}R\mathbf{w},
+\end{equation}
+con $R = \E[\mathbf{Y}_t\mathbf{Y}_t^{\top}]$ y $\mathbf{r} = \E[\mathbf{Y}_ts_t]$. La
+condición de primer orden $\nabla J = 2R\mathbf{w} - 2\mathbf{r} = \mathbf{0}$ da las
+ecuaciones de \textbf{Wiener--Hopf} en su forma finita:
+\begin{equation}
+  R\mathbf{w} = \mathbf{r}.
+  \label{eq:wh}
+\end{equation}
+Si $R$ es definida positiva, la solución es única y minimiza globalmente $J$; en
+cómputo se resuelve el sistema o una regresión estable sin invertir $R$. El error es
+ortogonal a las observaciones, $\E[\mathbf{Y}_t(s_t - \hat s_t)] = \mathbf{0}$: es la
+misma geometría de mínimos cuadrados del capítulo~28. Para un proceso estacionario,
+$R$ está determinada por la autocovarianza de $y$, y $\mathbf{r}$ por la covarianza
+cruzada con $s$.
+
+\begin{ejemplo}{Filtro de dos coeficientes}{wh40}
+Sean
+$R = \begin{psmallmatrix} 2 & 0.5\\ 0.5 & 2\end{psmallmatrix}$ y
+$\mathbf{r} = (1, 0.5)^{\top}$. La solución es $w_0 = 1.75/3.75 = 0.4667$ y
+$w_1 = 0.5/3.75 = 0.1333$. Si $\Var(s) = 1$, el error mínimo es
+$1 - \mathbf{r}^{\top}\mathbf{w} = 1 - 0.4667 - 0.0667 = 0.4667$. El promedio móvil
+$(0.5, 0.5)$ tendría $J = 1 - 1.5 + 1.25 = 0.75$. La diferencia proviene de usar la
+covarianza objetivo-observación en lugar de imponer pesos iguales.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Wiener en el dominio de la frecuencia}
+\label{sec:wienerfrec}
+
+Supongamos $Y_t = S_t + V_t$, con $S$ y $V$ estacionarios, centrados y no
+correlacionados en todos los rezagos. Para un filtro LTI bilateral, que puede usar
+pasado y futuro, el espectro del error es
+\begin{equation}
+  S_e(f) = |1 - H(f)|^2S_s(f) + |H(f)|^2S_v(f).
+\end{equation}
+Minimizando punto a punto donde $S_s + S_v > 0$,
+\begin{equation}
+  H_{\mathrm{opt}}(f) = \frac{S_s(f)}{S_s(f) + S_v(f)},
+  \label{eq:wienerf}
+\end{equation}
+con PSD mínima del error $S_sS_v/(S_s + S_v)$. La ganancia es cercana a uno donde la
+señal domina y cercana a cero donde domina el ruido.
+
+\begin{cuidado}
+Esta derivación no impone causalidad: la respuesta al impulso usa observaciones
+futuras. El problema causal infinito requiere factorización espectral. No es lícito
+aplicar el cociente punto a punto a toda la serie y llamar pronóstico al resultado.
+\end{cuidado}
+
+\begin{ejemplo}{Ganancia por banda}{gan40}
+Si en una frecuencia la densidad de la señal es 9 y la del ruido 1, la ganancia es
+0.9; si son 1 y 9, la ganancia es 0.1. La densidad mínima del error es
+$9/10 = 0.9$ en ambos casos: intercambiar las potencias conserva el producto
+dividido entre la suma.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Diseño causal con referencia y validación}
+\label{sec:causal40}
+
+Un filtro FIR causal puede estimarse por regresión sobre pares de mediciones y
+objetivos de referencia. Esto requiere una medición confiable del objetivo o un
+simulador creíble; sin señal limpia deben establecerse hipótesis de covarianza,
+sensores de referencia u otros métodos de identificación. El ajuste usa ventanas
+retrospectivas de longitud $M$ (la muestra actual y las anteriores) y la prueba se
+reserva por tiempo; las ventanas de prueba pueden incluir datos previos a su inicio
+porque ya estaban disponibles. Elegir $M$ por su desempeño en prueba convertiría
+la prueba en validación.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab40}
+
+Se simulan 1200 muestras de una señal AR(1) con coeficiente 0.85 e innovaciones de
+desviación 0.5, medida con ruido de desviación 1 (semilla 40, 300 de
+calentamiento). Se estima un filtro causal de cinco coeficientes más intercepto
+con los objetivos limpios de los primeros 600 tiempos.
+
+\begin{codigo}[procesamiento\_senales.py]
+idx = np.arange(M - 1, n)
+X = y[idx[:, None] - np.arange(M)]             # y_t, y_{t-1}, ..., y_{t-4}
+train = idx < 600
+Xm = np.column_stack([np.ones(len(idx)), X])
+coef = np.linalg.lstsq(Xm[train], s[idx[train]], rcond=None)[0]
+pred = Xm @ coef
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap40/fig01_wiener}
+  \caption{Primeras 75 muestras de prueba: medición, señal latente simulada y
+  estimación causal Wiener FIR.}
+  \label{fig:wiener40}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Errores respecto de la referencia limpia en las 600 fechas retenidas.}
+\label{tab:wiener40}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Estimador del estado actual} & \textbf{RMSE de prueba}\\
+\midrule
+Medición sin filtrar & 0.9727\\
+Media móvil causal de cinco & 0.7129\\
+Wiener FIR entrenado & 0.5925\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los pesos estimados, del presente al pasado, son 0.3191, 0.1919, 0.0971, 0.0522 y
+0.0135, con intercepto $-0.0572$. No están obligados a sumar uno: el objetivo es la
+proyección estadística, que encoge hacia la media porque la señal explica sólo una
+parte de la varianza medida. El filtro reduce el RMSE en esta trayectoria, pero se
+entrenó con referencias limpias que no siempre existen. Su objetivo es recuperar
+$s_t$ conocido $y_t$, no pronosticar $s_t$ antes de recibir la medición.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej40}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el objetivo de un filtro de Wiener.
+  \item Explica en qué sentido el error es ortogonal.
+  \item Explica por qué el filtro espectral general puede ser no causal.
+  \item ¿Cuándo se requiere un intercepto en el filtro?
+  \item Distingue estimar la señal actual de pronosticarla.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Deriva el gradiente de $J(\mathbf{w})$.
+  \item \nivel{Básico} Resuelve el caso escalar $R = 4$, $r = 1$.
+  \item \nivel{Básico} Con $\Var(s) = 2$, calcula el error mínimo de ese caso.
+  \item \nivel{Básico} Calcula la ganancia espectral si $S_s = 2$ y $S_v = 6$.
+  \item \nivel{Básico} Calcula la densidad mínima del error para esas potencias.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{40.1} $2R\mathbf{w} - 2\mathbf{r}$. \textbf{40.2} 0.25.
+\textbf{40.3} 1.75. \textbf{40.4} 0.25. \textbf{40.5} 1.5.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara filtros FIR de longitudes 2, 5 y 12 usando validación.
+  \item Aumenta el ruido de prueba sin volver a ajustar y examina la robustez.
+  \item Diseña una estrategia de referencia para mediciones de sensores.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy40}
+
+Entrena un filtro causal con un sensor sintético y una señal patrón. Retén un bloque
+cronológico, compara con el promedio móvil e investiga un cambio en la distribución
+del ruido. Si el objetivo limpio no puede medirse en la aplicación real, especifica
+qué evidencia alternativa sería necesaria.

@@ -1,0 +1,202 @@
+% =====================================================================
+%  Capítulo 36. Transformada de Fourier
+% =====================================================================
+\chapter{Transformada de Fourier}
+\label{cap:fourier}
+
+\begin{objetivos}
+Al terminar este capítulo podrás derivar la transformada discreta y su inversa a
+partir de la ortogonalidad; construir e interpretar ejes de frecuencia y de
+amplitud, y entender la FFT, la fuga espectral, las ventanas y la resolución.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{3.1.2}
+\emph{Periodograma y transformada de Fourier discreta}; el periodograma con
+unidades físicas se completa en el capítulo~38.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Del dominio temporal al frecuencial}
+\label{sec:dominio36}
+
+Dos señales con apariencia semejante pueden contener ritmos diferentes. La
+transformada de Fourier representa una señal mediante componentes oscilatorias: en
+un registro diario puede revelar periodicidades semanales o anuales, y en un sensor
+acústico, distinguir bandas de vibración. Una componente espectral no prueba por sí
+sola un mecanismo causal. Para una señal continua integrable, con frecuencia en Hz,
+\begin{equation}
+  X_c(f) = \int_{-\infty}^{\infty} x_c(t)e^{-i2\pi ft}\,dt ,
+\end{equation}
+y bajo condiciones de inversión $x_c(t)$ se recupera integrando
+$X_c(f)e^{i2\pi ft}$ respecto de $f$. Para una secuencia infinita absolutamente
+sumable se define la transformada de tiempo discreto (DTFT), periódica en
+frecuencia angular:
+\begin{equation}
+  X(e^{i\omega}) = \sum_{n=-\infty}^{\infty} x[n]e^{-i\omega n}.
+\end{equation}
+El análisis computacional de un registro finito usa la transformada discreta de
+Fourier (DFT).
+
+% ---------------------------------------------------------------------
+\section{Transformada discreta e inversa}
+\label{sec:dft}
+\temario{\prog{3.1.2}}
+
+Para $N$ muestras adoptamos la convención de NumPy:
+\begin{equation}
+  X[k] = \sum_{n=0}^{N-1}x[n]e^{-i2\pi kn/N},\quad 0\le k<N,\qquad
+  x[n] = \frac1N\sum_{k=0}^{N-1}X[k]e^{i2\pi kn/N}.
+  \label{eq:dft}
+\end{equation}
+Las exponenciales de la rejilla son ortogonales: para $k\neq l$ módulo $N$,
+$\sum_{n=0}^{N-1}e^{i2\pi(k-l)n/N} = 0$ por suma geométrica, y si $k = l$ la suma
+vale $N$. Sustituir $X[k]$ en la inversa y aplicar esa identidad deja exactamente
+$x[n]$: la DFT no pierde información.
+
+\begin{ejemplo}{DFT de un coseno de periodo cuatro}{dft36}
+Para $x = (1, 0, -1, 0)$, $N = 4$: $X[0] = 0$; $X[1] = 1 + (-1)e^{-i\pi} = 2$;
+$X[2] = 1 + (-1)e^{-i2\pi} = 0$, y $X[3] = 1 + (-1)e^{-i3\pi} = 2$. Así,
+$X = (0, 2, 0, 2)$, y al invertir se recupera el coseno.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Frecuencias, simetría y amplitud}
+\label{sec:amp36}
+
+La separación de bins es $\Delta f = f_s/N$, con frecuencias positivas $kf_s/N$
+hasta Nyquist (para $N$ par); los bins superiores representan frecuencias negativas,
+$(k-N)f_s/N$. Si $x[n]$ es real, $X[N-k] = X[k]^{*}$; la componente continua $X[0]$
+es real y vale $N\bar x$, y si $N$ es par, $X[N/2]$ también es real.
+
+Para una sinusoide real exactamente alineada con un bin interior, la amplitud es
+$2|X[k]|/N$; DC y el bin de Nyquist no se duplican. La fase $\arg X[k]$ contiene el
+desplazamiento temporal de la componente; con amplitudes casi nulas su
+interpretación es inestable.
+
+\begin{ejemplo}{Unidades físicas}{unid36}
+Un registro de $N = 240$ muestras a 60 Hz dura 4 segundos y $\Delta f = 0.25$ Hz.
+El bin $k = 20$ corresponde a 5 Hz. Si $|X[20]| = 360$ y hay un armónico
+alineado, su amplitud unilateral es $2(360)/240 = 3$ unidades de la señal. No es una
+densidad de potencia.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Energía y transformada rápida}
+\label{sec:fft}
+
+La identidad de \textbf{Parseval} para esta normalización es
+\begin{equation}
+  \sum_{n=0}^{N-1}|x[n]|^2 = \frac1N\sum_{k=0}^{N-1}|X[k]|^2 ,
+\end{equation}
+que se obtiene al sustituir la inversa y anular los productos cruzados por
+ortogonalidad. Calcular todos los coeficientes directamente requiere del orden de
+$N^2$ operaciones. La \textbf{FFT} es una familia de algoritmos que evalúa la misma
+DFT de manera eficiente~\cite{cooley1965}. En la división en pares e impares, para
+$N$ par y $0\le k<N/2$,
+\begin{equation}
+  X[k] = E[k] + e^{-i2\pi k/N}O[k],\qquad X[k+N/2] = E[k] - e^{-i2\pi k/N}O[k],
+\end{equation}
+donde $E$ y $O$ son las DFT de tamaño $N/2$ de las muestras pares e impares. Para
+potencias de dos, la recursión cuesta $O(N\log N)$. La FFT no es una transformada
+distinta de la DFT.
+
+% ---------------------------------------------------------------------
+\section{Fuga espectral y ventanas}
+\label{sec:fuga}
+
+La DFT de un segmento finito representa su extensión periódica. Cuando un tono no
+completa un número entero de ciclos, su energía se reparte entre varios bins: es la
+\textbf{fuga espectral}. Multiplicar por una ventana suave, como la de Hann,
+\begin{equation}
+  w[n] = \tfrac12\bigl(1 - \cos(2\pi n/(N-1))\bigr),
+\end{equation}
+reduce los lóbulos laterales a cambio de ensanchar el lóbulo principal
+\cite{oppenheim2014}. Para tonos aislados se compensa la ganancia coherente
+dividiendo entre $\sum_nw[n]$; la amplitud en el bin más cercano sigue dependiendo
+de la desalineación. La densidad espectral requiere otra escala (capítulo~38).
+
+\begin{cuidado}
+Agregar ceros al registro densifica los puntos de frecuencia que se calculan, pero
+no aporta información ni separa dos tonos muy próximos. La resolución física
+depende de la duración efectiva, la ventana, la relación señal-ruido y la
+separación de frecuencias.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab36}
+
+Con $f_s = 64$ Hz y $N = 256$ se construye una señal con nivel 2, coseno de amplitud
+3 a 5 Hz y seno de amplitud 1.5 a 12 Hz; los bins relevantes son 20 y 48. Después
+se usa un coseno de 5.3 Hz para visualizar la fuga, comparando las ventanas
+rectangular y de Hann.
+
+\begin{codigo}[procesamiento\_senales.py]
+X = np.fft.rfft(x)
+f = np.fft.rfftfreq(N, 1 / fs)
+A = np.abs(X) / N
+A[1:-1] *= 2                     # N par: DC y Nyquist sin duplicar
+recuperada = np.fft.irfft(X, n=N)
+\end{codigo}
+
+\begin{salida}
+Cap. 36  amplitudes {0: 2.0, 20: 3.0, 48: 1.5}  energía 2464.0000 / 2464.0000  error rec. 2.7e-15
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap36/fig01_espectro}
+  \caption{Espectro unilateral de tonos alineados y fuga de un tono no alineado con
+  dos ventanas.}
+  \label{fig:espectro36}
+\end{figure}
+
+Las amplitudes recuperadas son 2, 3 y 1.5 en los bins 0, 20 y 48. La suma de
+cuadrados es 2464 en tiempo y en frecuencia, como indica Parseval
+($256[4 + 9/2 + 2.25/2] = 2464$). El máximo error de reconstrucción es del orden
+de $10^{-15}$. El ejemplo no estima una densidad espectral ni recupera sin error la
+amplitud del tono desalineado a partir de su bin máximo.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej36}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue transformada continua, DTFT, DFT y FFT.
+  \item ¿Por qué no se duplica la amplitud de DC?
+  \item Describe el compromiso que introduce la ventana de Hann.
+  \item Explica por qué agregar ceros no crea datos.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Intermedio} Demuestra la ortogonalidad por suma geométrica.
+  \item \nivel{Básico} Calcula la DFT de $(1, 1, 1, 1)$.
+  \item \nivel{Básico} Calcula la DFT de $(1, -1, 1, -1)$.
+  \item \nivel{Básico} Calcula $\Delta f$ para $N = 500$ y $f_s = 100$ Hz.
+  \item \nivel{Básico} Identifica el bin de 6 Hz en ese registro.
+  \item \nivel{Básico} Verifica Parseval para $(1, -1, 1, -1)$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{36.1} $\sum_{n}r^n = (1 - r^N)/(1 - r) = 0$ con $r = e^{i2\pi(k-l)/N}\neq 1$ y $r^N = 1$.
+\textbf{36.2} $(4, 0, 0, 0)$. \textbf{36.3} $(0, 0, 4, 0)$. \textbf{36.4} 0.2~Hz.
+\textbf{36.5} 30. \textbf{36.6} $4 = 16/4$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Modifica el código para un número impar de muestras.
+  \item Simula dos tonos cercanos y compara dos duraciones.
+  \item Investiga el efecto de una tendencia sobre los bins de baja frecuencia.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy36}
+
+Genera una señal de movilidad con ciclos diarios y semanales y ruido, muestreada
+cada hora. Identifica las frecuencias en ciclos por hora, compara ventanas y
+duraciones y documenta la escala de amplitud. No atribuyas los picos a causas sin
+evidencia contextual.

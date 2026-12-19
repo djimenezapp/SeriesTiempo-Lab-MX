@@ -1,5 +1,23 @@
 # Bitácora del proyecto
 
+## v0.12 — 19 dic 2026
+Se integra la Parte VI (caps. 35–43) desde la v0.12 del autor (378 pp., los 67 capítulos; caps. 1–60 idénticos a
+su v0.11 salvo un corte de URL en el 57; nuevos 61–67: Big Data, despliegue, Metro, SEIRD, COVID-19,
+contaminación y finanzas).
+- Señales y muestreo (35), Fourier (36), transformada Z (37), PSD (38), espectro paramétrico (39), Wiener (40),
+  Kalman (41), Hodrick–Prescott (42) y wavelet de Haar (43, con el proyecto integrador de la Parte VI y su rúbrica).
+- Módulo `codigo/parte6/procesamiento_senales.py` y `codigo/parte6/generar_figuras.py` (9 figuras).
+- Los nueve laboratorios reproducen **exactamente** las cifras del autor (semillas 35–43). Datos reconstruidos:
+  cap. 35 con 240 muestras y amplitud 1; cap. 39 con rejilla de 1/1024 ciclos; cap. 42 con nivel 20 y ciclo de
+  amplitud 2; cap. 43 con niveles 1, 3 y −1 (cambios en 128 y 320) y pulso en 400–415.
+- Cap. 38 se amplía con espectros cruzados, coherencia y fase (tema 3.3 del programa, asignado a ese capítulo
+  en la guía), con un ejemplo resuelto y un ejercicio de programación.
+- Ejemplos a mano y autocontroles verificados: todos correctos.
+- Se renombran dos etiquetas duplicadas (eq:normales28, sec:ljungbox31).
+- Bibliografía: Burg, Cooley–Tukey, Donoho–Johnstone, Durbin–Koopman, Hamilton (2018), Hodrick–Prescott,
+  Kay, Mallat, Oppenheim–Schafer, Ravn–Uhlig, Shannon, Welch, Wiener.
+- Pendiente: caps. 44–67 de la v0.12 del autor; diapositivas de los caps. 19 en adelante.
+
 ## v0.11 — 19 dic 2026
 Se integran los caps. 31–34 desde la v0.11 del autor (342 pp., caps. 1–60; caps. 1–48 idénticos a su v0.9;
 nuevos 49–60: clustering y DTW, anomalías, redes neuronales, RNN, LSTM, GRU, TCN, Transformers, modelos

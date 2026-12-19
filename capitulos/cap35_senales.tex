@@ -1,0 +1,210 @@
+% =====================================================================
+%  Capítulo 35. Introducción al procesamiento de señales
+% =====================================================================
+\chapter{Introducción al procesamiento de señales}
+\label{cap:senales}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir señales continuas y discretas;
+relacionar el muestreo con la frecuencia; explicar el \emph{aliasing}, la
+convolución y los sistemas causales, e implementar un filtro de media móvil sin
+usar información futura.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo abre la Unidad~III del programa:
+\prog{3.1} \emph{Comportamiento cíclico y periodicidad}, \prog{3.4}
+\emph{Filtrado} y \prog{3.4.1} \emph{Filtros lineales}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una perspectiva complementaria}
+\label{sec:perspectiva35}
+\temario{\prog{3.1}}
+
+Una serie temporal puede estudiarse como realización de un proceso estocástico o
+como \textbf{señal} que transporta información. La perspectiva de señal pone el
+énfasis en sus componentes, su frecuencia, su energía y su transformación
+mediante sistemas. El mismo registro de vibración de un motor puede analizarse con
+modelos AR o mediante componentes periódicas que sugieran una dinámica física;
+ambas perspectivas son compatibles.
+
+Una señal continua $x_c(t)$ está definida para tiempo continuo. El muestreo
+uniforme con intervalo $T_s$ genera
+\begin{equation}
+  x[n] = x_c(nT_s),\qquad f_s = 1/T_s .
+\end{equation}
+El índice $n$ es entero, $T_s$ se mide en segundos y $f_s$ en muestras por segundo
+(Hz). El muestreo discretiza el tiempo; la \textbf{cuantización} discretiza la
+amplitud, y un conversor analógico-digital realiza ambos procesos. La
+irregularidad temporal, los datos faltantes o los cambios de frecuencia de
+registro requieren tratamiento explícito antes de aplicar las fórmulas usuales.
+
+% ---------------------------------------------------------------------
+\section{Frecuencia, periodo y fase}
+\label{sec:frec35}
+
+Una señal armónica continua se escribe $x_c(t) = A\cos(2\pi f_0t + \varphi)$, donde
+$A$ es la amplitud, $f_0$ la frecuencia en Hz y $\varphi$ la fase en radianes; para
+$f_0 > 0$, el periodo físico es $1/f_0$. Al muestrear,
+\begin{equation}
+  x[n] = A\cos(\omega_0n + \varphi),\qquad \omega_0 = 2\pi f_0/f_s .
+\end{equation}
+La frecuencia angular discreta se expresa en radianes por muestra. Un ciclo de 24
+observaciones horarias corresponde a $1/24$ ciclos por muestra; en horas inversas
+coincide numéricamente porque hay una muestra por hora.
+
+La sinusoide discreta es periódica si existe un entero positivo $N_0$ tal que
+$\omega_0N_0 = 2\pi k$ para algún entero $k$; en consecuencia, $\omega_0/(2\pi)$ debe
+ser racional. Una frecuencia continua periódica no garantiza una secuencia discreta
+exactamente periódica.
+
+% ---------------------------------------------------------------------
+\section{Muestreo y \emph{aliasing}}
+\label{sec:aliasing}
+
+Las exponenciales discretas cuyas frecuencias angulares difieren en múltiplos de
+$2\pi$ producen la misma secuencia, ya que $e^{i(\omega + 2\pi k)n} = e^{i\omega n}$.
+El \textbf{aliasing} ocurre cuando componentes analógicas distintas se vuelven
+indistinguibles tras muestrear. Para una señal real limitada a frecuencias menores
+que $B$, la reconstrucción ideal requiere $f_s > 2B$ bajo las hipótesis del teorema
+de muestreo~\cite{shannon1949, oppenheim2014}. La \textbf{frecuencia de Nyquist} es
+$f_s/2$; el caso de igualdad requiere cuidado. En sistemas reales se necesita margen
+y un filtro antialias antes de adquirir o de reducir la frecuencia de muestreo.
+
+\begin{ejemplo}{Un coseno de 7 Hz muestreado a 10 Hz}{alias35}
+\[
+  \cos\bigl(2\pi\tfrac{7}{10}n\bigr) = \cos\bigl(2\pi n - 2\pi\tfrac{3}{10}n\bigr)
+  = \cos\bigl(2\pi\tfrac{3}{10}n\bigr).
+\]
+Las muestras coinciden con las de un coseno de 3 Hz con la misma fase cero. Ningún
+algoritmo que use sólo estas muestras puede distinguir ambas frecuencias sin
+información adicional (figura~\ref{fig:alias35}).
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Sistemas lineales e invariantes en el tiempo}
+\label{sec:lti}
+\temario{\prog{3.4}}
+
+Un sistema $\mathcal{T}$ es \textbf{lineal} si
+$\mathcal{T}\{ax_1 + bx_2\} = a\mathcal{T}\{x_1\} + b\mathcal{T}\{x_2\}$, e
+\textbf{invariante en el tiempo} si retrasar la entrada produce el mismo retraso en
+la salida. Para un sistema lineal e invariante (LTI) en reposo inicial, la
+respuesta $h[n]$ a un impulso $\delta[n]$ determina la salida: toda secuencia es una
+suma de impulsos desplazados, $x[n] = \sum_k x[k]\delta[n-k]$, y por linealidad e
+invariancia se obtiene la \textbf{convolución}
+\begin{equation}
+  y[n] = (x * h)[n] = \sum_{k=-\infty}^{\infty} x[k]\,h[n-k],
+  \label{eq:conv35}
+\end{equation}
+cuando la suma converge. El sistema es \textbf{causal} si $h[n] = 0$ para $n < 0$, y
+es estable BIBO (entrada acotada, salida acotada) si $\sum_n|h[n]| < \infty$.
+
+% ---------------------------------------------------------------------
+\section{Filtros de respuesta finita}
+\label{sec:fir35}
+\temario{\prog{3.4.1}}
+
+La media móvil causal de longitud $M$ es
+\begin{equation}
+  y[n] = \frac1M\sum_{k=0}^{M-1}x[n-k],\qquad
+  h[k] = \begin{cases} 1/M, & 0 \le k < M,\\ 0, & \text{en otro caso.}\end{cases}
+\end{equation}
+Es un filtro \textbf{FIR}: su respuesta al impulso tiene soporte finito (es la SMA
+del capítulo~15 vista como sistema). Para una entrada exponencial
+$x[n] = e^{i\omega n}$, la salida es $H(e^{i\omega})e^{i\omega n}$ con
+\begin{equation}
+  H(e^{i\omega}) = \frac1M\sum_{k=0}^{M-1}e^{-i\omega k}
+  = e^{-i\omega(M-1)/2}\,\frac{\sin(M\omega/2)}{M\sin(\omega/2)},
+\end{equation}
+para $\omega$ no múltiplo de $2\pi$; en $\omega = 0$ el valor es 1. El filtro atenúa
+algunas frecuencias y retrasa las componentes: su \textbf{retardo de grupo} es
+$(M-1)/2$ muestras. Suprimir ruido puede distorsionar picos y desplazar eventos.
+
+\begin{ejemplo}{Convolución con una media de tres}{conv35}
+Para $x = (2, 4, 6, 8)$ y $h = (1/3, 1/3, 1/3)$, la convolución completa con
+extensión cero es $(2/3, 2, 4, 6, 14/3, 8/3)$. Las salidas causales en los índices
+0 a 3 son las cuatro primeras; si sólo se aceptan ventanas completas, quedan 4 y 6.
+La política de bordes debe declararse.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab35}
+
+Se muestrean cosenos de 3 y 7 Hz a 10 Hz y se verifica su igualdad numérica.
+Luego se genera una señal discreta seno de periodo 40 muestras (240 muestras) con
+ruido normal de desviación estándar 0.55 (semilla 35), y se aplica una media
+causal de cinco muestras sin mirar el futuro.
+
+\begin{codigo}[procesamiento\_senales.py]
+a = np.cos(2 * np.pi * 3 * t); b = np.cos(2 * np.pi * 7 * t)
+assert np.allclose(a, b)                       # alias
+M = 5
+suave = lfilter(np.ones(M) / M, [1.0], x)      # sólo x[n], ..., x[n-4]
+ix = np.arange(M - 1, len(x))                  # ventanas completas
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap35/fig01_aliasing_sma}
+  \caption{Arriba: \emph{aliasing}. Abajo: suavizado causal y componente limpia
+  simulada.}
+  \label{fig:alias35}
+\end{figure}
+
+\begin{salida}
+Cap. 35  RMSE observado 0.5782  filtrado 0.2754
+\end{salida}
+
+Sobre las ventanas completas, el RMSE respecto de la señal limpia pasa de 0.5782
+(señal observada) a 0.2754 (filtrada). Se compara con el componente verdadero de
+una simulación, no con pronósticos. El filtro tiene un retardo nominal de dos
+muestras que la mejora del RMSE no elimina; un filtro centrado tendría ventajas
+retrospectivas, pero no sería causal para esta tarea.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej35}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue muestreo y cuantización.
+  \item Define linealidad e invariancia temporal.
+  \item Explica la diferencia entre causalidad y estabilidad.
+  \item Explica qué información pierde un submuestreo sin filtro antialias.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $T_s$ para una adquisición de 100 Hz.
+  \item \nivel{Básico} ¿Cuál es la frecuencia de Nyquist de esa adquisición?
+  \item \nivel{Básico} Convierte 5 Hz a radianes por muestra con $f_s = 20$ Hz.
+  \item \nivel{Básico} ¿Es periódica la secuencia $\cos(2\pi n/7)$? Da su periodo.
+  \item \nivel{Básico} Determina el alias de un coseno de 14 Hz muestreado a 20 Hz.
+  \item \nivel{Básico} Calcula la media causal de tres muestras para
+  $(3, 6, 9, 12)$.
+  \item \nivel{Básico} Calcula el retardo de grupo de una media de siete muestras.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{35.1} 0.01~s. \textbf{35.2} 50~Hz. \textbf{35.3} $\pi/2$.
+\textbf{35.4} Sí; periodo 7. \textbf{35.5} 6~Hz. \textbf{35.6} 6 y 9 (ventanas
+completas). \textbf{35.7} 3 muestras.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un cambio brusco y compara filtros de longitud 3 y 11.
+  \item Submuestrea una señal con y sin filtro antialias y compara.
+  \item Diseña un protocolo para un sensor con registros irregulares.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy35}
+
+Simula una señal de vibración con dos armónicos y ruido. Diseña dos frecuencias de
+adquisición y un filtro causal. Informa el \emph{aliasing}, el retardo y la
+diferencia entre detectar un evento retrospectivamente y detectarlo al llegar el
+dato.
