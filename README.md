@@ -1,5 +1,7 @@
 # Series de Tiempo con Python
 
+**Diapositivas por capítulo (1–18, con el diálogo del profesor en las notas):** [`diapositivas/pptx/`](diapositivas/pptx/)
+
 **PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.7.pdf`](pdf/Series_de_Tiempo_con_Python_v0.7.pdf)
 
 *Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y aplicaciones reales* — Colección Ciencia de Datos
