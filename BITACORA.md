@@ -1,5 +1,20 @@
 # Bitácora del proyecto
 
+## v0.8 — 19 dic 2026
+Se integra la Parte IV (caps. 19–24: AR, MA, ARMA, ARIMA, Box–Jenkins y SARIMA) desde la v0.8 del autor
+(259 pp., caps. 1–42; caps. 1–30 idénticos a su v0.6; nuevos 31–42).
+- Módulo único `codigo/parte4/modelos_arima.py` (CSS con filtro lfilter, pronóstico recursivo, integración
+  ordinaria y estacional, Ljung–Box) y `codigo/parte4/generar_figuras.py` (6 figuras).
+- Los laboratorios reproducen **exactamente** las cifras del autor (semillas 19–24): AR(2), MA(1), ARMA(1,1),
+  ARIMA(1,1,1), tabla de candidatos de Box–Jenkins y SARIMA (validación y prueba).
+- Se agregan comparaciones con referencias que el original no reportaba: AR(2) MAE 0.670 vs ingenuo 0.870;
+  MA(1) 0.856 vs media 0.797; ARMA(1,1) 1.364 vs ingenuo 1.966; ARIMA 8.446 vs ingenuo 5.947 y deriva 10.412
+  (se explica por qué la persistencia gana en ese origen).
+- Ejemplos a mano y autocontroles verificados: todos correctos.
+- Bibliografía: Akaike (1974), Brockwell y Davis (2016), Hannan y Rissanen (1982), Hyndman y Khandakar (2008),
+  Schwarz (1978).
+- Pendiente: caps. 25–30 (Parte IV restante y Parte V) y caps. 31–42 de la v0.8 del autor.
+
 ## v0.7 — 19 dic 2026
 Se integra la Parte III (caps. 13–18) desde la v0.6 del autor (196 pp., caps. 1–30; caps. 1–24 idénticos a su v0.5).
 - Todos los métodos de la Parte III en un solo módulo: `codigo/parte3/metodos_clasicos.py` (protocolo común, semilla 13)

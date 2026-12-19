@@ -1,0 +1,257 @@
+% =====================================================================
+%  Capítulo 23. Metodología Box-Jenkins
+% =====================================================================
+\chapter{Metodología Box--Jenkins}
+\label{cap:box-jenkins}
+
+\begin{objetivos}
+Al terminar este capítulo podrás organizar la identificación, la estimación, el
+diagnóstico y el pronóstico como un ciclo iterativo; interpretar criterios de
+información y la prueba de Ljung--Box, y formular un protocolo temporal que
+separe la elección del modelo de su evaluación final.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo completa \prog{2.4} \emph{Evaluación de
+órdenes de integración} con la estrategia de construcción de modelos y retoma
+\prog{2.1.4} (estimación). Es parte de la práctica~P6.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una metodología, no un algoritmo único}
+\label{sec:bj-metodo}
+
+Box--Jenkins designa una manera sistemática de construir modelos de series
+temporales: estudiar la estructura de la serie, proponer modelos, estimarlos,
+examinar los residuos y revisar las especificaciones antes de emitir
+pronósticos (figura~\ref{fig:box-jenkins}, capítulo~1) \cite{box2015}. El proceso
+iterativo evita aceptar una fórmula por la apariencia de su ajuste histórico.
+
+En aplicaciones, además de la adecuación estadística importan el objetivo y el
+horizonte. Un modelo satisfactorio a un paso puede no ser el mejor a doce, y un
+buen predictor puntual no garantiza que sus intervalos tengan la cobertura
+correcta.
+
+% ---------------------------------------------------------------------
+\section{Identificación antes de la estimación}
+\label{sec:identificacion23}
+
+Primero se constatan la definición de la variable, el calendario, los registros
+ausentes, los duplicados, los cambios de unidad y las rupturas, y se descarta el
+uso de información posterior al origen. Luego se exploran gráficas, varianza,
+estacionalidad, ACF y PACF. Las decisiones sobre diferencias ordinarias y
+estacionales consideran las pruebas de raíz unitaria y las alternativas
+deterministas.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Patrones teóricos de identificación (modelos estacionarios mínimos).}
+\label{tab:identificacion}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Modelo} & \textbf{ACF} & \textbf{PACF}\\
+\midrule
+AR($p$)      & Decaimiento             & Se corta después de $p$\\
+MA($q$)      & Se corta después de $q$ & Decaimiento\\
+ARMA($p,q$)  & Generalmente decae      & Generalmente decae\\
+Ruido blanco & Se anula fuera de cero  & Se anula fuera de cero\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La tabla~\ref{tab:identificacion} no es una regla mecánica: los decaimientos
+pueden alternar signos, oscilar o presentar cancelaciones, y en muestra finita
+las bandas puntuales no permiten inferir el orden exacto al examinar muchos
+rezagos a la vez.
+
+% ---------------------------------------------------------------------
+\section{Estimación y filtros condicionales}
+\label{sec:estimacion23}
+
+El objetivo puede ser CSS, la verosimilitud gaussiana exacta u otra función
+adecuada. Se registran los parámetros, las restricciones, los estados iniciales y
+la convergencia. Una solución cerca de la frontera puede indicar una raíz
+unitaria, un componente no invertible o una identificación débil. No se elimina
+una observación solo para mejorar el ajuste sin una justificación verificable.
+
+En nuestra práctica se fijan en cero las condiciones iniciales del filtro y se
+descartan las primeras 24 innovaciones. Para candidatos en la misma escala y con
+igual tamaño efectivo $n$, se usa la puntuación gaussiana condicional evaluada en
+$\hat\sigma^2 = S/n$:
+\begin{equation}
+  -2\ell_c = n\big[\log(2\pi\hat\sigma^2) + 1\big] .
+  \label{eq:loglik-css}
+\end{equation}
+Es una aproximación CSS, no la verosimilitud exacta con la distribución inicial
+estacionaria.
+
+% ---------------------------------------------------------------------
+\section{Criterios de información}
+\label{sec:criterios}
+
+AIC y BIC penalizan la complejidad de una estimación por verosimilitud
+\cite{akaike1974,schwarz1978}:
+\begin{equation}
+  \text{AIC} = -2\ell + 2k, \qquad \text{BIC} = -2\ell + k\log n ,
+  \label{eq:aic-bic}
+\end{equation}
+donde $k$ incluye los parámetros de la dinámica, la media o intercepto y la
+varianza. El AICc agrega la corrección $2k(k+1)/(n-k-1)$ cuando $n > k+1$. Menor
+criterio es preferible entre modelos comparables, pero una diferencia pequeña no
+es por sí sola evidencia concluyente de mejor predicción (capítulo~33).
+
+\begin{ejemplo}{Comparación de criterios}{criterios}
+Para $n = 100$, compara un modelo A con $-2\ell = 250$ y $k = 3$, y un modelo B con
+$-2\ell = 246$ y $k = 5$.
+
+\medskip\noindent\textbf{Solución.}
+\begin{center}\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Modelo & AIC & AICc & BIC\\
+\midrule
+A & 256 & 256.25 & 263.82\\
+B & 256 & 256.64 & 269.03\\
+\bottomrule
+\end{tabular}
+\end{center}
+El AIC empata exactamente; el AICc y el BIC favorecen A, porque castigan más los
+dos parámetros adicionales. Los modelos deben usar la misma respuesta, la misma
+muestra y una verosimilitud comparable. Con CSS hablamos aquí de AIC y BIC
+\emph{condicionales}, que dependen de la aproximación y del truncamiento comunes.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Diagnóstico de innovaciones}
+\label{sec:diagnostico23}
+
+Un modelo adecuado debe dejar poca información sistemática en sus innovaciones
+estimadas. Se revisan la media residual, los cambios de varianza, los atípicos, la
+ACF y, si se desea inferencia gaussiana, la distribución de los residuos. La
+prueba de Ljung--Box del capítulo~12 resume la autocorrelación conjunta; para un
+ARMA estimado se usa la aproximación $\chi^2_{K-p-q}$ cuando $K > p+q$. El número
+de rezagos se elige \emph{antes} de inspeccionar el resultado.
+
+\begin{cuidado}
+No rechazar Ljung--Box no prueba que las innovaciones sean independientes ni
+gaussianas; una prueba significativa sugiere estructura no capturada, pero no
+garantiza que el pronóstico sea peor en todo horizonte. Si la varianza residual
+cambia, se revisa la volatilidad (capítulos~27 y~32).
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Validación temporal}
+\label{sec:validacion23}
+
+Una partición fija de entrenamiento, validación y prueba ilustra el ciclo. Con
+pocos datos o varios orígenes disponibles conviene una evaluación de ventana
+expansiva o móvil: para cada origen $T_j$ se estiman los parámetros solo con el
+pasado, se emiten las predicciones y se agregan las pérdidas por horizonte,
+\begin{equation}
+  L_h = \frac{1}{J}\sum_{j=1}^{J}L\big(y_{T_j+h},\ \hat y_{T_j+h\mid T_j}\big) .
+  \label{eq:perdida-origenes}
+\end{equation}
+La prueba final se reserva hasta congelar las decisiones. Los programas de
+ARIMA automático buscan órdenes mediante reglas de identificación y criterios
+comparables \cite{hyndman2008}; una automatización no sustituye la auditoría de
+fechas, cambios de medición, convergencia y pronósticos de referencia.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio: comparación de candidatos}
+\label{sec:lab23}
+
+Se reutiliza la serie ARMA(1,1) del capítulo~21 con un protocolo de selección
+separado: 300 observaciones de entrenamiento, 30 de validación y 30 de prueba. Se
+consideran ruido blanco, MA(1), AR(1) y ARMA(1,1); cada uno usa 276 innovaciones
+en el criterio CSS. Se compara el MAE de validación a 30 pasos desde un único
+origen, y el diagnóstico en el entrenamiento.
+
+\begin{codigo}[modelos\_arima.py]
+for o in [(0,0,0,0), (0,1,0,0), (1,0,0,0), (1,1,0,0)]:
+    aj = ajustar_css(tr, o)
+    pred = pronosticar(tr, aj, 30)
+    Q, pv = ljung_box(aj["e"][24:], 12, sum(o))
+    filas.append((mae(va, pred), o, aj["aic"], aj["bic"], pv))
+ganador = min(filas)[1]                  # regla fijada de antemano
+pred = pronosticar(x[:330], ajustar_css(x[:330], ganador), 30)
+\end{codigo}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Candidatos: diagnóstico con datos de entrenamiento y error en
+validación.}
+\label{tab:candidatos23}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{MAE val.} & \textbf{AIC cond.} & \textbf{BIC cond.} & \textbf{$p$ LB}\\
+\midrule
+Ruido blanco & 1.169 & 1125.390 & 1132.631 & $<0.001$\\
+MA(1)        & 1.157 &  894.362 &  905.223 & $<0.001$\\
+AR(1)        & \textbf{1.126} &  834.235 &  845.096 & $<0.001$\\
+ARMA(1,1)    & 1.145 & \textbf{788.927} & \textbf{803.409} & 0.877\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El ganador por MAE de validación es AR(1), mientras que los criterios
+condicionales y el diagnóstico favorecen ARMA(1,1), el modelo generador. Es un
+contraste deliberado: un bloque largo de predicción fija puede concentrar la
+evaluación en la media estimada. Bajo la regla predefinida, AR(1) se reajusta con
+las primeras 330 observaciones y obtiene MAE de prueba 1.198; la persistencia
+obtiene 1.180. No se modifica retrospectivamente el criterio para presentar un
+ganador mejor.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap23/fig01_residuos}
+  \caption{Residuos y ACF del AR(1) elegido por MAE de validación. El
+  diagnóstico advierte dependencia remanente en los primeros rezagos.}
+  \label{fig:residuos23}
+\end{figure}
+
+Un analista no debería declarar adecuado el AR(1) solo por ganar en validación.
+Una regla que exigiera un diagnóstico aceptable antes de comparar el MAE
+elegiría ARMA(1,1); esa regla es un procedimiento \emph{diferente}, que debe
+evaluarse en datos nuevos. Varios orígenes y horizontes darían una comparación
+más estable.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej23}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Enumera las fases de Box--Jenkins y explica su carácter iterativo.
+  \item ¿Por qué la ACF no identifica siempre el orden?
+  \item Distingue la verosimilitud exacta y la puntuación CSS.
+  \item ¿Qué significa no rechazar Ljung--Box?
+  \item Explica el conflicto observado en el laboratorio.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el AIC si $-2\ell = 180$ y $k = 4$.
+  \item \nivel{Básico} Calcula el BIC con los datos anteriores y $n = 100$.
+  \item \nivel{Básico} ¿Cuántos grados de libertad aproximados usa Ljung--Box
+  con $K = 12$ para un ARMA(2,1)?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{23.1} 188. \textbf{23.2} $180 + 4\ln100 \approx 198.42$.
+\textbf{23.3} 9.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite la comparación con horizontes de 1, 6 y 12 pasos.
+  \item Define una regla que combine validación y diagnóstico.
+  \item Repite con varios orígenes sin alterar el conjunto final.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy23}
+
+Documenta una bitácora reproducible de identificación, candidatos,
+restricciones, errores de validación, diagnóstico y decisión. Incluye al menos
+una referencia ingenua y describe las condiciones bajo las cuales el modelo
+necesitaría recalibrarse.

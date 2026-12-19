@@ -1,0 +1,239 @@
+% =====================================================================
+%  Capítulo 20. Modelos de medias móviles MA
+% =====================================================================
+\chapter{Modelos de medias móviles MA}
+\label{cap:ma}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir el modelo MA de los filtros SMA y
+EMA; calcular media, varianza y autocorrelación; interpretar la
+invertibilidad; recuperar innovaciones, y construir predicciones de memoria
+finita.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{2.1.2} \emph{Procesos de
+promedio móvil} y forma parte de la práctica~P5.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Dependencia a través de innovaciones}
+\label{sec:ma-def}
+\temario{\prog{2.1.2}}
+
+Un proceso de \textbf{medias móviles} de orden $q$ se define por
+\begin{equation}
+  Y_t = \mu + \varepsilon_t + \sum_{j=1}^{q}\theta_j\varepsilon_{t-j},
+  \qquad \Theta(z) = 1 + \theta_1z + \cdots + \theta_qz^q .
+  \label{eq:maq}
+\end{equation}
+Usaremos en todo el libro la convención de \emph{signo positivo} para el
+polinomio MA. Algunos textos y programas usan signo negativo; la diferencia de
+convención cambia el signo de los coeficientes reportados, no el proceso.
+
+\begin{cuidado}
+El nombre puede inducir a error. El SMA del capítulo~15 opera sobre valores
+observados y es una decisión de filtrado. El MA($q$) es un modelo probabilístico
+que combina perturbaciones latentes, inicialmente desconocidas; no promedia
+necesariamente ni exige que los coeficientes sumen uno
+\cite{brockwell2016,box2015}.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Momentos y autocovarianzas}
+\label{sec:ma-momentos}
+
+Sea $\theta_0 = 1$ y $\theta_j = 0$ fuera de $0 \le j \le q$. Si las innovaciones
+tienen media cero, varianza $\sigma^2$ y no están correlacionadas,
+\begin{equation}
+  \E(Y_t) = \mu, \qquad \gamma(0) = \sigma^2\sum_{j=0}^{q}\theta_j^2, \qquad
+  \gamma(k) = \sigma^2\sum_{j=0}^{q-k}\theta_j\theta_{j+k}\quad(k \ge 0),
+  \label{eq:ma-gamma}
+\end{equation}
+con suma vacía igual a cero cuando $k > q$. Los términos solo sobreviven si las
+dos observaciones comparten la misma innovación. Por tanto un MA($q$) es
+débilmente estacionario para \emph{cualquier} conjunto finito de coeficientes; su
+ACF se corta después de $q$ y la PACF típicamente decae. Estacionariedad no
+equivale a invertibilidad.
+
+\begin{ejemplo}{MA(1)}{ma1-20}
+Para $Y_t = 10 + \varepsilon_t + 0.5\varepsilon_{t-1}$ con $\sigma^2 = 1$, calcula
+$\gamma(0)$, $\gamma(1)$ y $\rho(1)$.
+
+\medskip\noindent\textbf{Solución.} $\gamma(0) = 1.25$, $\gamma(1) = 0.5$ y
+$\rho(1) = 0.4$; las autocorrelaciones posteriores se anulan. Con coeficiente
+$-0.5$ la varianza sería la misma y $\rho(1) = -0.4$. En un MA(1), $|\rho(1)|$
+nunca supera 0.5, pues $2|\theta| \le 1 + \theta^2$.
+\end{ejemplo}
+
+\begin{ejemplo}{MA(2)}{ma2-20}
+Para $(\theta_1, \theta_2) = (0.4, 0.2)$ y $\sigma^2 = 2$, calcula las
+autocovarianzas y autocorrelaciones.
+
+\medskip\noindent\textbf{Solución.}
+\[
+  \gamma(0) = 2(1 + 0.16 + 0.04) = 2.4, \quad
+  \gamma(1) = 2(0.4 + 0.4\times0.2) = 0.96, \quad
+  \gamma(2) = 2(0.2) = 0.4 .
+\]
+Las autocorrelaciones son 0.4 y $1/6$ en los rezagos 1 y 2, y cero a partir del
+tercero. Los estimadores muestrales no tienen por qué anularse exactamente.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Invertibilidad y representación AR infinita}
+\label{sec:invertibilidad}
+
+El mismo patrón de autocorrelación de un MA(1) se obtiene con $\theta$ y con
+$1/\theta$, si ambos son distintos de cero: en el segundo modelo basta cambiar la
+varianza de innovación a $\sigma'^2 = \theta^2\sigma^2$. Con innovaciones
+gaussianas se obtiene la misma distribución del proceso, así que hace falta una
+regla de identificación.
+
+\begin{definicion}{Invertibilidad}{invertible}
+Un MA($q$) es \textbf{invertible} cuando todas las raíces de $\Theta(z)$ quedan
+fuera del círculo unitario. Para un MA(1), la condición es $|\theta| < 1$, y al
+centrar $X_t = Y_t - \mu$,
+\[
+  \varepsilon_t = X_t - \theta\varepsilon_{t-1}
+  = X_t - \theta X_{t-1} + \theta^2X_{t-2} - \cdots .
+\]
+\end{definicion}
+
+La invertibilidad permite obtener las innovaciones a partir de la historia
+infinita de observaciones. El efecto de una condición inicial incorrecta decae
+geométricamente si $|\theta| < 1$; si $|\theta|$ es cercano a uno, la
+recuperación es más sensible a la inicialización.
+
+% ---------------------------------------------------------------------
+\section{Ajuste condicional}
+\label{sec:css20}
+
+Los rezagos de las innovaciones no se observan. Se puede inicializar
+$e_0 = e_{-1} = \cdots = 0$ y recorrer la serie:
+\begin{equation}
+  e_t = y_t - \mu - \sum_{j=1}^{q}\theta_je_{t-j} .
+  \label{eq:ma-recursion}
+\end{equation}
+Se minimiza la suma de cuadrados de las innovaciones estimadas después de un
+tramo inicial. El criterio es no lineal en los coeficientes. Esta \textbf{suma de
+cuadrados condicional} (CSS) es una aproximación didáctica, no la máxima
+verosimilitud exacta; una inicialización difusa en espacio de estados o la
+verosimilitud exacta permiten tratamientos más rigurosos (capítulos~29 y~41).
+
+En el libro se limita cada coeficiente al intervalo $[-0.95, 0.95]$ para
+conservar la invertibilidad y se usan varios puntos iniciales del optimizador.
+La restricción es más estrecha que el dominio teórico y no garantiza recuperar
+valores muy cercanos al límite: inspecciona la convergencia y las posibles
+soluciones en la frontera.
+
+% ---------------------------------------------------------------------
+\section{Pronóstico y horizonte de memoria}
+\label{sec:pron20}
+
+Condicionando en el pasado, la predicción a horizonte $h$ conserva únicamente
+los términos de innovación con fecha no posterior a $T$:
+\begin{equation}
+  \hat y_{T+h\mid T} = \mu + \sum_{j=h}^{q}\theta_j\varepsilon_{T+h-j},
+  \qquad
+  \Var(e_{T+h\mid T}) = \sigma^2\sum_{j=0}^{\min(h-1,\,q)}\theta_j^2 .
+  \label{eq:ma-pron}
+\end{equation}
+Para $h > q$ el pronóstico regresa a $\mu$. En aplicaciones se usan
+innovaciones estimadas; las expresiones de incertidumbre suponen parámetros y
+pasado de innovaciones conocidos.
+
+\begin{ejemplo}{Pronóstico de un MA(1)}{pron-ma1}
+Con $\mu = 10$, $\theta = 0.5$, última innovación 2 y $\sigma^2 = 1$, pronostica
+tres pasos y calcula sus varianzas.
+
+\medskip\noindent\textbf{Solución.} A un paso, $10 + 0.5(2) = 11$; a dos y tres
+pasos, 10. Las varianzas son 1, 1.25 y 1.25. A diferencia del AR, la influencia
+de una innovación deja de actuar después de un número finito de periodos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab20}
+
+Se simula un MA(1) con $\mu = 10$, $\theta = 0.65$ y $\sigma = 1$ (semilla 20) y se
+reservan 20 de 300 datos para prueba. El filtro digital de SciPy recupera la
+secuencia condicional con estados iniciales cero: para el modelo general,
+$e_t = \Theta(B)^{-1}\Phi(B)(y_t - \mu)$.
+
+\begin{codigo}[modelos\_arima.py]
+from scipy.signal import lfilter
+def innovaciones(x, mu, A, C):     # A = Phi(B), C = Theta(B), ascendentes
+    return lfilter(A, C, np.asarray(x, float) - mu)
+aj = ajustar_css(x[:280], (0, 1, 0, 0))   # (p, q, P, Q)
+pred = pronosticar(x[:280], aj, 20)
+\end{codigo}
+
+La función \texttt{ajustar\_css} minimiza la suma de cuadrados de las
+innovaciones a partir de la observación 25 (se descartan las primeras 24) con
+\texttt{scipy.optimize.minimize}; comparte convención de signos y procedimiento
+con los capítulos siguientes.
+
+\begin{salida}
+mu, theta = 9.9063 [0.624] | MAE 0.856 | MAE media 0.797
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap20/fig01_acf_ma1}
+  \caption{ACF de la serie simulada y de sus innovaciones estimadas. Tras el
+  ajuste se espera que desaparezca la autocorrelación del rezago~1.}
+  \label{fig:acf-ma1}
+\end{figure}
+
+Los parámetros estimados son $\hat\mu = 9.9063$ y $\hat\theta = 0.6240$. El MAE de
+las 20 predicciones simultáneas es 0.856; la media del entrenamiento como
+pronóstico constante obtiene 0.797. No es una contradicción: el MA(1) solo
+mejora el primer paso, y a partir del segundo su pronóstico \emph{es} la media
+estimada, así que un bloque de 20 pasos diluye la ventaja. La ACF residual no
+es exactamente cero por la variabilidad muestral; se requieren diagnósticos y
+evaluación por horizonte.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej20}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica la diferencia entre un SMA y un MA.
+  \item ¿Por qué un MA finito es estacionario sin restringir sus coeficientes?
+  \item Distingue estacionariedad e invertibilidad.
+  \item Explica por qué dos MA(1) pueden compartir la ACF.
+  \item Describe el efecto de inicializar $e_0$ incorrectamente.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $\gamma(0)$ para $\theta = 0.4$ y $\sigma^2 = 2$.
+  \item \nivel{Básico} Calcula $\rho(1)$ del caso anterior.
+  \item \nivel{Básico} ¿Es invertible un MA(1) con $\theta = 1.2$?
+  \item \nivel{Básico} Con $\mu = 5$, $\theta = -0.5$ y $e_T = 2$, pronostica dos
+  pasos.
+  \item \nivel{Básico} Calcula la varianza de predicción a dos pasos para
+  $\theta = 0.5$ y $\sigma^2 = 4$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{20.1} 2.32. \textbf{20.2} $0.8/2.32 \approx 0.345$.
+\textbf{20.3} No. \textbf{20.4} 4 y 5. \textbf{20.5} 5.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un MA(2) y estima su ACF con bandas exploratorias.
+  \item Compara los parámetros ajustados con diferentes semillas.
+  \item Ajusta un AR a datos MA y compara los residuos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy20}
+
+Simula una serie de eventos donde una perturbación influya durante dos periodos.
+Contrasta el MA con un promedio móvil descriptivo y explica sus distintas
+interpretaciones. Presenta autocorrelaciones, estimaciones, predicciones y
+limitaciones.

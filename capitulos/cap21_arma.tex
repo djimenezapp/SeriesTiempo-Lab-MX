@@ -1,0 +1,222 @@
+% =====================================================================
+%  Capítulo 21. Modelos ARMA
+% =====================================================================
+\chapter{Modelos ARMA}
+\label{cap:arma}
+
+\begin{objetivos}
+Al terminar este capítulo podrás combinar estados autorregresivos e
+innovaciones de media móvil; analizar causalidad, invertibilidad e
+identificación; deducir la representación de respuesta a impulsos; estimar
+innovaciones condicionales, y pronosticar con su varianza de error.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{2.1.3} \emph{Procesos de
+media móvil autorregresiva (ARMA)}, \prog{2.1.4} \emph{Estimación de parámetros
+en modelos ARMA} y \prog{2.2} \emph{Pronósticos con modelos ARMA}. Cierra la
+práctica~P5.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Un modelo parsimonioso}
+\label{sec:arma-def}
+\temario{\prog{2.1.3}}
+
+El ARMA($p, q$) centra la serie en una media $\mu$ y combina observaciones
+rezagadas con innovaciones rezagadas:
+\begin{equation}
+  X_t = \sum_{j=1}^{p}\phi_jX_{t-j} + \varepsilon_t + \sum_{j=1}^{q}\theta_j\varepsilon_{t-j},
+  \qquad X_t = Y_t - \mu,
+  \label{eq:arma}
+\end{equation}
+o, con operadores, $\Phi(B)X_t = \Theta(B)\varepsilon_t$. La parte autorregresiva
+propaga perturbaciones anteriores a través de la dinámica; la parte MA
+representa efectos inmediatos y retardados con pocos coeficientes. Un ARMA puede
+aproximar dependencias que un AR puro necesitaría muchos rezagos para
+representar \cite{box2015}.
+
+Si las raíces de $\Phi(z)$ están fuera del círculo unitario, el modelo tiene
+solución causal estacionaria; si las de $\Theta(z)$ también, se pueden recuperar
+causalmente las innovaciones. Se supone además que ambos polinomios no tienen
+raíces comunes, para una representación mínima.
+
+% ---------------------------------------------------------------------
+\section{Cancelación de factores}
+\label{sec:cancelacion}
+
+Considera $(1 - 0.6B)X_t = (1 - 0.6B)\varepsilon_t$: un ARMA(1,1) con
+$\phi = 0.6$ y $\theta = -0.6$. Bajo causalidad ambos factores se cancelan y el
+modelo equivale a ruido blanco; no aportaría información estimar los dos
+parámetros. Cuando las raíces son \emph{casi} comunes, la identificación es débil
+y la optimización, sensible.
+
+La selección de órdenes no depende solo de observar si la ACF o la PACF parecen
+cortarse: en un ARMA ambas funciones decaen, y las muestras cortas producen
+patrones ambiguos. El diagnóstico de residuos y los errores fuera de muestra
+completan la identificación (capítulo~23).
+
+% ---------------------------------------------------------------------
+\section{Representación MA infinita}
+\label{sec:psi}
+
+Para una solución causal,
+\begin{equation}
+  X_t = \Psi(B)\varepsilon_t, \qquad
+  \Psi(B) = \frac{\Theta(B)}{\Phi(B)} = \sum_{j=0}^{\infty}\psi_jB^j .
+  \label{eq:psi}
+\end{equation}
+Multiplicando por $\Phi(B)$ e igualando coeficientes,
+\begin{equation}
+  \psi_0 = 1, \qquad \psi_j = \theta_j + \sum_{i=1}^{\min(j,p)}\phi_i\psi_{j-i}\quad(j\ge1),
+  \label{eq:psi-rec}
+\end{equation}
+con $\theta_j = 0$ si $j > q$. Los pesos $\psi_j$ describen la respuesta a una
+innovación unitaria en distintos horizontes y determinan la autocovarianza:
+$\gamma(k) = \sigma^2\sum_{j\ge0}\psi_j\psi_{j+|k|}$.
+
+\begin{ejemplo}{ARMA(1,1)}{arma11}
+Con $\phi = 0.6$, $\theta = 0.4$ y $\sigma^2 = 1$, calcula los pesos $\psi$, la
+varianza y $\rho(1)$.
+
+\medskip\noindent\textbf{Solución.} $\psi_0 = 1$, $\psi_1 = \phi + \theta = 1$,
+$\psi_2 = 0.6$, $\psi_3 = 0.36$; en general
+$\psi_j = (\phi + \theta)\phi^{j-1}$ para $j \ge 1$. Entonces
+\[
+  \gamma(0) = \sigma^2\Big(1 + \frac{(\phi+\theta)^2}{1-\phi^2}\Big) = 2.5625,
+  \qquad
+  \gamma(1) = \phi\gamma(0) + \theta\sigma^2 = 1.9375,
+\]
+así que $\rho(1) \approx 0.7561$ y $\rho(k) = \phi\rho(k-1)$ para $k > 1$. La ACF
+no se corta en el rezago uno aunque el componente MA tenga un solo rezago.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Recuperación de innovaciones y ajuste}
+\label{sec:css21}
+\temario{\prog{2.1.4}}
+
+Con parámetros candidatos y niveles centrados $x_t$, la innovación condicional es
+\begin{equation}
+  e_t = x_t - \sum_{i=1}^{p}\phi_ix_{t-i} - \sum_{j=1}^{q}\theta_je_{t-j} .
+  \label{eq:arma-e}
+\end{equation}
+Si los valores anteriores al inicio se fijan en cero, se obtiene el criterio CSS
+después de descartar $b$ pasos: $S(\mu, \bm\phi, \bm\theta) = \sum_{t=b+1}^{T}e_t^2$.
+En los scripts, $b = 24$ para todos los candidatos comparables. Los órdenes AR y
+MA son cero o uno y cada parámetro dinámico queda acotado entre $-0.95$ y
+$0.95$. Con órdenes mayores no bastaría acotar cada coeficiente para garantizar
+causalidad o invertibilidad: habría que comprobar las raíces.
+
+Una alternativa histórica para iniciar el ajuste estima un autorregresivo de
+orden alto, usa sus residuos como aproximación de las innovaciones y resuelve
+después una regresión con rezagos de la serie y de esos residuos: es el principio
+del procedimiento de Hannan y Rissanen \cite{hannan1982}. No es el algoritmo que
+se ejecuta aquí, que optimiza directamente CSS con SciPy.
+
+% ---------------------------------------------------------------------
+\section{Pronóstico por recursión}
+\label{sec:pron21}
+\temario{\prog{2.2}}
+
+Para $h \ge 1$ se reemplaza cada observación posterior al origen por la
+predicción ya calculada y cada innovación futura por su esperanza cero. En un
+ARMA(1,1),
+\begin{equation}
+  \hat x_{T+1\mid T} = \phi x_T + \theta e_T, \qquad
+  \hat x_{T+h\mid T} = \phi\,\hat x_{T+h-1\mid T}\quad(h \ge 2).
+  \label{eq:pron-arma11}
+\end{equation}
+Cuando se conocen parámetros e innovaciones pasadas, el error de pronóstico es
+$\sum_{j=0}^{h-1}\psi_j\varepsilon_{T+h-j}$, con varianza
+$\sigma^2\sum_{j=0}^{h-1}\psi_j^2$. En inferencia real se agregan la
+incertidumbre de estimar los parámetros y las condiciones de origen; los
+intervalos gaussianos no son automáticos si las innovaciones no son normales.
+
+\begin{ejemplo}{Pronóstico ARMA(1,1)}{pron-arma}
+Con $\mu = 10$, $Y_T = 11$, $e_T = 2$, $\phi = 0.6$, $\theta = 0.4$ y $\sigma^2 = 1$,
+pronostica tres pasos y calcula la varianza a tres pasos.
+
+\medskip\noindent\textbf{Solución.} $\hat x_{T+1} = 0.6(1) + 0.4(2) = 1.4$, luego
+0.84 y 0.504; en nivel, 11.4, 10.84 y 10.504. La innovación pasada modifica el
+primer paso y la dinámica autorregresiva transmite su efecto a los siguientes.
+La varianza a tres pasos es $1 + 1 + 0.36 = 2.36$.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab21}
+
+Se simula un ARMA(1,1) de 360 observaciones con media 30, $\phi = 0.65$,
+$\theta = 0.45$ y $\sigma = 1$ (semilla 21); se reservan las 20 finales. Se estiman
+la media y los dos coeficientes simultáneamente. El núcleo de la recuperación
+condicional es el filtro
+\begin{codigo}[modelos\_arima.py]
+A, C = np.array([1., -phi]), np.array([1., theta])
+e = lfilter(A, C, x - mu)        # innovaciones condicionales
+perdida = e[24:] @ e[24:]        # criterio CSS
+\end{codigo}
+El optimizador inicia con coeficientes cero, positivos y negativos; las soluciones
+se ordenan por pérdida sin mirar la prueba.
+
+\begin{salida}
+mu, phi, theta = 30.5085 [0.6494] [0.4636] | MAE 1.364 | MAE ingenuo 1.966
+LB Q 6.8903 p 0.7358
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap21/fig01_arma11}
+  \caption{Pronóstico ARMA(1,1) frente a la persistencia con origen fijo.}
+  \label{fig:arma11}
+\end{figure}
+
+El ajuste obtiene $\hat\mu = 30.5085$, $\hat\phi = 0.6494$ y $\hat\theta = 0.4636$.
+El MAE de prueba es 1.364, frente a 1.966 de la persistencia. La prueba de
+Ljung--Box de los residuos con 12 rezagos y $12 - 2$ grados de libertad produce
+$Q = 6.890$, $p \approx 0.736$. Esto no demuestra independencia, normalidad ni la
+corrección completa del modelo: simplemente no se rechaza por ese diagnóstico
+al nivel habitual.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej21}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Qué aporta el componente MA a un AR?
+  \item Explica la cancelación de raíces comunes.
+  \item Distingue pesos de impulso y coeficientes AR.
+  \item ¿Por qué la ACF y la PACF no suelen truncarse ambas?
+  \item ¿Por qué no basta un valor $p$ grande para declarar un buen modelo?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $\psi_1$ y $\psi_2$ si $\phi = 0.5$ y
+  $\theta = 0.3$.
+  \item \nivel{Básico} Calcula la varianza a dos pasos para $\sigma^2 = 2$ en ese
+  caso.
+  \item \nivel{Básico} Con media cero, $x_T = 2$ y $e_T = 1$, pronostica dos pasos.
+  \item \nivel{Básico} ¿Qué resultado da $\theta = -\phi$ en un ARMA(1,1)?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{21.1} 0.8 y 0.4. \textbf{21.2} 3.28. \textbf{21.3} 1.3 y 0.65.
+\textbf{21.4} Ruido blanco, en la representación causal.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un ARMA cercano a la cancelación y compara ajustes.
+  \item Calcula las ponderaciones $\psi_j$ hasta el rezago 20.
+  \item Compara predicciones AR, MA y ARMA con un corte temporal común.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy21}
+
+Genera una serie estacionaria con dependencia mixta. Guarda las innovaciones
+simuladas separadas de las observaciones y estima el modelo sin acceder a ellas.
+Compara las innovaciones estimadas con las reales solo como diagnóstico de
+simulación.

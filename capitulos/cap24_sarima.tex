@@ -1,0 +1,300 @@
+% =====================================================================
+%  Capítulo 24. Modelos SARIMA
+% =====================================================================
+\chapter{Modelos SARIMA}
+\label{cap:sarima}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar la dependencia estacional
+mediante operadores multiplicativos; identificar diferencias ordinarias y
+estacionales; expandir polinomios y reconstruir predicciones en niveles, y
+comparar SARIMA con referencias y modelos sin estacionalidad.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo extiende \prog{2.4} a series con ciclo de
+calendario y cierra la Unidad~II. Es parte de la práctica~P6.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una estructura para ciclos de calendario}
+\label{sec:sarima-def}
+
+Un ARIMA ordinario puede requerir numerosos rezagos para describir la
+asociación entre observaciones del mismo mes de años distintos. SARIMA
+incorpora de manera parsimoniosa componentes autorregresivos, integrados y de
+innovaciones estacionales:
+\[
+  \text{SARIMA}(p, d, q)(P, D, Q)_m ,
+\]
+donde $(p, d, q)$ describe la estructura no estacional, $(P, D, Q)$ la
+estacional y $m$ es el periodo del calendario ($m = 12$ en datos mensuales con
+ciclo anual). No todos los datos mensuales necesitan $D = 1$: una estacionalidad
+determinista puede tratarse con indicadoras o armónicos (capítulo~8).
+
+Con $W_t = (1-B)^d(1-B^m)^DY_t$, el modelo multiplicativo satisface
+\begin{equation}
+  \Phi(B)\,\Phi_s(B^m)\,(W_t - \mu_W) = \Theta(B)\,\Theta_s(B^m)\,\varepsilon_t .
+  \label{eq:sarima}
+\end{equation}
+Los polinomios AR llevan signo negativo y los MA, positivo. \emph{Multiplicativo}
+significa aquí producto de polinomios; no equivale a la estacionalidad
+proporcional de Holt--Winters.
+
+% ---------------------------------------------------------------------
+\section{Diferencia estacional}
+\label{sec:dif-est}
+
+La primera diferencia estacional es $\Delta_mY_t = (1-B^m)Y_t = Y_t - Y_{t-m}$.
+Elimina un patrón exactamente repetido de periodo $m$ y puede eliminar una raíz
+estacional estocástica; se pierden $m$ observaciones iniciales. Si $d = D = 1$,
+\begin{equation}
+  W_t = Y_t - Y_{t-1} - Y_{t-m} + Y_{t-m-1},
+  \label{eq:doble-dif}
+\end{equation}
+con un costo de $m+1$ observaciones. El operador $(1-B^m)$ tiene raíces en las
+frecuencias estacionales, incluida la frecuencia cero; usar a la vez diferencias
+ordinarias y estacionales introduce una raíz doble en cero, así que hay que
+justificar ambas y evitar sobrediferenciar.
+
+\begin{ejemplo}{Diferencias trimestrales}{dif-trim}
+Con $(20, 24, 28, 26, 22, 26, 31, 29)$ y $m = 4$, calcula la diferencia estacional
+y, después, la ordinaria.
+
+\medskip\noindent\textbf{Solución.} Las diferencias estacionales son
+$(22-20, 26-24, 31-28, 29-26) = (2, 2, 3, 3)$; la ordinaria de estas da
+$(0, 1, 0)$. Con estos números no se concluye que el proceso sea integrado: se
+necesita conocer el mecanismo y reunir ciclos suficientes. Los registros
+ausentes deben identificarse en el calendario: avanzar cuatro filas sin fechas
+regulares puede no corresponder al mismo trimestre del año previo.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Productos de polinomios y rezagos cruzados}
+\label{sec:productos}
+
+Para $(1, 0, 0)(1, 0, 0)_m$,
+\[
+  (1 - \phi B)(1 - \Phi_1B^m)X_t = \varepsilon_t
+  \ \Longrightarrow\
+  X_t = \phi X_{t-1} + \Phi_1X_{t-m} - \phi\Phi_1X_{t-m-1} + \varepsilon_t .
+\]
+El coeficiente del rezago $m+1$ está restringido por el producto de los otros dos;
+no es un parámetro libre. En la parte MA,
+\begin{equation}
+  (1 + \theta B)(1 + \Theta_1B^m) = 1 + \theta B + \Theta_1B^m + \theta\Theta_1B^{m+1} .
+  \label{eq:producto-ma}
+\end{equation}
+Para un AR estacional puro de orden uno, $|\Phi_1| < 1$ implica que las $m$ raíces
+de $1 - \Phi_1z^m$ están fuera del círculo unitario; para un MA estacional puro
+se exige $|\Theta_1| < 1$. Con órdenes mayores se comprueban las raíces del
+polinomio completo.
+
+\begin{ejemplo}{Coeficientes cruzados}{cruzados}
+Sean $\phi = 0.4$ y $\Phi_1 = 0.5$ con $m = 12$. La última observación centrada
+es 3 y las de los rezagos 12 y 13 para el siguiente paso son 2 y 1. Pronostica un
+paso.
+
+\medskip\noindent\textbf{Solución.} La parte AR tiene rezagos 1, 12 y 13 con
+coeficientes 0.4, 0.5 y $-0.2$. El pronóstico centrado es
+$0.4(3) + 0.5(2) - 0.2(1) = 2$; la media se añade solo al regresar a la escala
+no centrada.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Identificación estacional y diagnóstico}
+\label{sec:ident24}
+
+Picos en los rezagos $m$, $2m$, $3m$ de la ACF y patrones repetidos en la serie
+orientan la selección de términos estacionales. Como en Box--Jenkins, se estudian
+las diferencias, los cambios de calendario, la estacionalidad móvil y la
+autocorrelación residual. Un evento anual que cambia de fecha (Semana Santa, por
+ejemplo) puede requerir variables externas y no solo rezagos fijos (capítulo~25).
+
+Las series con un ciclo semanal y otro anual, como la afluencia diaria del Metro,
+pueden exceder la representación de un solo periodo SARIMA; con varios ciclos,
+frecuencias no enteras o patrones cambiantes se consideran regresiones dinámicas,
+descomposiciones multiestacionales u otras clases de modelos. Este capítulo se
+restringe a un calendario regular y un solo periodo.
+
+% ---------------------------------------------------------------------
+\section{Pronóstico en niveles}
+\label{sec:niveles24}
+
+Tras ajustar el ARMA estacional en la escala diferenciada se pronostica
+$\hat W_{T+h\mid T}$. Sea $G(B) = (1-B)^d(1-B^m)^D = 1 + \sum_{j=1}^{r}g_jB^j$. La
+inversión recursiva es
+\begin{equation}
+  \hat Y_{T+h\mid T} = \hat W_{T+h\mid T} - \sum_{j=1}^{r}g_j\tilde Y_{T+h-j},
+  \label{eq:integrar-est}
+\end{equation}
+donde $\tilde Y$ es una observación conocida o un pronóstico anterior, según la
+fecha. Con $d = 0$ y $D = 1$ se reduce a sumar el nivel del mismo periodo del
+ciclo anterior; con $d = D = 1$ se suman el anterior y el de la misma fase y se
+resta el del rezago $m+1$.
+
+\begin{ejemplo}{Integración estacional}{int-est}
+Sea $m = 4$ y último ciclo $(20, 24, 28, 26)$. Los próximos cinco incrementos
+estacionales estimados son $(2, 1, 3, 0, 1)$. Recupera los niveles.
+
+\medskip\noindent\textbf{Solución.} Los cuatro primeros son
+$(22, 25, 31, 26)$. Para el quinto debe usarse el \emph{pronóstico} del primer
+trimestre futuro, no el 20 original: $22 + 1 = 23$. Esta dependencia de
+predicciones previas obliga a probar horizontes superiores a un ciclo.
+\end{ejemplo}
+
+Los errores de las diferencias comparten innovaciones. Para parámetros
+conocidos, los pesos de pronóstico en nivel $\eta_j$ se obtienen de la serie formal
+$\Psi(B)/G(B)$ y la varianza condicional es $\sigma^2\sum_{j=0}^{h-1}\eta_j^2$. El
+laboratorio se limita a pronósticos puntuales y no presenta intervalos de
+cobertura no verificada.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab24}
+
+Se simulan 180 meses con 144 de entrenamiento, 12 de validación y 24 de prueba
+(semilla 24). El mecanismo generador es SARIMA$(1,0,0)(0,1,1)_{12}$ con
+$\phi = 0.55$, $\Theta_1 = 0.6$, media de las diferencias estacionales cero y un
+perfil inicial sinusoidal. Los candidatos comparten $d = 0$, $D = 1$ y $m = 12$. Los
+factores multiplicativos se construyen por convolución de coeficientes en
+potencias ascendentes, y la función de integración aplica la
+ecuación~\eqref{eq:integrar-est}:
+
+\begin{codigo}[modelos\_arima.py]
+def integrar(y, w, G):
+    hist, out = list(np.asarray(y, float)), []
+    for valor in w:
+        nuevo = valor - sum(G[j] * hist[-j] for j in range(1, len(G)))
+        hist.append(nuevo); out.append(nuevo)
+    return np.array(out)
+\end{codigo}
+
+Cada coeficiente se restringe a $[-0.95, 0.95]$ y CSS descarta las primeras 24
+innovaciones de la escala estacionaria. El script comprueba que diferenciar la
+serie integrada reproduce las diferencias, incluso con la diferencia doble.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Selección por MAE en validación, con un solo origen.}
+\label{tab:val24}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{SARIMA}$(p,0,q)(P,1,Q)_{12}$ & \textbf{MAE validación}\\
+\midrule
+$(0,0,0)(0,1,0)_{12}$ & 0.965\\
+$(1,0,0)(0,1,0)_{12}$ & 0.957\\
+$(0,0,0)(0,1,1)_{12}$ & \textbf{0.707}\\
+$(1,0,0)(0,1,1)_{12}$ & 0.724\\
+$(1,0,0)(1,1,0)_{12}$ & 0.911\\
+$(1,0,1)(0,1,1)_{12}$ & 0.743\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El ganador de validación no coincide con el modelo generador: la regla elige la
+variante sin AR ordinario. Se reajusta con 156 observaciones
+($\hat\Theta_1 = 0.592$) y se pronostican 24 meses juntos, sin observar datos
+futuros. Se comparan la referencia estacional y un AR(1) ajustado a niveles,
+como contraste deliberadamente mal especificado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap24/fig01_sarima}
+  \caption{Predicciones de SARIMA, referencia estacional y AR(1) en niveles a lo
+  largo de dos ciclos de prueba.}
+  \label{fig:sarima24}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Desempeño en prueba, misma escala de nivel y mismos meses.}
+\label{tab:prueba24}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{MAE} & \textbf{RMSE}\\
+\midrule
+SARIMA seleccionado & \textbf{1.166} & \textbf{1.626}\\
+Ingenuo estacional  & 1.553 & 1.953\\
+AR(1) en nivel      & 7.736 & 8.776\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los resultados favorecen al método estacional: la reducción de MAE respecto de
+la referencia estacional es de aproximadamente 24.9\,\%. No es una promesa de
+mejora general: la serie se generó con un mecanismo estacional integrado y la
+prueba es una sola trayectoria. El AR(1) en niveles muestra qué ocurre al ignorar
+una estructura importante: su pronóstico regresa a la media y pierde el ciclo.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej24}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica los siete índices de la notación SARIMA.
+  \item Distingue la estacionalidad multiplicativa de Holt--Winters y la
+        multiplicación de polinomios.
+  \item ¿Por qué $D = 1$ no siempre es apropiado?
+  \item ¿Por qué la predicción más allá de un ciclo usa niveles pronosticados?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Expande $(1-B)(1-B^4)$.
+  \item \nivel{Básico} Calcula las diferencias estacionales de
+  $(8, 10, 12, 14, 9, 12, 13, 16)$ con $m = 4$.
+  \item \nivel{Básico} Con $\phi = 0.5$ y $\Phi_1 = 0.6$, calcula el coeficiente
+  AR cruzado.
+  \item \nivel{Básico} Con $\theta = 0.4$ y $\Theta_1 = -0.5$, calcula el
+  coeficiente MA cruzado.
+  \item \nivel{Intermedio} Integra $(2, -1, 0, 1, 2)$ desde $(10, 20, 30, 40)$ con
+  $D = 1$ y $m = 4$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{24.1} $1 - B - B^4 + B^5$. \textbf{24.2} $(1, 2, 1, 2)$.
+\textbf{24.3} $-0.3$. \textbf{24.4} $-0.2$. \textbf{24.5} 12, 19, 30, 41 y 14.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un SARIMA con un componente AR estacional.
+  \item Compara con Holt--Winters bajo el mismo horizonte y corte.
+  \item Repite con varios orígenes y compara el error por mes.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte IV}
+\label{sec:proy24}
+
+Usa una serie mensual sintética o pública con suficientes ciclos (por ejemplo,
+la afluencia mensual del Metro o la demanda de energía del CENACE). Registra la
+fuente y la fecha de corte; contrasta modelos ARIMA, SARIMA y Holt--Winters con
+la referencia estacional. Documenta la identificación, las diferencias, el
+diagnóstico de innovaciones y la propagación de la incertidumbre, y mantén la
+prueba independiente de la selección.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Datos, calendario y decisión sobre $d$ y $D$ & 20\\
+Identificación y candidatos justificados & 20\\
+Estimación, restricciones y diagnóstico & 25\\
+Validación temporal y comparación con referencias & 25\\
+Reproducibilidad y comunicación & 10\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{nota}
+\textbf{Criterio de avance.} Con este capítulo termina la Unidad~II del
+programa. Los capítulos 25 a 27 extienden la modelización con variables externas
+(ARMAX, tema \prog{2.3}), sistemas multivariados y volatilidad condicional; cada
+extensión se incorporará con sus hipótesis y su protocolo de validación.
+\end{nota}

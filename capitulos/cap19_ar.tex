@@ -1,0 +1,261 @@
+% =====================================================================
+%  Capítulo 19. Modelos autorregresivos AR
+% =====================================================================
+\chapter{Modelos autorregresivos AR}
+\label{cap:ar}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar la dependencia temporal mediante
+rezagos; deducir condiciones de estacionariedad, media, varianza y ACF;
+estimar parámetros por mínimos cuadrados, y producir pronósticos de varios
+pasos analizando sus errores.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo abre la Unidad~II y desarrolla
+\prog{2.1} \emph{Tipos de series de tiempo y su parametrización} y
+\prog{2.1.1} \emph{Procesos autorregresivos}. Junto con los capítulos~20
+y~21 es la base de la práctica~P5 (identificación y estimación de modelos
+ARMA).
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El pasado como regresor}
+\label{sec:ar-regresor}
+\temario{\prog{2.1}\ \prog{2.1.1}}
+
+En los capítulos anteriores se emplearon referencias, tendencias deterministas y
+estados suavizados. Un modelo \textbf{autorregresivo}, AR, explica la
+observación presente como combinación lineal de observaciones anteriores y una
+innovación no anticipada:
+\begin{equation}
+  Y_t = c + \sum_{j=1}^{p}\phi_j Y_{t-j} + \varepsilon_t .
+  \label{eq:arp}
+\end{equation}
+El orden $p$ señala el máximo rezago incluido. Salvo indicación contraria,
+supondremos innovaciones independientes, de media cero y varianza constante
+$\sigma^2$. La innovación no es la observación ni necesariamente el residuo de un
+modelo mal ajustado.
+
+Si existe una solución causal estacionaria con media $\mu$, al tomar esperanzas
+se obtiene
+\begin{equation}
+  \mu = \frac{c}{1 - \phi_1 - \cdots - \phi_p} .
+  \label{eq:media-ar}
+\end{equation}
+El intercepto y la media no son intercambiables. Al centrar $X_t = Y_t - \mu$ se
+escribe $X_t = \phi_1X_{t-1} + \cdots + \phi_pX_{t-p} + \varepsilon_t$, una
+parametrización útil al combinar partes autorregresivas y de innovaciones
+\cite{box2015,brockwell2016}.
+
+% ---------------------------------------------------------------------
+\section{AR(1): estacionariedad y memoria}
+\label{sec:ar1-19}
+
+Para $X_t = \phi X_{t-1} + \varepsilon_t$, la sustitución repetida genera
+\[
+  X_t = \phi^k X_{t-k} + \sum_{j=0}^{k-1}\phi^j\varepsilon_{t-j}.
+\]
+Si $|\phi| < 1$, la contribución inicial se disipa y la solución causal en media
+cuadrática es $X_t = \sum_{j=0}^{\infty}\phi^j\varepsilon_{t-j}$. Entonces
+\begin{equation}
+  \Var(X_t) = \frac{\sigma^2}{1-\phi^2}, \qquad
+  \gamma(k) = \phi^{|k|}\gamma(0), \qquad \rho(k) = \phi^{|k|} .
+  \label{eq:ar1-momentos}
+\end{equation}
+Para $\phi > 0$ la ACF decrece sin cambiar de signo; si $\phi < 0$, alterna
+signos. Si $\phi = 0$ se recupera ruido blanco. En $\phi = 1$ aparece una raíz
+unitaria y la expresión de la varianza deja de ser válida: no se debe extrapolar
+esta fórmula cuando $|\phi| \ge 1$ (capítulo~11).
+
+\begin{ejemplo}{Momentos de un AR(1)}{ar1-19}
+Sean $c = 4$, $\phi = 0.6$ y $\sigma^2 = 4$. Calcula la media, la varianza, las
+tres primeras autocorrelaciones y el pronóstico a un paso si la última
+observación es 12.
+
+\medskip\noindent\textbf{Solución.} La media estacionaria es
+$4/(1-0.6) = 10$ y la varianza $4/0.64 = 6.25$. Las autocorrelaciones son 0.6,
+0.36 y 0.216. La esperanza condicional un paso después es
+$4 + 0.6(12) = 11.2$, no 12: el pronóstico regresa hacia la media.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{AR(\texorpdfstring{$p$}{p}) y raíces del polinomio}
+\label{sec:arp-raices}
+
+Con el operador de rezago $BX_t = X_{t-1}$ escribimos
+\begin{equation}
+  \Phi(B)X_t = \varepsilon_t, \qquad \Phi(z) = 1 - \phi_1z - \cdots - \phi_pz^p .
+  \label{eq:phi-polinomio}
+\end{equation}
+La solución causal estacionaria requiere que todas las raíces de $\Phi(z)$ estén
+fuera del círculo unitario. En un AR(2) la condición equivale a
+\begin{equation}
+  -1 < \phi_2 < 1, \qquad \phi_1 + \phi_2 < 1, \qquad \phi_2 - \phi_1 < 1 .
+  \label{eq:triangulo-ar2}
+\end{equation}
+No basta con comprobar que cada coeficiente sea menor que uno en valor absoluto:
+$\phi_1 = 0.8$, $\phi_2 = 0.5$ incumple la segunda desigualdad.
+
+La \textbf{matriz compañera} tiene primera fila $(\phi_1, \dots, \phi_p)$ y unos
+en la subdiagonal. Sus valores propios están \emph{dentro} del círculo unitario
+cuando las raíces del polinomio de rezago están \emph{fuera}: son dos
+convenciones inversas de estabilidad, no dos condiciones contrapuestas.
+
+% ---------------------------------------------------------------------
+\section{Ecuaciones de Yule--Walker}
+\label{sec:yw19}
+
+Multiplicando la ecuación centrada por $X_{t-k}$ y tomando esperanza, para
+$k \ge 1$ se obtiene
+\begin{equation}
+  \gamma(k) = \sum_{j=1}^{p}\phi_j\gamma(k-j),
+  \label{eq:yw19}
+\end{equation}
+pues la innovación actual es independiente del pasado. Para $k = 0$ aparece el
+término adicional: $\gamma(0) = \sum_j\phi_j\gamma(j) + \sigma^2$. Con
+$k = 1, \dots, p$ se forma el sistema de Toeplitz del capítulo~12; si la matriz es
+no singular, se resuelve para los coeficientes. La PACF teórica de un AR($p$) se
+anula después de $p$; en muestras finitas se observa ruido de estimación.
+
+\begin{ejemplo}{ACF y varianza de un AR(2)}{ar2-19}
+Sea $X_t = 0.6X_{t-1} - 0.2X_{t-2} + \varepsilon_t$ con $\sigma^2 = 1$. Calcula
+$\rho(1)$, $\rho(2)$, $\gamma(0)$ y el módulo de las raíces.
+
+\medskip\noindent\textbf{Solución.} De Yule--Walker con $k = 1$,
+$\rho(1) = \phi_1 + \phi_2\rho(1)$, así que $\rho(1) = 0.6/1.2 = 0.5$; con
+$k = 2$, $\rho(2) = 0.6(0.5) - 0.2 = 0.1$. La ecuación de varianza da
+\[
+  \gamma(0) = \frac{\sigma^2}{1 - \phi_1\rho(1) - \phi_2\rho(2)}
+  = \frac{1}{1 - 0.3 + 0.02} = \frac{1}{0.72} \approx 1.3889 .
+\]
+Las raíces de $1 - 0.6z + 0.2z^2$ son complejas (discriminante
+$0.36 - 0.8 < 0$) con módulo $\sqrt{1/0.2} = \sqrt5 > 1$: el proceso es
+estacionario. La ACF puede mostrar oscilaciones amortiguadas aunque no exista
+estacionalidad.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Estimación por mínimos cuadrados}
+\label{sec:mco19}
+
+Con $T$ observaciones se usan los regresores $(1, y_{t-1}, \dots, y_{t-p})$ para
+$t = p+1, \dots, T$. El criterio de \textbf{mínimos cuadrados condicionales} es
+\begin{equation}
+  \min_{c,\,\bm\phi}\ \sum_{t=p+1}^{T}\Big(y_t - c - \sum_{j=1}^{p}\phi_jy_{t-j}\Big)^2 .
+  \label{eq:mco-ar}
+\end{equation}
+El ajuste condiciona en las primeras $p$ observaciones; no es idéntico a la máxima
+verosimilitud gaussiana exacta, que incorpora la distribución inicial
+(capítulo~29). Es necesario inspeccionar la estabilidad de los coeficientes
+estimados, la estructura residual y posibles cambios de régimen. Si la serie no
+es estacionaria, los contrastes usuales de regresión pueden ser engañosos.
+
+% ---------------------------------------------------------------------
+\section{Pronóstico e incertidumbre}
+\label{sec:pron19}
+
+En un AR(1) la recursión tiene solución explícita,
+$\hat y_{T+h\mid T} = \mu + \phi^h(y_T - \mu)$. Con parámetros conocidos, el error
+de pronóstico es una suma ponderada de innovaciones futuras:
+\begin{equation}
+  \Var\big(Y_{T+h} - \hat y_{T+h\mid T}\big) = \sigma^2\sum_{j=0}^{h-1}\phi^{2j}.
+  \label{eq:var-ar1-h}
+\end{equation}
+
+\begin{ejemplo}{Pronóstico de tres pasos}{pron-ar1}
+Con la media 10, $\phi = 0.6$, $\sigma^2 = 4$ y última observación 12, calcula los
+pronósticos y la varianza a tres pasos.
+
+\medskip\noindent\textbf{Solución.} Las predicciones son $10 + 0.6(2) = 11.2$,
+$10 + 0.36(2) = 10.72$ y $10 + 0.216(2) = 10.432$. La varianza a tres pasos es
+$4(1 + 0.36 + 0.1296) = 5.9584$. Con errores gaussianos y parámetros conocidos,
+el intervalo central del 95\,\% usa $\pm1.96\sqrt{5.9584}$. El error estándar
+aumenta hacia la desviación estacionaria $\sqrt{6.25} = 2.5$; en un proceso
+integrado crece sin límite.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab19}
+
+Todos los modelos de la Parte~IV están en
+\texttt{codigo/parte4/modelos\_arima.py}. Se simula un AR(2) con media 20,
+coeficientes $(0.65, -0.20)$, $\sigma = 1$ y 300 observaciones (semilla 19); se
+ajusta con las primeras 280 y se pronostican las 20 finales conjuntamente.
+
+\begin{codigo}[modelos\_arima.py]
+x = simular_arma(300, 20, phi=(0.65, -0.20), semilla=19)
+T, p = 280, 2
+X = np.column_stack([np.ones(T - p), x[1:T - 1], x[:T - 2]])
+b = np.linalg.lstsq(X, x[p:T], rcond=None)[0]       # c, phi1, phi2
+A = np.r_[1.0, -b[1:]]                               # Phi(z) ascendente
+media = b[0] / (1 - b[1:].sum())
+raices = np.roots(A[::-1])
+\end{codigo}
+
+\begin{salida}
+c, phi1, phi2 = [10.2918  0.6395 -0.1554] | media 19.949 | |raíces| [2.536 2.536]
+MAE AR 0.67 | MAE ingenuo 0.87
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap19/fig01_ar2}
+  \caption{Pronóstico AR(2) y referencia de persistencia desde el mismo
+  origen.}
+  \label{fig:ar2-19}
+\end{figure}
+
+Las raíces estimadas son complejas con módulo 2.536, fuera del círculo unitario.
+El MAE de prueba del AR(2) es 0.670, frente a 0.870 de la persistencia: el
+pronóstico regresa a la media estimada, que es la mejor apuesta cuando la serie
+es estacionaria. No se ajustó el orden con la prueba; en este capítulo se fijó el
+orden verdadero para estudiar el mecanismo. La selección de órdenes aparece en el
+capítulo~23.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej19}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica por qué una innovación no es un rezago observado.
+  \item Distingue intercepto y media estacionaria.
+  \item Describe el comportamiento de la ACF con $\phi < 0$.
+  \item ¿Qué indica una raíz en $z = 1$?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la media de un AR(1) con $c = 3$ y $\phi = 0.7$.
+  \item \nivel{Básico} Calcula la varianza para $\sigma^2 = 1$ y $\phi = 0.5$.
+  \item \nivel{Básico} Con $\mu = 8$, $y_T = 10$ y $\phi = 0.5$, pronostica tres
+  pasos.
+  \item \nivel{Básico} Obtén $\rho(2)$ para un AR(1) con $\phi = -0.6$.
+  \item \nivel{Intermedio} Decide si el AR(2) con $(0.8, 0.5)$ es causal y
+  estacionario.
+  \item \nivel{Intermedio} Calcula el error estándar predictivo a dos pasos con
+  $\sigma = 2$ y $\phi = 0.5$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{19.1} 10. \textbf{19.2} $4/3$. \textbf{19.3} 9, 8.5 y 8.25.
+\textbf{19.4} 0.36. \textbf{19.5} No: $\phi_1 + \phi_2 = 1.3 > 1$.
+\textbf{19.6} $\sqrt{4(1 + 0.25)} = \sqrt5$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un AR(1) con $\phi$ cercano a uno y analiza la identificación.
+  \item Ajusta AR(1), AR(2) y AR(3) utilizando solo el entrenamiento.
+  \item Compara los intervalos teóricos con la cobertura simulada.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy19}
+
+Simula una variable ambiental con dependencia temporal. Ajusta un AR en una
+ventana histórica, conserva las predicciones a varios horizontes y compáralas
+contra la persistencia. Documenta las raíces, la ACF residual y la sensibilidad
+al orden.
