@@ -1,5 +1,24 @@
 # Bitácora del proyecto
 
+## v0.13 — 19 dic 2026
+La v0.12.1 del autor es idéntica byte por byte a su v0.12. Se integra la Parte VII (caps. 44–50).
+- Ingeniería de características (44), Ridge y SVR (45), Random Forest (46), boosting (47), modelos aditivos y
+  Prophet (48), clustering con DTW (49) y anomalías (50, con el proyecto integrador de la Parte VII y su rúbrica).
+- Módulo `codigo/parte7/aprendizaje_automatico.py` y `codigo/parte7/generar_figuras.py` (7 figuras).
+- Generador de demanda reconstruido (AR 0.45 alrededor de 25, seno semanal 5, evento 4, umbral 3 en 29, 799
+  innovaciones de desviación 1.6): caps. 44, 45 y 47 (GB) reproducen **exactamente** las cifras del autor.
+  Cap. 48 exacto con el tiempo medido en centenas de días.
+- Diferencias por versión de scikit-learn (1.9.1): RF val 1.7309/1.4945/1.5076 y prueba 1.6054/2.0368 (autor:
+  1.7304/1.4941/1.5104 y 1.6039/2.0360); HistGB 1.3910/1.4431 (autor 1.3797/1.4174). No cambian las elecciones.
+- Nuevo: XGBoost 3.4.1, LightGBM 4.7.0 y Prophet 1.6 sí corren aquí. XGBoost val 1.3581, LightGBM 1.4056
+  (no cambian la elección); Prophet: val 1.8658 (cps 0.5), prueba MAE 1.2248, RMSE 1.5761.
+- Caps. 49 y 50: los generadores del autor no se pueden reconstruir; se usan propios. DTW recupera las dos
+  familias (costo 7.1336; euclidiana sólo 56 %). Anomalías: IF precisión 0.40 y sensibilidad 1.0; 10 de 15 falsas
+  alarmas son el eco a 24 h de la diferencia estacional (el original reportaba precisión y sensibilidad cero).
+- Bibliografía: Breiman, Chen–Guestrin, Drucker et al., Friedman, Ke et al., Liu et al., Sakoe–Chiba,
+  Taylor–Letham. requirements.txt amplía scipy, scikit-learn y las bibliotecas opcionales.
+- Pendiente: caps. 51–67 de la v0.12 del autor; diapositivas de los caps. 19 en adelante.
+
 ## v0.12 — 19 dic 2026
 Se integra la Parte VI (caps. 35–43) desde la v0.12 del autor (378 pp., los 67 capítulos; caps. 1–60 idénticos a
 su v0.11 salvo un corte de URL en el 57; nuevos 61–67: Big Data, despliegue, Metro, SEIRD, COVID-19,

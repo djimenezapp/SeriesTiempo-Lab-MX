@@ -1,0 +1,169 @@
+% =====================================================================
+%  Capítulo 47. XGBoost y LightGBM
+% =====================================================================
+\chapter{XGBoost y LightGBM}
+\label{cap:boosting}
+
+\begin{objetivos}
+Al terminar este capítulo podrás derivar el \emph{gradient boosting} y la ganancia
+regularizada de segundo orden; explicar las estrategias de XGBoost y LightGBM;
+seleccionar hiperparámetros con validación temporal, y distinguir los algoritmos
+de sus implementaciones.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{De \emph{bagging} a \emph{boosting}}
+\label{sec:boosting47}
+
+Random Forest combina árboles entrenados con aleatoriedad. El \textbf{boosting}
+construye una suma secuencial: cada componente corrige la pérdida que deja el
+conjunto anterior~\cite{friedman2001},
+\begin{equation}
+  F_m(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta\,h_m(\mathbf{x}),\qquad 0<\eta\le1 .
+\end{equation}
+Para una pérdida diferenciable $\ell(y, F)$, los pseudorresiduos de la etapa $m$ son
+$r_{im} = -\partial\ell(y_i, F)/\partial F$ evaluados en $F_{m-1}(\mathbf{x}_i)$; se ajusta un
+árbol a ellos. Con pérdida cuadrática $\ell = \frac12(y - F)^2$, $r_{im} = y_i - F_{m-1}(\mathbf{x}_i)$:
+el árbol aprende los residuos. Un paso $\eta$ pequeño desacelera la adaptación y
+requiere más etapas.
+
+\begin{ejemplo}{Una etapa de boosting}{boost47}
+Con objetivos $(2, 8)$ y predicción inicial 5, los residuos son $(-3, 3)$. Un árbol
+que los separa propone incrementos $-3$ y 3; con $\eta = 0.2$ las predicciones pasan a
+4.4 y 5.6, y la suma de cuadrados baja de 18 a 11.52. Más etapas reducen el error de
+entrenamiento; el de validación puede aumentar.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{XGBoost: expansión de segundo orden}
+\label{sec:xgb}
+
+Chen y Guestrin~\cite{chen2016} describen un sistema escalable de boosting de
+árboles con regularización. Para un árbol $f$ en una etapa, la aproximación de
+Taylor de segundo orden al objetivo es
+\begin{equation}
+  \tilde{\mathcal{L}} = \sum_i\bigl[g_if(\mathbf{x}_i) + \tfrac12h_if(\mathbf{x}_i)^2\bigr] + \Omega(f),
+\end{equation}
+donde $g_i$ y $h_i$ son la primera y segunda derivadas de la pérdida respecto de la
+predicción previa. Con $T$ hojas, pesos $w_j$ y $\Omega = \gamma T + \frac12\lambda\sum_jw_j^2$,
+sean $G_j = \sum_{i\in I_j}g_i$ y $H_j = \sum_{i\in I_j}h_i$. El peso óptimo de una hoja es
+$w_j^{*} = -G_j/(H_j + \lambda)$, y la ganancia de dividir un nodo es
+\begin{equation}
+  \mathrm{Gain} = \frac12\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda}
+  - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma .
+  \label{eq:gain47}
+\end{equation}
+
+\begin{ejemplo}{Ganancia de una división}{gain47}
+Con $G_L = -4$, $H_L = 2$, $G_R = 4$, $H_R = 2$, $\lambda = 1$ y $\gamma = 0.5$, los pesos son
+$4/3$ y $-4/3$, y la ganancia es $\frac12(16/3 + 16/3 - 0) - 0.5 = 4.8333$. La tasa de
+aprendizaje reduce después la magnitud del nuevo árbol.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{LightGBM: histogramas y crecimiento por hoja}
+\label{sec:lgbm}
+
+LightGBM~\cite{ke2017} agrupa los valores continuos en \emph{bins} para acumular
+gradientes y hessianos por intervalo, lo que abarata la búsqueda de cortes. Su
+crecimiento por mejor hoja (\emph{leaf-wise}) expande la hoja con mayor ganancia
+potencial en lugar de todo un nivel, y produce árboles asimétricos que se controlan
+con el número de hojas, la profundidad y el tamaño mínimo. El trabajo presenta
+además GOSS, que conserva las observaciones de gradiente grande y muestrea las de
+gradiente pequeño con reponderación, y EFB, que agrupa características casi
+excluyentes. No son lo mismo que usar histogramas ni están activas en toda
+configuración.
+
+% ---------------------------------------------------------------------
+\section{Selección temporal de hiperparámetros}
+\label{sec:hiper47}
+
+En ambos sistemas se controlan el número de árboles, la tasa de aprendizaje, el
+tamaño de las hojas y la penalización.
+
+\begin{cuidado}
+La parada temprana usa un conjunto de evaluación que debe ser posterior al
+entrenamiento y anterior a la prueba; detener con etiquetas de prueba contamina el
+resultado. Los árboles no extrapolan tendencias fuera del rango histórico, y las
+importancias por ganancia o los valores de explicación no identifican causalidad.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab47}
+
+Se usan los datos del capítulo~44 con 120 etapas y tasa 0.05. Se comparan el
+boosting ordinario de scikit-learn con profundidades 2 y 3, su versión por
+histogramas con 7 y 15 hojas, XGBoost 3.4 con profundidad 2 y LightGBM 4.7 con 7
+hojas. Se desactiva la parada temprana interna para no introducir una partición
+aleatoria. Los dos sistemas especializados sí estuvieron disponibles en el entorno
+de verificación de esta edición.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+GradientBoostingRegressor(n_estimators=120, max_depth=2, learning_rate=0.05,
+                          min_samples_leaf=5, random_state=47)
+HistGradientBoostingRegressor(max_iter=120, max_leaf_nodes=7, learning_rate=0.05,
+                              min_samples_leaf=10, early_stopping=False, random_state=47)
+XGBRegressor(n_estimators=120, max_depth=2, learning_rate=0.05,
+             objective="reg:squarederror", tree_method="hist", random_state=47)
+LGBMRegressor(n_estimators=120, num_leaves=7, learning_rate=0.05,
+              min_child_samples=10, random_state=47, verbosity=-1)
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap47/fig01_boosting}
+  \caption{MAE de validación de seis configuraciones de boosting.}
+  \label{fig:boost47}
+\end{figure}
+
+Los MAE de validación son 1.3552 y 1.3723 para el boosting ordinario, 1.3910 y
+1.4431 para histogramas, 1.3581 para XGBoost y 1.4056 para LightGBM. Se selecciona
+el boosting ordinario de profundidad dos y se reestima; en prueba obtiene MAE
+1.5454 y RMSE 1.9338, frente al MAE 2.7303 del ingenuo. XGBoost queda a 0.003 del
+elegido: con estos tamaños, la implementación pesa menos que los hiperparámetros.
+Las cifras de histogramas pueden cambiar entre versiones de scikit-learn, y una
+comparación de velocidad requeriría la misma máquina, política de hilos y tamaños
+repetidos.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej47}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue \emph{boosting} y \emph{bagging}.
+  \item Explica el papel del número de hojas.
+  \item Distingue histogramas y GOSS. ¿Qué problema aborda EFB?
+  \item ¿Por qué no se debe detener el entrenamiento con datos de prueba?
+  \item ¿Son equivalentes HistGradientBoosting y LightGBM?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Deriva el pseudorresiduo para la pérdida cuadrática.
+  \item \nivel{Básico} Con predicción 3, objetivo 5 y paso 0.1, calcula el
+  incremento para un residuo ajustado exactamente.
+  \item \nivel{Básico} Calcula $w^{*}$ para $G = -6$, $H = 3$ y $\lambda = 1$.
+  \item \nivel{Básico} Calcula la ganancia del ejemplo con $\gamma = 0$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{47.1} $y_i - F_{m-1}(\mathbf{x}_i)$. \textbf{47.2} 0.2. \textbf{47.3} 1.5.
+\textbf{47.4} $16/3$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Evalúa dos tasas de aprendizaje en validación.
+  \item Añade parada temprana con un bloque de validación cronológico.
+  \item Diseña una prueba de escalabilidad sin contaminar la evaluación temporal.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy47}
+
+Compara gradient boosting, XGBoost y LightGBM con cortes temporales comunes, un
+presupuesto comparable de búsqueda y un referente ingenuo. Reporta por separado
+el error, la latencia y el consumo de memoria, y no extrapoles ventajas de un
+experimento pequeño.

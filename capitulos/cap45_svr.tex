@@ -1,0 +1,163 @@
+% =====================================================================
+%  Capítulo 45. Regresión y máquinas de soporte vectorial
+% =====================================================================
+\chapter{Regresión y máquinas de soporte vectorial}
+\label{cap:svr}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular la regresión penalizada y la regresión
+de soporte vectorial; interpretar la pérdida insensible a $\epsilon$, la
+regularización y los kernels, y comparar modelos sobre particiones temporales.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Regresión en el espacio de características}
+\label{sec:ridge45}
+
+La regresión temporal se extiende a una matriz de características con
+calendarios, rezagos y variables no lineales. Para $X\in\mathbb{R}^{n\times p}$ se
+estima $\hat y = X\boldsymbol\beta + b$; si las columnas están muy correlacionadas,
+como varios promedios móviles de distinta longitud, MCO produce estimaciones
+inestables (capítulo~28). La regresión \textbf{Ridge} penaliza la magnitud de los
+coeficientes:
+\begin{equation}
+  \min_{\boldsymbol\beta, b}\sum_{i=1}^{n}(y_i - b - \mathbf{x}_i^{\top}\boldsymbol\beta)^2 + \alpha\lVert\boldsymbol\beta\rVert_2^2 ,
+\end{equation}
+con intercepto no penalizado. Para datos centrados y $\alpha > 0$,
+$\hat{\boldsymbol\beta} = (X^{\top}X + \alpha I)^{-1}X^{\top}\mathbf{y}$. La penalización
+depende de las unidades, por lo que las características se escalan con estadísticas
+de entrenamiento. \textbf{Lasso} usa la suma de valores absolutos y puede producir
+coeficientes exactamente cero. Ambas cambian sesgo por varianza y sus parámetros
+se eligen con validación.
+
+\begin{ejemplo}{Contracción escalar}{ridge45}
+Para $x = (-1, 0, 1)$, $y = (-2, 0, 2)$ y $\alpha = 2$, ambos centrados,
+$X^{\top}X = 2$ y $X^{\top}\mathbf{y} = 4$. Ridge produce $\hat\beta = 4/(2+2) = 1$ y MCO, 2.
+La contracción reduce la sensibilidad a los datos a cambio de sesgo.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Regresión de soporte vectorial}
+\label{sec:svr}
+
+La SVR~\cite{drucker1996} estima $f(\mathbf{x}) = \mathbf{w}^{\top}\phi(\mathbf{x}) + b$ en
+un espacio de características posiblemente no lineal, con la pérdida
+\textbf{insensible a $\epsilon$}
+\begin{equation}
+  L_\epsilon(y, f) = \max(0, |y - f| - \epsilon).
+\end{equation}
+Los errores dentro del tubo no se penalizan; fuera de él, la pérdida crece
+linealmente. Una formulación primal es
+\begin{equation}
+  \min_{\mathbf{w}, b, \xi, \xi^{*}}\ \tfrac12\lVert\mathbf{w}\rVert^2 + C\sum_i(\xi_i + \xi_i^{*})
+  \quad\text{s.\,a.}\quad
+  y_i - f(\mathbf{x}_i)\le\epsilon + \xi_i,\ \ f(\mathbf{x}_i) - y_i\le\epsilon + \xi_i^{*},\ \ \xi_i, \xi_i^{*}\ge0 .
+\end{equation}
+$C$ controla el costo de las desviaciones fuera del tubo frente a la norma del
+estimador, y $\epsilon$ está en la escala del objetivo. La solución dual tiene
+coeficientes $\alpha_i, \alpha_i^{*}\in[0, C]$ con $\sum_i(\alpha_i - \alpha_i^{*}) = 0$, y el
+predictor es
+\begin{equation}
+  f(\mathbf{x}) = b + \sum_i(\alpha_i - \alpha_i^{*})K(\mathbf{x}_i, \mathbf{x}).
+\end{equation}
+Las observaciones con coeficiente dual no nulo son los \textbf{vectores de
+soporte}. El kernel $K(\mathbf{x}, \mathbf{z}) = \langle\phi(\mathbf{x}), \phi(\mathbf{z})\rangle$ evita
+construir $\phi$; el gaussiano radial (RBF) es
+$K(\mathbf{x}, \mathbf{z}) = \exp(-\gamma\lVert\mathbf{x} - \mathbf{z}\rVert^2)$, donde $\gamma$ fija la escala
+de proximidad.
+
+\begin{cuidado}
+Con kernel RBF, lejos del dominio de entrenamiento las predicciones tienden al
+intercepto: una SVR no extiende una tendencia lineal. El escalado de las
+características es esencial cuando sus unidades difieren.
+\end{cuidado}
+
+\begin{ejemplo}{Pérdida y similitud}{perdida45}
+Con objetivo 10, predicción 9.4 y $\epsilon = 0.2$, la pérdida es 0.4; una predicción
+de 9.9 tiene pérdida cero. Para dos vectores a distancia euclidiana 2 y
+$\gamma = 0.5$, el kernel es $e^{-2}\approx 0.1353$. Ni $C$ ni $\gamma$ son coeficientes
+causales.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Validación, ajuste y reestimación}
+\label{sec:val45}
+
+En una búsqueda de hiperparámetros, cada candidato se entrena sólo en el bloque
+inicial y se evalúa en una validación posterior o en orígenes múltiples. Una
+tubería que escala dentro del ajuste evita calcular medias globales, y la prueba
+queda congelada; si varios métodos se comparan repetidamente sobre el mismo bloque
+para elegir al ganador, ese bloque se vuelve otra validación. La SVR estándar exige
+memoria y cómputo que crecen rápidamente con el número de ejemplos; con datos
+masivos se consideran modelos lineales o aproximaciones del kernel.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab45}
+
+Se usan la serie de 800 días y las nueve características del capítulo~44. Se
+compara Ridge con penalización uno y SVR RBF con $C\in\{1, 10, 30\}$, $\epsilon = 0.2$ y
+$\gamma$ calculada con la opción \texttt{scale}. El escalador se ajusta dentro de cada
+candidato.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+cand = [("Ridge", make_pipeline(StandardScaler(), Ridge(alpha=1.0)))]
+for C in (1, 10, 30):
+    cand.append((f"SVR C={C}", make_pipeline(StandardScaler(),
+                 SVR(C=C, epsilon=0.2, gamma="scale"))))
+r = seleccionar(cand, d)        # elige por validación, reestima y califica
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap45/fig01_svr}
+  \caption{MAE de validación cronológica de Ridge y tres configuraciones de SVR.}
+  \label{fig:svr45}
+\end{figure}
+
+Los MAE de validación son 1.3662, 1.5363, 1.4693 y 1.4706. Ridge se selecciona
+antes de observar la prueba; reajustado con los dos primeros bloques, su MAE de
+prueba es 1.7088 y su RMSE 2.0934, frente al MAE 2.7303 del ingenuo semanal. No se
+reportan los SVR en prueba porque el protocolo preestableció elegir por validación.
+Un modelo más flexible no tiene por qué ser mejor: el generador es casi lineal en
+estas características, salvo el umbral en 29.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej45}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define el criterio Ridge y distínguelo de Lasso.
+  \item ¿Qué controla $C$ en una SVR?
+  \item ¿Qué caracteriza a un vector de soporte?
+  \item Explica por qué el escalado debe ajustarse en entrenamiento.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el coeficiente Ridge escalar con $X^{\top}X = 5$,
+  $X^{\top}y = 10$ y $\alpha = 5$.
+  \item \nivel{Básico} Calcula $L_\epsilon$ para un error absoluto de 2 y $\epsilon = 0.5$.
+  \item \nivel{Básico} Calcula esa pérdida si el error es 0.2.
+  \item \nivel{Básico} Calcula un kernel RBF con $\gamma = 1$ y distancia 1.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{45.1} 1. \textbf{45.2} 1.5. \textbf{45.3} 0. \textbf{45.4} $e^{-1}$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Evalúa un kernel lineal en validación.
+  \item Varía $\epsilon$ y registra el número de soportes y el MAE.
+  \item Propón una búsqueda temporal con varios orígenes.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy45}
+
+Compara Ridge, Lasso y SVR sobre una demanda simulada con una tendencia fuera del
+rango de entrenamiento. Predefine configuraciones, escalado y métrica; registra la
+extrapolación además del error, y explica por qué la complejidad no sustituye un
+buen protocolo temporal.

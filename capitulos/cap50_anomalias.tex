@@ -1,0 +1,129 @@
+% =====================================================================
+%  Capítulo 50. Detección de anomalías
+% =====================================================================
+\chapter{Detección de anomalías}
+\label{cap:anomalias}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir anomalías puntuales, contextuales y
+colectivas; construir puntuaciones a partir de residuos causales; calibrar umbrales
+sin usar la prueba, y evaluar detectores con métricas adecuadas a eventos raros.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Fundamentos}
+\label{sec:fund50}
+
+Una \textbf{anomalía puntual} es una observación incompatible con su contexto; una
+\textbf{colectiva} es una secuencia cuyo patrón conjunto es inusual. Un valor alto
+puede ser normal en temporada alta, como la afluencia del Metro en una quincena. Se
+define un residuo causal $r_t = y_t - \hat y_{t\mid t-1}$ y una puntuación
+$s_t = |r_t|$; la regla de alarma es $s_t > q$, con $q$ calibrado en un bloque previo.
+Si los residuos son dependientes, el cuantil empírico no garantiza una tasa futura
+fija.
+
+\textbf{Isolation Forest}~\cite{liu2008} aísla observaciones con particiones
+aleatorias: una profundidad media pequeña indica facilidad de aislamiento. Su
+puntuación se relaciona con $2^{-\E[h(x)]/c(n)}$, con $c(n) = 2H_{n-1} - 2(n-1)/n$ y $H$
+el número armónico; las implementaciones pueden invertir el signo. La
+\textbf{precisión} es $TP/(TP + FP)$ y la \textbf{sensibilidad} $TP/(TP + FN)$; para
+eventos prolongados se necesitan además métricas por evento y la demora de
+detección.
+
+\begin{cuidado}
+El umbral nunca se ajusta con etiquetas de prueba. La exactitud global oculta errores
+cuando los eventos son raros: un detector que nunca alarma tiene exactitud de 99\,\%
+si las anomalías son 1\,\%.
+\end{cuidado}
+
+\begin{ejemplo}{Precisión y sensibilidad}{prec50}
+Si hay 4 eventos reales y se emiten 6 alarmas, 3 correctas, entonces $TP = 3$,
+$FP = 3$ y $FN = 1$. La precisión es $3/6 = 0.5$ y la sensibilidad $3/4 = 0.75$.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab50}
+
+Se simulan 500 horas (semilla 50) de una señal con periodo 24 y ruido; después del
+índice 350 se insertan cuatro picos puntuales de $+6$ y una caída colectiva de $-4$
+durante seis horas (10 horas anómalas). El residuo causal es la diferencia
+estacional $r_t = y_t - y_{t-24}$. Se ajusta Isolation Forest a los residuos antes del
+índice 300, se calibra el cuantil 0.98 de su puntuación entre 300 y 349, y se evalúa
+desde 350. Como alternativa se calibra igual un umbral sobre $|r_t|$.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+r = y[idx] - y[idx - 24]                          # residuo estacional causal
+modelo = IsolationForest(random_state=50).fit(r[train, None])
+s = -modelo.score_samples(r[:, None])
+umbral_if = np.quantile(s[val], 0.98)
+umbral_abs = np.quantile(np.abs(r[val]), 0.98)
+\end{codigo}
+
+\begin{salida}
+Cap. 50  Isolation Forest  precisión 0.400  sensibilidad 1.000  alarmas 25
+         |residuo|          precisión 0.370  sensibilidad 1.000  alarmas 27
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap50/fig01_anomalias}
+  \caption{Tramo de prueba: anomalías reales y alarmas de Isolation Forest.}
+  \label{fig:anom50}
+\end{figure}
+
+Ambos detectores encuentran las 10 horas anómalas, pero emiten 25 y 27 alarmas: la
+precisión es apenas 0.40 y 0.37. La causa está en el residuo: una anomalía en $t$
+reaparece, con signo contrario, en $r_{t+24}$, porque la diferencia estacional usa el
+valor anómalo como referencia un día después: 10 de las 15 falsas alarmas de
+Isolation Forest caen exactamente 24 horas después de una anomalía. Es un
+\emph{eco} del predictor, no del detector. Un pronóstico robusto (la mediana de varias semanas, o un modelo que
+excluya los puntos marcados) reduciría esas falsas alarmas. Con 50 horas de
+validación, el cuantil 0.98 depende de uno o dos valores, y el umbral es inestable.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej50}
+
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el F1 para precisión 0.5 y sensibilidad 0.75.
+  \item \nivel{Intermedio} Sustituye el residuo estacional por uno con la mediana
+  de las últimas cuatro semanas y compara la precisión.
+  \item \nivel{Intermedio} Diseña una alarma de calidad del aire con revisión humana
+  y registro de falsos positivos.
+  \item \nivel{Intermedio} Identifica una fuente de fuga de información y propón
+  cómo evitarla.
+  \item \nivel{Básico} Repite el experimento con otra semilla y documenta la
+  variabilidad.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{50.1} $2(0.5)(0.75)/1.25 = 0.6$.\par}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte VII}
+\label{sec:proy50}
+
+Con una serie de demanda o de afluencia (sintética o pública, con fuente y fecha de
+corte), construye una tabla supervisada sin fuga y compara un modelo lineal
+regularizado, un bosque y un boosting contra el ingenuo estacional, con validación
+cronológica. Añade un modelo aditivo de origen fijo y un detector de anomalías sobre
+los residuos del mejor modelo. Entrega un cuaderno reproducible y documenta la
+disponibilidad de cada predictor.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Tabla supervisada y diccionario de disponibilidad & 20\\
+Protocolo cronológico y selección sólo con validación & 25\\
+Comparación de modelos contra la referencia & 20\\
+Detector de anomalías calibrado y evaluado por evento & 15\\
+Interpretación, limitaciones y reproducibilidad & 20\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}

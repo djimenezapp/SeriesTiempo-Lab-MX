@@ -1,0 +1,202 @@
+% =====================================================================
+%  Capítulo 44. Ingeniería de características temporales
+% =====================================================================
+\chapter{Ingeniería de características temporales}
+\label{cap:caracteristicas}
+
+\begin{objetivos}
+Al terminar este capítulo podrás convertir una serie en un problema supervisado;
+definir características según el conjunto de información del origen; prevenir la
+fuga temporal, y construir una evaluación reproducible por horizonte.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} La Parte~VII no corresponde a un tema obligatorio del
+programa: lo complementa. Su protocolo de evaluación es el de \prog{2.2} y del
+capítulo~34, y su referencia constante son los modelos estadísticos de las
+Partes~III y~IV.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Del modelo explícito al aprendizaje supervisado}
+\label{sec:supervisado44}
+
+Los modelos estadísticos especifican una estructura temporal y un mecanismo de
+ruido. En aprendizaje supervisado se construye un vector de información a partir
+de la historia y se aprende una función flexible $f_\theta$ que aproxima un objetivo
+futuro. El cambio no elimina los fundamentos temporales: sólo modifica cómo se
+representa y estima la función predictiva. Sea $o$ el origen del pronóstico y
+$\mathcal{F}_o$ la información disponible en ese momento. Para el horizonte $h\ge1$,
+\begin{equation}
+  \mathbf{X}_o = \Phi(\mathcal{F}_o),\qquad Z_o = y_{o+h},\qquad
+  \hat y_{o+h\mid o} = f_\theta(\mathbf{X}_o).
+\end{equation}
+La transformación $\Phi$ es parte del modelo. Si incorpora datos publicados
+después de $o$, aunque su fecha de referencia sea anterior, la evaluación es
+optimista. Deben distinguirse la fecha del evento, la de captura, la de publicación
+y las posibles revisiones.
+
+% ---------------------------------------------------------------------
+\section{Rezagos y ventanas deslizantes}
+\label{sec:rezagos44}
+
+Para predecir $y_t$ a un paso se usan como predictores $y_{t-1}, y_{t-2},\dots$ Una
+media retrospectiva de longitud $k$ y su dispersión son
+\begin{equation}
+  m_t^{(k)} = \frac1k\sum_{j=1}^{k}y_{t-j},\qquad
+  s_t^{(k)} = \sqrt{\frac1k\sum_{j=1}^{k}\bigl(y_{t-j} - m_t^{(k)}\bigr)^2}.
+\end{equation}
+Aquí la desviación de la ventana (divisor $k$) es una característica descriptiva, no
+una estimación insesgada. Las ventanas también resumen pendientes, rangos o
+cambios absolutos; cuanto más largas, más historia inicial se pierde.
+
+\begin{ejemplo}{Una fila de la tabla supervisada}{fila44}
+Con las observaciones $(20, 23, 21, 25, 29)$ y objetivo en la quinta fecha, los
+rezagos 1 y 2 son 25 y 21. La media retrospectiva de tres es $(23 + 21 + 25)/3 = 23$
+y su desviación, $\sqrt{8/3} = 1.633$. El valor 29 no debe entrar en ninguna
+característica de esa fila; si se incluye en la media, se contamina el pronóstico.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Variables de calendario y exógenas}
+\label{sec:calendario44}
+
+Para una periodicidad $P$, las posiciones se representan con
+$c_t = \cos(2\pi t/P)$ y $s_t = \sin(2\pi t/P)$, codificación que evita la
+discontinuidad artificial entre el último y el primer día del ciclo; las variables
+indicadoras permiten efectos específicos de cada periodo. Los efectos horarios
+deben definir la zona horaria y el tratamiento del horario de verano (en México
+dejó de aplicarse en la mayor parte del país en 2022, lo que cambia la comparación
+de series horarias anteriores y posteriores).
+
+Una variable exógena puede ser conocida en el horizonte (calendario de operación,
+días festivos oficiales) o incierta (temperatura futura). Si es incierta, se necesita
+una predicción externa disponible en el origen o escenarios; usar su medición real
+futura en la prueba evalúa un escenario con conocimiento perfecto (capítulo~25).
+
+% ---------------------------------------------------------------------
+\section{Transformaciones y disponibilidad}
+\label{sec:disponibilidad44}
+
+\begin{cuidado}
+La normalización se ajusta sólo con entrenamiento: una media o una desviación
+calculada con toda la serie transmite información de los periodos retenidos. La
+interpolación entre dos extremos temporales usa el extremo futuro. Las
+características espectrales y wavelet son válidas cuando se calculan sobre prefijos
+o ventanas que terminan en el origen (capítulos 42 y~43). Lo mismo vale para PCA,
+selección de variables y escalado: si se estiman, forman parte de una tubería
+ajustada dentro de cada partición.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Horizontes y particiones}
+\label{sec:horizontes44}
+
+Un pronosticador \textbf{directo} de horizonte $h$ aprende $f_h(\mathbf{X}_o)$; uno
+\textbf{recursivo} usa predicciones previas como insumos en horizontes
+posteriores, y uno \textbf{multisalida} estima el vector de $h$ valores a la vez. Con
+estrategias directas, las etiquetas de entrenamiento deben terminar antes del
+primer origen de validación (capítulo~34).
+
+En este capítulo y en los capítulos 45 a~47 se fija el modelo durante la prueba y se
+pronostica a un paso usando los rezagos realmente observados hasta cada fecha; no
+es una predicción de 150 días desde un origen fijo. Todos los métodos comparten
+objetivos y fechas de corte; los resultados de capítulos diferentes son
+ilustrativos, no una selección final global por prueba.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab44}
+
+Se genera una demanda diaria sintética de 800 días (semilla 44) con dinámica
+autorregresiva alrededor de 25 (coeficiente 0.45), ciclo semanal de amplitud 5,
+efecto de 4 en un evento programado cada 31 días, una respuesta adicional de 3
+cuando la demanda previa supera 29 y ruido de desviación 1.6; el día inicial tiene
+demanda 25. Los objetivos van del índice 14 al 799: entrenamiento hasta 499 (486
+filas), validación de 500 a 649 y prueba de 650 a 799 (150 filas cada una).
+
+\begin{codigo}[aprendizaje\_automatico.py]
+ix = np.arange(14, n)
+lags = y[ix[:, None] - np.array([1, 2, 7, 14])]
+prev = y[ix[:, None] - np.arange(1, 8)]          # sólo días anteriores
+cal = np.column_stack([np.sin(2 * np.pi * ix / 7), np.cos(2 * np.pi * ix / 7)])
+X = np.column_stack([lags, prev.mean(axis=1), prev.std(axis=1), cal, evento[ix]])
+train = ix < 500; val = (ix >= 500) & (ix < 650); test = ix >= 650
+\end{codigo}
+
+Se compara una regresión Ridge con $\alpha = 1$, escalada dentro de una tubería, con
+el rezago 1 solamente y con las nueve características. Ambos ajustes se reestiman
+con entrenamiento más validación antes de evaluar la prueba; el conjunto completo
+se preespecifica y se compara con el ingenuo semanal.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Ablación de características; evaluación cronológica a un paso.}
+\label{tab:abl44}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{MAE val.} & \textbf{MAE prueba} & \textbf{RMSE prueba}\\
+\midrule
+Ridge rezago 1 & 3.232 & 3.526 & 4.185\\
+Ridge completo & 1.366 & 1.709 & 2.093\\
+Ingenuo semanal & --- & 2.730 & 3.477\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap44/fig01_ridge}
+  \caption{Primeros 50 días de prueba. Los rezagos se actualizan con las
+  observaciones disponibles.}
+  \label{fig:ridge44}
+\end{figure}
+
+El calendario y los resúmenes de la historia ayudan en esta simulación: con el solo
+rezago 1, Ridge es peor que el ingenuo semanal, porque no ve el ciclo de siete días.
+No se puede aislar un efecto causal de cada característica ni afirmar que el
+conjunto será óptimo con otros datos; los datos sintéticos permiten auditar
+exactamente qué información estaba disponible.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej44}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define origen, horizonte y etiqueta.
+  \item Explica por qué una ventana centrada puede generar fuga.
+  \item Distingue la fecha de un evento y la de su publicación.
+  \item ¿Cómo se escala una característica en prueba?
+  \item Distingue el protocolo de origen fijo del de un paso con actualización.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Construye los predictores de rezagos 1 y 3 para el quinto
+  dato de $(2, 4, 6, 8, 10)$.
+  \item \nivel{Básico} Calcula su media retrospectiva de tres.
+  \item \nivel{Básico} Calcula el seno y el coseno de $t = 7$ para periodo 7.
+  \item \nivel{Intermedio} Diseña etiquetas directas para el horizonte 3.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{44.1} 8 y 4. \textbf{44.2} 6. \textbf{44.3} 0 y 1.
+\textbf{44.4} $Z_o = y_{o+3}$ con $\mathbf{X}_o$ calculado hasta $o$; la última fila de
+entrenamiento tiene $o + 3$ antes del primer origen de validación.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Elimina el calendario y repite la ablación.
+  \item Genera características wavelet usando sólo las últimas 32 observaciones.
+  \item Propón una partición si las etiquetas se publican con retraso de dos días.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy44}
+
+Construye una tabla supervisada de demanda de transporte con rezagos, calendario
+y variables contextuales. Incluye un diccionario de disponibilidad por predictor,
+aserciones sobre los límites temporales y un referente ingenuo. Evalúa un paso y
+un origen fijo como problemas distintos.

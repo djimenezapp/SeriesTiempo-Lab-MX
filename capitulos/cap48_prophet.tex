@@ -1,0 +1,182 @@
+% =====================================================================
+%  Capítulo 48. Prophet y modelos aditivos
+% =====================================================================
+\chapter{Prophet y modelos aditivos}
+\label{cap:prophet}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular una regresión temporal aditiva con
+tendencia flexible, estacionalidad y eventos; interpretar los puntos de cambio y la
+regularización; distinguir un modelo didáctico de Prophet, y evaluar pronósticos
+desde un origen fijo.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Estructura temporal interpretable}
+\label{sec:aditivo48}
+
+Los modelos basados en rezagos aprenden de las observaciones previas; una familia
+aditiva separa explícitamente funciones del tiempo:
+\begin{equation}
+  y_t = g(t) + s(t) + e(t) + \varepsilon_t ,
+\end{equation}
+con tendencia $g$, estacionalidad $s$ y efectos de eventos $e$. Las funciones se
+calculan en fechas futuras si sus covariables son conocidas; no se necesitan
+rezagos, aunque la autocorrelación residual puede revelar información faltante.
+Prophet~\cite{taylor2018} incluye tendencias por tramos (lineal o logística),
+componentes de Fourier, eventos y regresores, con regularización y un
+procedimiento de ajuste propio. No toda regresión aditiva es Prophet.
+
+% ---------------------------------------------------------------------
+\section{Tendencia lineal por tramos}
+\label{sec:tramos48}
+
+Una tendencia continua usa funciones bisagra:
+\begin{equation}
+  g(t) = \beta_0 + \beta_1t + \sum_{j=1}^{J}\delta_j(t - c_j)_+,\qquad (u)_+ = \max(u, 0).
+\end{equation}
+Antes de $c_j$ la bisagra no contribuye; después, cambia la pendiente en $\delta_j$
+sin salto. Un cambio abrupto de nivel requiere otro término. Los puntos de cambio
+candidatos se definen dentro del entrenamiento; una penalización
+$\lambda\sum_j|\delta_j|$ favorece pocos cambios y se relaciona con las distribuciones
+previas de Laplace de Prophet. La penalización cuadrática del laboratorio contrae de
+forma más suave. La tendencia logística $g(t) = C/(1 + e^{-k(t-m)})$ sólo se justifica
+si existe una capacidad $C$ con interpretación defendible.
+
+\begin{ejemplo}{Bisagras}{bisagra48}
+Para $g(t) = 10 + 0.5t + 0.3(t-20)_+ - 0.2(t-40)_+$, la pendiente es 0.5 antes de 20,
+0.8 entre 20 y 40, y 0.6 después. En $t = 30$ el nivel es $10 + 15 + 3 = 28$; en
+$t = 50$, $10 + 25 + 9 - 2 = 42$. La función es continua en los puntos de cambio.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Estacionalidad y eventos}
+\label{sec:estac48}
+
+Para periodicidad $P$ y orden de Fourier $K$,
+\begin{equation}
+  s(t) = \sum_{k=1}^{K}\bigl[a_k\cos(2\pi kt/P) + b_k\sin(2\pi kt/P)\bigr],
+\end{equation}
+con $2K$ coeficientes. Para datos diarios, $P = 7$ con $K = 3$ agota la información
+semanal. Los eventos se expresan como $e(t) = \mathbf{z}_t^{\top}\boldsymbol\kappa$, con
+indicadores de días especiales; en México conviene un calendario explícito de días
+festivos oficiales, incluidos los que se recorren al lunes. Sus fechas futuras deben
+conocerse o tratarse como escenarios. En la forma multiplicativa, los componentes
+son proporcionales a la tendencia.
+
+% ---------------------------------------------------------------------
+\section{Estimación y pronóstico}
+\label{sec:estim48}
+
+Con puntos de cambio predefinidos el modelo es lineal en coeficientes,
+$\mathbf{y} = A\boldsymbol\beta + \boldsymbol\varepsilon$, y con una matriz diagonal de
+penalizaciones $D$,
+\begin{equation}
+  J(\boldsymbol\beta) = \lVert\mathbf{y} - A\boldsymbol\beta\rVert^2 + \boldsymbol\beta^{\top}D\boldsymbol\beta,\qquad
+  (A^{\top}A + D)\hat{\boldsymbol\beta} = A^{\top}\mathbf{y},
+\end{equation}
+una regresión Ridge selectiva (capítulo~45). En un origen fijo se predicen todos los
+horizontes sin incorporar observaciones futuras; la regularización se elige con un
+bloque de validación desde otro origen fijo y luego se reestima. Ni los puntos de
+cambio ni las escalas dependen de etiquetas futuras.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: modelo aditivo por tramos}
+\label{sec:lab48}
+
+Se generan 640 días (semilla 48) con tendencia $30 + 0.025t$, cambios de pendiente
+de 0.045 y $-0.035$ en los días 200 y 350, ciclo semanal de amplitud 3, un evento cada
+31 días con efecto 5 y ruido de desviación 1.5. Los puntos candidatos se ubican
+cada 50 días dentro del entrenamiento, al menos 50 días antes de su extremo; el
+tiempo se mide en centenas de días para que la penalización tenga una escala
+útil. Se usa un armónico semanal y el indicador de evento.
+
+Se prueban penalizaciones de bisagra 0.1, 1 y 10 con 400 días de entrenamiento y
+120 de validación de origen fijo; después se reestima sobre los primeros 520 días y
+se predicen 120 días sin actualizar. El referente repite la última semana observada.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+nodos = np.arange(50, fin - 49, 50)
+A = diseno48(t, nodos, evento)               # 1, t, bisagras, seno, coseno, evento
+reg = np.zeros(A.shape[1]); reg[2:2 + len(nodos)] = pen
+b = np.linalg.solve(A[:fin].T @ A[:fin] + np.diag(reg), A[:fin].T @ y[:fin])
+pred = A @ b
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap48/fig01_aditivo}
+  \caption{Pronóstico aditivo didáctico: todos los objetivos a la derecha del origen
+  se predicen sin actualizaciones.}
+  \label{fig:aditivo48}
+\end{figure}
+
+Los MAE de validación son 1.4873, 2.0066 y 2.5503; se elige 0.1. En prueba, el MAE es
+1.3023 y el RMSE 1.6739, frente al MAE 2.8184 del ingenuo estacional. Con más
+penalización la tendencia se vuelve rígida y no sigue los cambios de pendiente. Este
+experimento es de origen fijo y no es comparable con los errores a un paso de los
+capítulos anteriores.
+
+% ---------------------------------------------------------------------
+\section{Extensión con Prophet}
+\label{sec:prophet48}
+
+Prophet 1.6 estuvo disponible en el entorno de verificación. Con un calendario
+diario, el mismo indicador de evento y el mismo protocolo, se eligió la escala previa
+de los puntos de cambio (\texttt{changepoint\_prior\_scale}) entre 0.01, 0.05 y 0.5
+con el bloque de validación.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+m = Prophet(yearly_seasonality=False, weekly_seasonality=True,
+            daily_seasonality=False, seasonality_mode="additive",
+            changepoint_prior_scale=cps)
+m.add_regressor("event")
+m.fit(df.iloc[:400])
+p = m.predict(df.iloc[400:520][["ds", "event"]]).yhat.to_numpy()
+\end{codigo}
+
+Los MAE de validación son 2.4216, 2.5760 y 1.8658; se elige 0.5 y, reestimado al
+origen 520, obtiene en prueba MAE 1.2248 y RMSE 1.5761. Prophet es peor que el modelo
+aditivo en validación (1.8658 frente a 1.4873) pero mejor en prueba: si ambos
+compitieran, el protocolo elegiría el aditivo antes de ver la prueba. Un solo origen
+de validación es una base estrecha para decidir; la validación con varios orígenes
+(capítulo~34) la haría más estable.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej48}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define los componentes del modelo aditivo.
+  \item ¿Qué diferencia un cambio de pendiente de un salto?
+  \item Explica la función de penalizar las bisagras.
+  \item ¿Por qué no se obtienen los puntos de cambio de la prueba?
+  \item ¿Es el laboratorio una implementación de Prophet?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $(t-10)_+$ para $t = 6$ y $t = 14$.
+  \item \nivel{Básico} Identifica las pendientes del ejemplo antes y después de 40.
+  \item \nivel{Básico} ¿Cuántos coeficientes usa Fourier con $K = 4$?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{48.1} 0 y 4. \textbf{48.2} 0.8 antes y 0.6 después. \textbf{48.3} 8.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Varía el orden de Fourier y selecciona con validación.
+  \item Agrega un calendario de días festivos de México como regresores.
+  \item Diseña una evaluación con eventos imprevistos y cambios de tendencia.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy48}
+
+Construye una serie diaria de movilidad con tendencia, calendario, un cierre
+programado y cambios no anticipados. Compara la regresión aditiva y Prophet con
+origen fijo y ventanas de validación de distinta duración, y registra la
+procedencia de la información futura.

@@ -2,12 +2,12 @@
 
 **Diapositivas por capítulo (1–18, con el diálogo del profesor en las notas):** [`diapositivas/pptx/`](diapositivas/pptx/)
 
-**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.12.pdf`](pdf/Series_de_Tiempo_con_Python_v0.12.pdf)
+**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.13.pdf`](pdf/Series_de_Tiempo_con_Python_v0.13.pdf)
 
 *Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y aplicaciones reales* — Colección Ciencia de Datos
 Daniel Jiménez Alcantar
 
-Versión 0.12 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN y Partes I a VI completas (capítulos 1–43). Ver `BITACORA.md`.
+Versión 0.13 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN y Partes I a VII completas (capítulos 1–50). Ver `BITACORA.md`.
 
 ## Estructura
 
@@ -28,11 +28,12 @@ datos/                   Conjuntos de datos (los *_simulado* son didácticos, no
 ```bash
 pip install -r requirements.txt
 cd codigo/cap01 && python generar_datos.py && python generar_figuras.py && cd ..
-for c in cap02 cap03 cap04 cap05 cap06 cap07 cap08 cap09 cap10 cap11 cap12 parte3 parte4 parte5 parte6; do (cd $c && python generar_figuras.py); done
+for c in cap02 cap03 cap04 cap05 cap06 cap07 cap08 cap09 cap10 cap11 cap12 parte3 parte4 parte5 parte6 parte7; do (cd $c && python generar_figuras.py); done
 python parte3/metodos_clasicos.py   # tabla comparativa de la Parte III
 python parte4/modelos_arima.py      # resultados de los capítulos 19–24
 python parte5/modelos_estimacion.py # resultados de los capítulos 25–34
 python parte6/procesamiento_senales.py # resultados de los capítulos 35–43
+python parte7/aprendizaje_automatico.py # resultados de los capítulos 44–50
 python cap04/cap04_ejemplos.py   # cada capítulo tiene su capNN_ejemplos.py
 ```
 

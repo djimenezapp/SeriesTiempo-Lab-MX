@@ -1,0 +1,116 @@
+% =====================================================================
+%  Capítulo 49. Clustering de series de tiempo y DTW
+% =====================================================================
+\chapter{Clustering de series de tiempo y DTW}
+\label{cap:dtw}
+
+\begin{objetivos}
+Al terminar este capítulo podrás comparar distancias entre series; calcular el
+alineamiento DTW; agrupar series con $K$ medoides, y reconocer los supuestos que
+condicionan la interpretación de un agrupamiento.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Distancias entre series}
+\label{sec:distancias49}
+
+Agrupar series significa encontrar trayectorias semejantes sin etiquetas. La
+distancia euclidiana exige alineación temporal: dos curvas con el mismo patrón
+desplazado quedan lejos. \textbf{Dynamic Time Warping} (DTW)~\cite{sakoe1978}
+alinea los índices mediante un camino monótono. Para dos secuencias $a$ y $b$,
+\begin{equation}
+  D_{ij} = (a_i - b_j)^2 + \min(D_{i-1,j}, D_{i,j-1}, D_{i-1,j-1}),
+\end{equation}
+con $D_{00} = 0$ y $D_{i0} = D_{0j} = \infty$ para índices positivos; la distancia es
+$\sqrt{D_{nm}}$. El cálculo directo cuesta $O(nm)$ en tiempo y memoria. Una banda
+alrededor de la diagonal (Sakoe--Chiba) limita las deformaciones. DTW no satisface
+en general la desigualdad del triángulo y no es un sustituto automático de la
+métrica euclidiana.
+
+\begin{ejemplo}{DTW frente a la distancia euclidiana}{dtw49}
+Para $a = (0, 1, 1)$ y $b = (0, 0, 1)$, el camino $(1,1), (1,2), (2,3), (3,3)$ tiene
+costo cero, mientras que la distancia euclidiana es 1. DTW reconoce el patrón, pero
+pierde la distinción entre duraciones; en un problema clínico esa duración podría
+ser lo relevante.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Agrupamiento por medoides}
+\label{sec:medoides49}
+
+Con $K$ medoides se minimiza $\sum_i\min_{j\in M}d(\mathbf{x}_i, \mathbf{x}_j)$, con
+$|M| = K$. Los representantes son series observadas, a diferencia de un centroide
+aritmético, que con DTW no está bien definido. Normalizar cada serie elimina su
+nivel y escala; conviene sólo si se comparan formas. La elección de $K$ se apoya en
+la estabilidad y el conocimiento del dominio.
+
+\begin{cuidado}
+Un agrupamiento siempre produce grupos, existan o no. Antes de interpretarlos se
+revisa su estabilidad ante otra semilla, otro $K$ y otra distancia. Si las series
+agrupadas se usan después para pronosticar, la distancia y los grupos se calculan
+sólo con información de entrenamiento.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab49}
+
+Se generan 16 curvas de longitud 32 (semilla 49): ocho con un pico y ocho con dos
+picos separados, todas con un desplazamiento aleatorio y ruido. Se calcula la matriz
+DTW y se buscan exhaustivamente los dos medoides; como comparación se repite con
+la distancia euclidiana.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+def dtw(a, b):
+    D = np.full((len(a) + 1, len(b) + 1), np.inf); D[0, 0] = 0.0
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            D[i, j] = (a[i-1] - b[j-1]) ** 2 + min(D[i-1, j], D[i, j-1], D[i-1, j-1])
+    return np.sqrt(D[-1, -1])
+\end{codigo}
+
+\begin{salida}
+Cap. 49  dtw    costo 7.1336  medoides (7, 15)  acierto 1.000
+Cap. 49  euclid costo 22.6381  medoides (7, 10)  acierto 0.562
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap49/fig01_dtw}
+  \caption{Grupos encontrados con DTW y sus medoides.}
+  \label{fig:dtw49}
+\end{figure}
+
+DTW recupera las dos familias (ocho curvas por grupo) con costo 7.1336. La distancia
+euclidiana, con los mismos datos, asigna correctamente sólo 56\,\% de las curvas:
+confunde el desplazamiento con la forma. La búsqueda exhaustiva (120 pares) es
+viable aquí, no en colecciones grandes, donde se usan algoritmos como PAM con
+arranques múltiples.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej49}
+
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la matriz acumulada de DTW para $(1, 2)$ y $(1, 3, 2)$.
+  \item \nivel{Intermedio} Compara DTW con la distancia euclidiana bajo
+  desplazamientos.
+  \item \nivel{Intermedio} Agrupa curvas de demanda diaria y justifica si la
+  amplitud debe conservarse.
+  \item \nivel{Intermedio} Identifica una fuente de fuga de información y propón
+  cómo evitarla.
+  \item \nivel{Básico} Repite el experimento con otra semilla y documenta la
+  variabilidad.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{49.1} Filas $(0, 4, 5)$ y $(1, 1, 1)$; distancia $\sqrt1 = 1$.\par}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy49}
+
+Entrega un cuaderno reproducible con la descripción de los datos, la formulación
+matemática, el procedimiento de evaluación, los resultados y las limitaciones. Se
+evaluará la corrección matemática (30 puntos), la reproducibilidad (30), el diseño
+experimental (25) y la interpretación (15).

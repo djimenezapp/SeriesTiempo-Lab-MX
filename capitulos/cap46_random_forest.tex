@@ -1,0 +1,173 @@
+% =====================================================================
+%  Capítulo 46. Random Forest
+% =====================================================================
+\chapter{Random Forest}
+\label{cap:rf}
+
+\begin{objetivos}
+Al terminar este capítulo podrás derivar la regla de división de los árboles de
+regresión; explicar el \emph{bagging} y la selección aleatoria de predictores;
+estimar bosques con características causales, e interpretar sus importancias con
+cautela.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Aprender regiones del espacio de entrada}
+\label{sec:arboles46}
+
+Un árbol de regresión divide el espacio de predictores en regiones con respuesta
+aproximadamente constante. La demanda de movilidad puede responder distinto a un
+rezago bajo en un día laboral y en un festivo: en lugar de imponer una interacción
+lineal, el árbol aprende reglas de umbral. Para un nodo con objetivos
+$\{y_i : i\in R\}$ y pérdida cuadrática, la predicción óptima es $\bar y_R$. Una
+división de la característica $j$ en el umbral $s$ produce
+$R_L = \{\mathbf{x} : x_j\le s\}$ y $R_R = \{\mathbf{x} : x_j > s\}$, y se elige la que
+minimiza
+\begin{equation}
+  \sum_{i\in R_L}(y_i - \bar y_L)^2 + \sum_{i\in R_R}(y_i - \bar y_R)^2 .
+\end{equation}
+La reducción de impureza es la suma de cuadrados previa menos la posterior. El
+crecimiento se detiene por profundidad, tamaño mínimo de hoja o ganancia; un árbol
+profundo ajusta ruido y es inestable ante cambios pequeños de los datos.
+
+\begin{ejemplo}{La mejor división}{div46}
+Con predictores $(1, 2, 3, 4)$ y objetivos $(2, 3, 8, 9)$, el nodo padre predice 5.5
+con suma de cuadrados 37. Dividir entre 2 y 3 produce medias 2.5 y 8.5 con sumas
+0.5 y 0.5: la ganancia es $37 - 1 = 36$. Dividir tras la primera observación produce
+medias 2 y $20/3$, con suma posterior $20.67$. El árbol elige la primera partición.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Conjuntos de árboles}
+\label{sec:bosques46}
+
+Random Forest~\cite{breiman2001} combina $B$ árboles construidos sobre muestras
+\emph{bootstrap} del entrenamiento, considerando en cada división un subconjunto
+aleatorio de predictores:
+\begin{equation}
+  \hat f_{\mathrm{RF}}(\mathbf{x}) = \frac1B\sum_{b=1}^{B}T_b(\mathbf{x}).
+\end{equation}
+El \emph{bagging} reduce la sensibilidad de estimadores variables por agregación, y
+la selección de características reduce la correlación entre árboles. Para
+predicciones con varianza común $\sigma^2$ y correlación $\rho$ entre pares,
+\begin{equation}
+  \Var(\bar T) = \sigma^2\left(\rho + \frac{1-\rho}{B}\right).
+\end{equation}
+Es una idealización: con $\sigma^2 = 4$, $\rho = 0.2$ y $B = 100$ vale 0.832. Más árboles
+reducen el término no correlacionado, pero no la correlación común ni el sesgo.
+
+% ---------------------------------------------------------------------
+\section{Hiperparámetros y temporalidad}
+\label{sec:hiper46}
+
+La profundidad máxima limita las interacciones, el tamaño mínimo de hoja controla
+qué tan local es la respuesta y la fracción de predictores elegibles modifica la
+diversidad. La semilla permite repetir un experimento, no garantiza robustez.
+
+\begin{cuidado}
+El algoritmo no conoce el orden cronológico salvo por sus entradas. El error
+\emph{out-of-bag} mezcla filas anteriores y posteriores a cada fila excluida y no
+sustituye la validación temporal; las ventanas supervisadas están
+autocorrelacionadas y se superponen.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Importancia de predictores y extrapolación}
+\label{sec:importancia46}
+
+La importancia por reducción de impureza suma las mejoras atribuidas a cada
+predictor. Favorece variables con muchos puntos de corte, reparte de forma
+arbitraria entre variables correlacionadas y no representa efecto causal ni
+significancia. La importancia por permutación mide cuánto empeora la pérdida al
+alterar un predictor en evaluación; en series, permutar filas libremente crea
+combinaciones imposibles, por lo que se prefieren grupos de características,
+permutaciones por bloques o ablaciones temporales.
+
+Un bosque predice promedios de objetivos de entrenamiento: ante valores fuera del
+rango histórico no extrapola una pendiente. Un modelo híbrido puede modelar la
+tendencia con una regla que extrapole y ajustar los residuos con el bosque, sin
+fuga temporal.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab46}
+
+Con la serie y las particiones del capítulo~44 se prueban bosques de 150 árboles
+con profundidad máxima 3, 6 y sin límite, tamaño mínimo de hoja 4 y fracción 0.8
+de características. Se elige por MAE de validación, se reestima con entrenamiento
+más validación y se califica en prueba.
+
+\begin{codigo}[aprendizaje\_automatico.py]
+RandomForestRegressor(n_estimators=150, max_depth=p, min_samples_leaf=4,
+                      max_features=0.8, random_state=46, n_jobs=2)
+\end{codigo}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Configuraciones del bosque (scikit-learn 1.9).}
+\label{tab:rf46}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Profundidad máxima} & \textbf{MAE validación}\\
+\midrule
+3 & 1.7309\\
+6 & \textbf{1.4945}\\
+Sin límite & 1.5076\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap46/fig01_importancias}
+  \caption{Importancias internas por impureza del bosque seleccionado. No
+  constituyen evidencia causal.}
+  \label{fig:imp46}
+\end{figure}
+
+Se selecciona la profundidad seis; su MAE de prueba es 1.6054 y su RMSE 2.0368,
+frente al MAE 2.7303 del ingenuo semanal. En la cuarta cifra decimal, estos valores
+pueden variar entre versiones de scikit-learn aunque la semilla sea la misma. Los
+rezagos 7 y 14 dominan la importancia porque llevan el ciclo semanal; el seno
+semanal comparte esa información y por eso recibe menos. La serie incluye una
+regla de umbral sobre el rezago uno, lo que hace razonable estudiar árboles; en una
+aplicación real se verifica la estabilidad ante niveles no observados.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej46}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue \emph{bagging} de la selección aleatoria de características.
+  \item ¿Por qué el error OOB no sustituye la validación cronológica?
+  \item Explica un sesgo de la importancia por impureza.
+  \item Explica la limitación de extrapolación de un bosque.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la predicción de una hoja con objetivos $(4, 6, 8)$.
+  \item \nivel{Básico} Calcula la suma de cuadrados residual de esa hoja.
+  \item \nivel{Básico} Calcula la varianza de la media de diez árboles con
+  $\sigma^2 = 1$ y $\rho = 0.1$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{46.1} 6. \textbf{46.2} 8. \textbf{46.3} 0.19.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Aumenta a 300 árboles y compara el tiempo y el MAE de validación.
+  \item Elimina los rezagos semanales y vuelve a entrenar.
+  \item Diseña una evaluación ante un aumento de nivel en la prueba.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy46}
+
+Entrena un bosque sobre una demanda con efectos de calendario y una ruptura de
+nivel. Estudia la importancia de grupos de características mediante ablaciones y
+compáralo con un modelo lineal. Documenta el protocolo y las limitaciones de
+extrapolación.
