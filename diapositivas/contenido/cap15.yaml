@@ -155,8 +155,8 @@ diapositivas:
         SMA w = 12
         EMA α = 0.2
       Prueba      MAE   RMSE
-      SMA       6.537  8.476
-      EMA       7.948 10.103
+      SMA       7.244  8.451
+      EMA       8.648  9.781
     hs: 2.6
     puntos:
       - "Candidatos: w ∈ {2, 3, 6, 12}; α de 0.1 a 0.8"
@@ -164,7 +164,7 @@ diapositivas:
     d: |
       PROFESOR: Probamos varias ventanas y varios α en el bloque de validación (meses 49 a 60). Gana w = 12 y α = 0.2. Luego reajustamos con los 60 meses y evaluamos en la prueba.
 
-      PREGUNTA AL GRUPO: Ninguno le gana a la referencia estacional (4.788). ¿Por qué?
+      PREGUNTA AL GRUPO: Ninguno le gana a la deriva del capítulo 13 (5.226). ¿Por qué?
 
       RESPUESTA ESPERADA: Porque no tienen estado de pendiente ni de ciclo anual; se quedan rezagados cuando la demanda crece y oscila.
 

@@ -164,8 +164,8 @@ diapositivas:
     salida: |
       Prueba (meses 61-72)
                 MAE    RMSE
-      Recta     6.945  7.579
-      Armónica  2.151  2.552
+      Recta     4.947  5.562
+      Armónica  2.871  3.308
     hs: 2.0
     puntos:
       - Diseños fijos; entrenamiento con los **60** primeros meses
@@ -185,13 +185,13 @@ diapositivas:
       - La recta captura el **crecimiento**, no la onda
       - La armónica captura **ambos**
       - "Con datos reales: curvaturas, asimetrías, heterocedasticidad"
-      - "Comparen con la referencia **estacional** (MAE 4.788)"
+      - "Comparen con la **deriva** (MAE 5.226) y la **estacional** (5.624)"
     d: |
       PROFESOR: La recta va por el centro y se equivoca en los picos y valles. La armónica sigue ambos.
 
-      PREGUNTA AL GRUPO: La recta (MAE 6.9) le gana a la deriva (7.7) pero pierde contra el ingenuo estacional (4.8). ¿Qué les dice?
+      PREGUNTA AL GRUPO: La recta (MAE 4.9) apenas le gana a la deriva (5.2) y a la estacional (5.6), mientras que la armónica baja a 2.9. ¿Qué les dice?
 
-      RESPUESTA ESPERADA: Que ignorar la estacionalidad cuesta más que ignorar la tendencia en esta serie.
+      RESPUESTA ESPERADA: Que en esta serie hay que modelar a la vez la tendencia y la onda anual; cada referencia captura sólo una de las dos.
 
       TRANSICIÓN: Ejercicios.
   - t: ejercicios

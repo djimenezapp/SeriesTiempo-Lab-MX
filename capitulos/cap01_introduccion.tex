@@ -703,6 +703,41 @@ dividir los datos en entrenamiento y prueba \emph{al azar}: si el modelo ve el
 engañosamente bajo. La partición siempre respeta el orden (capítulo~34).
 \end{cuidado}
 
+\subsection{De la pérdida al pronóstico óptimo}
+\label{sec:perdida-optima}
+
+Sea $Y = Y_{T+h}$ y $m = \E[Y\mid\mathcal{F}_T]$. Consideremos cualquier pronóstico
+$a$ que sólo dependa de la información disponible en el origen y tenga segundo
+momento finito. Sumando y restando $m$ en el error,
+\begin{align}
+  \E[(Y-a)^2\mid\mathcal{F}_T] &= \E[(Y-m)^2\mid\mathcal{F}_T]
+    + 2(m-a)\,\E[Y-m\mid\mathcal{F}_T] + (m-a)^2 \notag\\
+  &= \Var(Y\mid\mathcal{F}_T) + (m-a)^2 .
+\end{align}
+El sumando cruzado se anula por la definición de $m$. La varianza no depende de
+$a$ y el último sumando es mínimo en $a = m$: un algoritmo que aproxima la media
+condicional optimiza la pérdida cuadrática, no necesariamente cualquier otra
+métrica.
+
+Para la pérdida absoluta, sea $F$ la distribución condicional y $q$ una mediana.
+Las pendientes laterales de $\E[|Y-a|\mid\mathcal{F}_T]$ respecto de $a$ son
+$2F(a^-) - 1$ y $2F(a) - 1$; el mínimo está donde la primera es no positiva y la
+segunda no negativa, es decir, $F(q^-)\le 1/2\le F(q)$. Basta que exista el primer
+momento absoluto.
+
+\begin{ejemplo}{Media o mediana según la pérdida}{perdida1}
+Una demanda futura vale 10 con probabilidad 0.8 y 30 con probabilidad 0.2. La
+media es 14 y la mediana 10. Con la predicción 14, el MSE esperado es
+$0.8(10-14)^2 + 0.2(30-14)^2 = 64$ y el MAE esperado 6.4; con la predicción 10, el
+MSE es 80 y el MAE 4. La predicción más adecuada depende de la pérdida declarada.
+\end{ejemplo}
+
+Para evaluar pronósticos a un paso con orígenes sucesivos se usa $y_T$ para
+predecir $T+1$ y se incorpora la observación cuando se conoce para predecir
+$T+2$; para un pronóstico de dos pasos emitido en $T$, esa actualización no es
+válida. En ambos diseños el protocolo se fija de antemano y los métodos se comparan
+con la misma información~\cite{hyndman2021}.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio en Python}
 \label{sec:python}

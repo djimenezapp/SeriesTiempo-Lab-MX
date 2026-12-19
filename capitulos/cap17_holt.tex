@@ -138,6 +138,30 @@ que crece más rápido cuando la pendiente se actualiza. No incorpora la
 incertidumbre de estimación, las rupturas ni la estacionalidad residual; el
 modelo amortiguado tiene otra propagación de errores.
 
+\subsection{Propagación del error en Holt amortiguado}
+\label{sec:propagacion17}
+
+La representación amortiguada en forma de innovaciones es
+\begin{equation}
+  \ell_t = \ell_{t-1} + \phi b_{t-1} + \alpha e_t,\qquad b_t = \phi b_{t-1} + \alpha\beta^*e_t .
+\end{equation}
+Una innovación en $T+j$ altera el nivel de inmediato y su efecto sobre la pendiente
+decae geométricamente. Para $j<h$, su coeficiente en la observación futura es
+\begin{equation}
+  c_{h-j} = \alpha\left(1 + \beta^*\sum_{r=1}^{h-j}\phi^r\right),
+\end{equation}
+donde el 1 corresponde al salto directo del nivel y la suma a la propagación por la
+pendiente. Con innovaciones independientes y estados y parámetros conocidos,
+\begin{equation}
+  \Var(e_h) = \sigma^2\left[1 + \sum_{k=1}^{h-1}c_k^2\right].
+\end{equation}
+Para $\phi = 1$ coincide con el caso sin amortiguar. Con $\phi = 0.8$, $\alpha = 0.5$,
+$\beta^* = 0.2$, $\sigma^2 = 4$ y $h = 2$, se obtiene
+$4[1 + 0.5^2(1 + 0.2\cdot 0.8)^2] = 5.3456$. Si $0<\phi<1$, $c_k$ está acotado y la
+varianza crece a lo sumo linealmente con el horizonte, aunque la media puntual
+converja: la amortiguación~\cite{gardner1985} controla la extrapolación de la
+tendencia, no elimina la incertidumbre.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:python17}
@@ -164,8 +188,8 @@ def holt(x, h, a, b, phi=1.0):
 \end{figure}
 
 La rejilla lineal ($\phi = 1$) selecciona $(\alpha, \beta^*, \phi) =
-(0.2, 0.1, 1)$ y produce MAE 6.935 en la prueba. La rejilla completa
-selecciona $(0.8, 0.6, 0.9)$ y obtiene MAE 7.811, peor que su alternativa
+(0.2, 0.1, 1)$ y produce MAE 6.087 en la prueba. La rejilla completa
+selecciona $(0.8, 0.6, 0.9)$ y obtiene MAE 9.511, peor que su alternativa
 lineal. La discrepancia no es un error de cálculo: la elección en validación
 puede no generalizar, sobre todo con una serie estacional que Holt no modela.
 No se cambia la elección después de ver la prueba; lo que corresponde es

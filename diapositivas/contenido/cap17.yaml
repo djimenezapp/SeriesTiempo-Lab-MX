@@ -152,14 +152,14 @@ diapositivas:
         lineal  (0.2, 0.1, 1)
         completa (0.8, 0.6, 0.9)
       Prueba     MAE    RMSE
-      lineal    6.935  8.018
-      amortig.  7.811  8.531
+      lineal    6.087  7.511
+      amortig.  9.511 12.330
     hs: 2.8
     puntos:
       - "α ∈ {0.2, 0.5, 0.8}, β* ∈ {0.1, 0.3, 0.6}, φ ∈ {1, 0.9}"
       - La elección de validación **puede no generalizar**
     d: |
-      PROFESOR: Dos rejillas. La lineal, con φ = 1, elige parámetros pequeños y obtiene MAE 6.9. La completa, que incluye φ = 0.9, elige parámetros grandes y obtiene 7.8: peor.
+      PROFESOR: Dos rejillas. La lineal, con φ = 1, elige parámetros pequeños y obtiene MAE 6.1. La completa, que incluye φ = 0.9, elige parámetros grandes y obtiene 9.5: mucho peor.
 
       PREGUNTA AL GRUPO: ¿Cambiamos entonces la elección y nos quedamos con la lineal?
 
@@ -174,9 +174,9 @@ diapositivas:
     puntos:
       - Ambos capturan el **crecimiento**
       - Ninguno reproduce la **onda anual**
-      - "MAE 6.935 frente a la estacional 4.788"
+      - "MAE 6.087 frente a la deriva 5.226"
     d: |
-      PROFESOR: Holt mejora respecto de SES porque sigue la pendiente, pero sigue lejos de la referencia estacional. Falta el tercer estado: la estacionalidad.
+      PROFESOR: Holt mejora respecto de SES porque sigue la pendiente, pero todavía no le gana a la deriva. Falta el tercer estado: la estacionalidad.
 
       TRANSICIÓN: Ejercicios.
   - t: ejercicios

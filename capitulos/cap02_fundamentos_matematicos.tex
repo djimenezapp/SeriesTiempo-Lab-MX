@@ -176,6 +176,27 @@ futuro $y_{t+1}$. Si el objetivo es pronosticar $y_t$, incluso la media causal
 que contiene $y_t$ es inadmisible como característica: debe emplearse la
 ventana desplazada, con $t-1$ y anteriores.
 
+\subsection{Demostración: retraso de un filtro causal}
+\label{sec:retraso2}
+
+Para una tendencia sin ruido $y_t = a + bt$ y pesos fijos con $\sum_{j=0}^{m-1}w_j = 1$,
+\begin{equation}
+  z_t = \sum_{j=0}^{m-1}w_j\bigl(a + b(t-j)\bigr)
+  = (a + bt)\sum_j w_j - b\sum_j jw_j = y_t - b\,d_w,\qquad d_w = \sum_{j=0}^{m-1}jw_j .
+\end{equation}
+El parámetro $d_w$ se mide en periodos y es el retraso exacto sobre una recta, no
+un retraso universal para todas las señales. Con pesos uniformes, $d_w = (m-1)/2$;
+con más peso en lo reciente puede reducirse. Para $m = 3$ y
+$w = (1/2, 1/3, 1/6)$ del dato actual hacia atrás, $d_w = 2/3$, frente a 1 en el
+uniforme.
+
+\begin{ejemplo}{Dos ventanas sobre una recta}{retraso2}
+Si $y_t = 10 + 2t$, en $t = 5$ las observaciones recientes son 20, 18 y 16. El
+promedio uniforme es 18 y el ponderado $10 + 6 + 8/3 = 56/3 \approx 18.67$, frente
+al dato actual 20. El ejemplo muestra el compromiso entre atenuar el ruido y
+responder a una tendencia sin usar observaciones futuras.
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Álgebra lineal y regresión temporal}
 \label{sec:mco}
@@ -239,6 +260,22 @@ Un residuo pequeño dentro de muestra no garantiza un buen pronóstico.
   observaciones didácticas.}
   \label{fig:recta}
 \end{figure}
+
+\subsection{Unicidad y ortogonalidad}
+\label{sec:unicidad2}
+
+Sea $\hat{\bm\beta}$ una solución de las ecuaciones normales y $\bm e = \bm y - \bm X\hat{\bm\beta}$.
+Para cualquier perturbación $\bm d$,
+\begin{equation}
+  S(\hat{\bm\beta} + \bm d) = \lVert\bm e - \bm X\bm d\rVert_2^2
+  = \lVert\bm e\rVert_2^2 - 2\bm d^\top\bm X^\top\bm e + \lVert\bm X\bm d\rVert_2^2
+  = S(\hat{\bm\beta}) + \lVert\bm X\bm d\rVert_2^2 ,
+\end{equation}
+porque $\bm X^\top\bm e = \bm 0$. Una solución de las ecuaciones normales es un
+mínimo global, y si $\bm X$ tiene rango columna completo, $\lVert\bm X\bm d\rVert_2^2 > 0$
+cuando $\bm d\neq\bm 0$: el mínimo es único. Con intercepto, la primera columna es
+un vector de unos y la ortogonalidad implica $\sum_t e_t = 0$. Esto no demuestra que
+los residuos sean independientes, gaussianos ni impredecibles.
 
 % ---------------------------------------------------------------------
 \section{Implementación en Python}

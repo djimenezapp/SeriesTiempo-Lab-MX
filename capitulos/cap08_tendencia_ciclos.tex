@@ -119,6 +119,31 @@ Con $m$ par, el armónico $k = m/2$ tiene seno idénticamente cero en tiempos
 enteros: si se incluye, se conserva solo el coseno. Agregar términos no
 garantiza mayor capacidad predictiva; la complejidad se elige en validación.
 
+\subsection{Ortogonalidad e identificación armónica}
+\label{sec:ortogonal8}
+
+Si se observan $m$ fechas enteras consecutivas que forman un ciclo completo,
+\begin{equation}
+  \sum_{t=0}^{m-1}e^{2\pi ikt/m} =
+  \begin{cases} m, & k\equiv 0 \pmod m,\\ 0, & \text{en otro caso,}\end{cases}
+\end{equation}
+porque la segunda es una suma geométrica de razón distinta de uno cuya potencia
+$m$ vale uno. Para $1\le k < m/2$, de las identidades trigonométricas se obtiene
+$\sum_t\cos^2(2\pi kt/m) = \sum_t\sin^2(2\pi kt/m) = m/2$ y
+$\sum_t\sin(2\pi kt/m)\cos(2\pi kt/m) = 0$; ambos vectores tienen media cero. Si la
+serie está centrada y se ajusta un solo par armónico sobre un ciclo completo, sin
+tendencia, las ecuaciones normales dan
+\begin{equation}
+  \hat A = \frac2m\sum_ty_t\cos(2\pi kt/m),\qquad \hat B = \frac2m\sum_ty_t\sin(2\pi kt/m).
+\end{equation}
+
+\begin{ejemplo}{Un armónico con cuatro datos}{armonico8}
+Con $m = 4$, $t = 0, 1, 2, 3$ e $y = (3, 4, -3, -4)$, las sumas son 6 y 8, así que
+$\hat A = 3$, $\hat B = 4$ y la amplitud es 5. Con un ciclo incompleto, valores
+faltantes o una tendencia no ajustada esta ortogonalidad no se cumple, y es más
+seguro resolver el sistema conjunto por mínimos cuadrados.
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Ciclos no estrictamente periódicos}
 \label{sec:ciclos}

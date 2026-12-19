@@ -222,6 +222,31 @@ compatible con su distribución.
   \label{fig:memoria}
 \end{figure}
 
+\subsection{Derivación del pronóstico AR(1) por iteración}
+\label{sec:iteracion3}
+
+Sea $Z_t = Y_t - \mu$, con $\mu = c/(1-\phi)$, de modo que $Z_t = \phi Z_{t-1} + \varepsilon_t$.
+Iterando durante $h$ pasos,
+\begin{equation}
+  Z_{T+h} = \phi^hZ_T + \sum_{j=0}^{h-1}\phi^j\varepsilon_{T+h-j}.
+\end{equation}
+Si las innovaciones futuras son independientes de $\mathcal{F}_T$ y entre sí, con
+media cero y varianza $\sigma^2$,
+\begin{equation}
+  \E[Y_{T+h}\mid\mathcal{F}_T] = \mu + \phi^h(Y_T - \mu),\qquad
+  \Var(Y_{T+h}\mid\mathcal{F}_T) = \sigma^2\,\frac{1-\phi^{2h}}{1-\phi^2}.
+\end{equation}
+Para $|\phi|<1$, el pronóstico converge a $\mu$ y la varianza a $\gamma(0)$; si
+$\phi < 0$, la desviación pronosticada alterna de signo. Si el proceso parte de un
+valor fijo $Y_0$, su esperanza es $\mu + \phi^t(Y_0 - \mu)$ y su varianza
+$\sigma^2(1-\phi^{2t})/(1-\phi^2)$: una inicialización arbitraria no produce un
+proceso estacionario desde el primer dato.
+
+Para la autocovarianza, cuando $k > 0$,
+$\Cov(Z_t, Z_{t-k}) = \phi\Cov(Z_{t-1}, Z_{t-k})$, porque por causalidad la
+innovación $\varepsilon_t$ es independiente de $Z_{t-k}$. Por estacionariedad esto es
+$\phi\gamma(k-1)$, y por inducción $\gamma(k) = \phi^k\gamma(0)$.
+
 % ---------------------------------------------------------------------
 \section{Simulación computacional}
 \label{sec:simulacion}

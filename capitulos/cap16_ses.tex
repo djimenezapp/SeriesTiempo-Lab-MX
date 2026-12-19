@@ -142,6 +142,42 @@ garantía de que toda la trayectoria futura permanecerá dentro de las bandas
 marginales.
 \end{ejemplo}
 
+\subsection{Relación con ARIMA y errores compartidos}
+\label{sec:arima16}
+
+Al diferenciar la ecuación de observación del modelo de innovaciones,
+\begin{equation}
+  Y_t - Y_{t-1} = \ell_{t-1} - \ell_{t-2} + \varepsilon_t - \varepsilon_{t-1}
+  = \varepsilon_t + (\alpha - 1)\varepsilon_{t-1}.
+\end{equation}
+Con la convención MA de signo positivo es un ARIMA(0,1,1) sin deriva con
+$\theta = \alpha - 1$ (capítulo~22). La equivalencia requiere este modelo
+estocástico, no cualquier uso de la EMA sobre datos. Para $0<\alpha\le 1$,
+$|\theta|<1$ y el componente MA es invertible; en el límite $\alpha = 0$ la
+diferencia se cancela y no se interpreta como un ARIMA integrado mínimo.
+
+Sean $e_h = Y_{T+h} - \ell_T$ y $e_k = Y_{T+k} - \ell_T$ con $h<k$. Por las
+innovaciones compartidas,
+\begin{equation}
+  \Cov(e_h, e_k) = \sigma^2\bigl[\alpha + \alpha^2(h-1)\bigr].
+\end{equation}
+El primer término proviene de la innovación en $T+h$, que entra con coeficiente uno
+en $e_h$ y $\alpha$ en $e_k$; el segundo, de las $h-1$ innovaciones anteriores. Por
+eso, bandas al 95\,\% en cada horizonte no significan cobertura conjunta al 95\,\%.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap16/fig02_cobertura}
+  \caption{Cobertura marginal de los intervalos SES en 1000 trayectorias de doce
+  pasos, con $\alpha = 0.4$, $\sigma = 2$ y parámetros conocidos.}
+  \label{fig:cobertura16}
+\end{figure}
+
+En la simulación de la figura~\ref{fig:cobertura16} (semilla 1617), la cobertura
+marginal media es 94.88\,\%, pero sólo el 69.3\,\% de las trayectorias quedan
+completas dentro de las doce bandas. No evalúa la incertidumbre de parámetros
+estimados ni la cobertura bajo otro generador.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:python16}
@@ -168,14 +204,12 @@ def ses(x, h, a):
   \label{fig:ses}
 \end{figure}
 
-En esta simulación la validación elige $\alpha = 1$: el SES se convierte en el
-pronóstico ingenuo y en la prueba obtiene exactamente su MAE, 8.021 (RMSE
-10.188). La rejilla del EMA del capítulo~15 no incluía $\alpha = 1$ y eligió
-0.2 (MAE 7.948); con el mismo $\alpha$ y la misma semilla ambos coincidirían
-numéricamente, por lo que no deben contarse como evidencia independiente de dos
-métodos distintos. Que la validación prefiera $\alpha = 1$ es una señal: el
-nivel se mueve tanto (por la tendencia y el ciclo) que lo mejor que puede hacer
-un modelo de nivel es seguir la última observación.
+En esta simulación la validación elige $\alpha = 0.2$; en la prueba se obtiene MAE
+8.648 y RMSE 9.781. Coincide exactamente con el EMA del capítulo~15, que eligió el
+mismo $\alpha$ con la misma semilla: son la misma recursión con otra notación, por
+lo que no deben contarse como evidencia independiente de dos métodos distintos.
+Un modelo de nivel constante no puede seguir la tendencia ni el ciclo, y por eso
+pierde contra el ingenuo (MAE 6.079).
 
 El mecanismo sintético contiene tendencia y estacionalidad. Errores positivos
 y negativos persistentes por fase sugieren que falta estructura; antes de

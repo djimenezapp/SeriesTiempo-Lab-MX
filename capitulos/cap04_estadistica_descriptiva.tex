@@ -189,6 +189,36 @@ independientes; no permite concluir por sí sola que el proceso sea AR(1), que
 sea estacionario ni que haya una relación de causa y efecto.
 \end{ejemplo}
 
+\subsection{Varianza de una media con dependencia serial}
+\label{sec:varmedia4}
+
+Si el proceso es débilmente estacionario con autocovarianza $\gamma(k)$,
+\begin{equation}
+  \Var(\bar Y) = \frac{1}{T^2}\sum_{i=1}^{T}\sum_{j=1}^{T}\gamma(i-j)
+  = \frac{1}{T^2}\left[T\gamma(0) + 2\sum_{k=1}^{T-1}(T-k)\gamma(k)\right].
+  \label{eq:varmedia4}
+\end{equation}
+La segunda igualdad agrupa las parejas por rezago: hay $T-k$ pares con diferencia
+$k$ y otros tantos con diferencia $-k$. Si las covarianzas de rezagos no nulos se
+anulan, queda $\gamma(0)/T$; con covarianzas positivas la precisión es menor que la
+que sugiere la fórmula i.i.d.
+
+\begin{ejemplo}{Media de tres observaciones AR(1)}{varmedia4}
+Para $T = 3$ y un AR(1) con $\phi = 0.5$ y $\gamma(0) = 4$, las covarianzas de
+rezagos uno y dos son 2 y 1, y
+\[
+  \Var(\bar Y) = \frac{3(4) + 2[2(2) + 1(1)]}{9} = \frac{22}{9}\approx 2.444 .
+\]
+La fórmula que ignora la dependencia da $4/3$. La diferencia no se corrige
+cambiando $T$ por $T-1$: de
+$\sum_t(Y_t - \bar Y)^2 = \sum_t(Y_t - \mu)^2 - T(\bar Y - \mu)^2$ se deduce
+\[
+  \E[s^2] = \frac{T}{T-1}\bigl[\gamma(0) - \Var(\bar Y)\bigr],
+\]
+de modo que el estimador habitual con denominador $T-1$ es sesgado bajo
+dependencia temporal (aquí, $1.5(4 - 2.444) = 2.333$ en vez de 4).
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Resúmenes por calendario y datos faltantes}
 \label{sec:calendario}

@@ -1,5 +1,25 @@
 # Bitácora del proyecto
 
+## v0.15 — 19 dic 2026
+Se integra la v0.15 del autor (417 pp.). Caps. 19–66 sin cambios de contenido; los caps. 1–18 añaden desarrollos y
+la obra cierra con solucionarios de las Partes I, II y III. (No hubo v0.14 de este proyecto.)
+- 21 subsecciones nuevas en los caps. 1–18 (pérdida y pronóstico óptimo, retraso de filtros causales, unicidad y
+  ortogonalidad de MCO, AR(1) por iteración, varianza de la media, auditoría a fecha de corte, puntuación de
+  intervalo, cancelación estacional, ortogonalidad armónica, deducción lognormal, deriva estimada, ADF aumentada,
+  Durbin–Levinson, media condicional y orígenes móviles, forma matricial, dependencia inducida, SES como
+  ARIMA(0,1,1), propagación amortiguada, identificabilidad de Holt–Winters).
+- Dos experimentos reproducidos exactamente: cobertura del SES (marginal 94.88 %, simultánea 69.3 %; figura
+  cap16/fig02) y Holt–Winters con dos mecanismos (MAE agregados 1.609/3.207 y 3.592/1.673; figura cap18/fig02).
+- **Parte III cambia de semilla 13 a 314**, la del autor: todas las cifras de los caps. 13–18, sus figuras y las
+  diapositivas 13–18 se actualizaron. Ahora gana HW aditivo en MAE/MASE (2.831) y la armónica en RMSE (3.308).
+- Apéndices A–C (`backmatter/solucionario_parte1..3.tex`) con las respuestas de preguntas, ejercicios matemáticos y
+  de programación de los caps. 1–18, numeradas como en este libro (incluye los ejercicios propios del cap. 1 y
+  del cap. 11 que no están en la versión del autor). Scripts en `codigo/soluciones/`.
+- Cifras de programación que difieren de las del autor por generador o semilla propios: 1.19, 1.22, 7.9, 8.7–8.9,
+  9.7–9.9, 10.7, 11.9–11.10, 12.7–12.9 (las del texto provienen de los scripts de este proyecto).
+- El ejercicio de programación 6.8 usa ahora la serie mensual del laboratorio (antes decía Metro).
+- Bibliografía: Durbin (1960), Gneiting–Raftery (2007), Levinson (1946), Makridakis et al. (2020).
+
 ## v0.13 — 19 dic 2026
 La v0.12.1 del autor es idéntica byte por byte a su v0.12. Se integra la Parte VII (caps. 44–50).
 - Ingeniería de características (44), Ridge y SVR (45), Random Forest (46), boosting (47), modelos aditivos y

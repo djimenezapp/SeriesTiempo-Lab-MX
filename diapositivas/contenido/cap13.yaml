@@ -226,14 +226,14 @@ diapositivas:
     titulo: Protocolo común de la Parte III
     min: 5
     nombre: Simulación y división temporal
-    txt: "72 meses de demanda ficticia, semilla 13: tendencia lineal, ciclo anual y ruido gaussiano."
+    txt: "72 meses de demanda ficticia, semilla 314: tendencia lineal, ciclo anual y ruido gaussiano."
     eq: y_t = 80 + 0.55\,t + 9\sin(2\pi t/12) + \varepsilon_t,\qquad \varepsilon_t \iid N(0,4)
     puntos:
       - "Meses **1–48** entrenamiento · **49–60** validación de hiperparámetros · **61–72** prueba, una sola vez"
       - Tras elegir hiperparámetros se **reajusta con 1–60** y se pronostican los 12 meses de prueba de una vez
       - Ningún modelo se actualiza con las observaciones de prueba
     d: |
-      PROFESOR: Este protocolo es el corazón de las prácticas 3 y 4. Simulamos 72 meses: una recta que crece 0.55 por mes, una onda anual de amplitud 9 y ruido con varianza 4. Usamos la semilla 13 para que todos obtengan exactamente los mismos números.
+      PROFESOR: Este protocolo es el corazón de las prácticas 3 y 4. Simulamos 72 meses: una recta que crece 0.55 por mes, una onda anual de amplitud 9 y ruido con varianza 4. Usamos la semilla 314 para que todos obtengan exactamente los mismos números.
 
       PROFESOR: Tres bloques. Con los primeros 48 meses entreno; con los meses 49 a 60 elijo hiperparámetros, por ejemplo la ventana de un promedio; y con los últimos 12 evalúo una sola vez. Si después de ver la prueba cambio el modelo, la prueba ya no es prueba.
 
@@ -259,10 +259,10 @@ diapositivas:
           }
     salida: |
       MAE de prueba (meses 61-72)
-      Media        18.444
-      Ingenuo       8.021
-      Estacional    4.788
-      Deriva        7.717
+      Media        19.082
+      Ingenuo       6.079
+      Estacional    5.624
+      Deriva        5.226
     puntos:
       - Supone T ≥ m, T > 1 y **sin faltantes**
       - np.resize repite el ciclo si h > m
@@ -270,7 +270,7 @@ diapositivas:
     d: |
       PROFESOR: Todo cabe en una función. Fíjense en np.resize: toma el último ciclo y lo repite tantas veces como haga falta para llenar h posiciones. Por eso funciona aunque pronostique más de un año.
 
-      PROFESOR: En la salida, la referencia estacional gana con MAE de 4.8, y la media es por mucho la peor, 18.4. ¿Por qué tan mala? Porque ignora un crecimiento de 0.55 por 12, unas 6.6 unidades por año.
+      PROFESOR: En la salida gana la deriva, con MAE de 5.2, seguida de la estacional, 5.6; la media es por mucho la peor, 19.1. ¿Por qué tan mala? Porque ignora un crecimiento de 0.55 por 12, unas 6.6 unidades por año. Y ojo: aunque la serie tiene ciclo anual, la estacional no ganó; el nivel y la fase del origen también cuentan.
 
       ACTIVIDAD: Pidan que ejecuten python codigo/parte3/metodos_clasicos.py y verifiquen que obtienen los mismos números. Si alguien obtiene otros, probablemente cambió la semilla o la división.
 

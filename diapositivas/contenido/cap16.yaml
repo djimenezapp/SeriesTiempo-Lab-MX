@@ -128,16 +128,16 @@ diapositivas:
               nivel += a * (valor - nivel)  # corrección
           return np.repeat(nivel, h)
     salida: |
-      Validación elige α = 1
-      Prueba  MAE 8.021  RMSE 10.188
-      (= pronóstico ingenuo)
+      Validación elige α = 0.2
+      Prueba  MAE 8.648  RMSE 9.781
+      (= EMA con α = 0.2)
     hs: 1.8
     puntos:
       - "Candidatos: α ∈ {0.1, 0.2, 0.4, 0.6, 0.8, 1}"
-      - "Con α = 1, el SES **es** el ingenuo"
-      - "El EMA (rejilla sin α = 1) eligió 0.2: MAE 7.948"
+      - "Con el mismo α, SES y EMA son **la misma recursión**"
+      - "Pierde contra el ingenuo (MAE 6.079): sólo sigue un nivel"
     d: |
-      PROFESOR: En esta simulación la validación elige α = 1. Es una señal: el nivel se mueve tanto, por la tendencia y la onda, que lo mejor que puede hacer un modelo de solo nivel es seguir el último dato.
+      PROFESOR: En esta simulación la validación elige α = 0.2 y el resultado coincide al decimal con el EMA del capítulo anterior. Un modelo de solo nivel no puede seguir la tendencia ni la onda: por eso pierde incluso contra el ingenuo.
 
       PROFESOR: Y no cuenten SES y EMA como dos métodos independientes: con el mismo α son idénticos.
 

@@ -187,6 +187,27 @@ han demostrado.
 La cobertura en esta simulación concreta es $11/12 \approx 91.7\text{\,\%}$; no
 autoriza a afirmar que la banda cubra el 95\,\% de los futuros posibles.
 
+\subsection{Medir a la vez cobertura y amplitud}
+\label{sec:puntuacion6}
+
+Para una banda central de nivel nominal $1-\alpha$, con $\alpha\in(0,1)$, la cobertura
+se complementa con la \textbf{puntuación de intervalo}~\cite{gneiting2007}:
+\begin{equation}
+  S_\alpha(L, U; y) = (U - L) + \frac{2}{\alpha}(L - y)\mathbf{1}\{y < L\}
+  + \frac{2}{\alpha}(y - U)\mathbf{1}\{y > U\}.
+\end{equation}
+El primer término penaliza la amplitud y los otros, la distancia a la que una
+observación queda fuera de la banda. Se compara la puntuación media en las mismas
+observaciones y con el mismo nivel nominal; un valor menor es preferible. No se
+comparan puntuaciones de niveles nominales distintos como si fueran equivalentes.
+
+\begin{ejemplo}{Tres bandas para un mismo dato}{puntuacion6}
+Con $\alpha = 0.2$ y valor observado 15, la banda $[10, 16]$ cubre y su puntuación es
+6. La banda $[12, 14]$ no cubre: $2 + 10(15 - 14) = 12$. La banda $[0, 30]$ cubre,
+pero obtiene 30: no gana por ser más amplia. La comparación de un solo dato enseña
+la fórmula, no basta para afirmar la superioridad de una estrategia.
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Implementación de una figura de pronóstico}
 \label{sec:implementacion6}
@@ -313,7 +334,7 @@ Para ampliar los gráficos de series, consulta \cite{hyndman2021}.
   \item Compara la gráfica estacional antes y después de restar una tendencia
   estimada.
   \item Construye una gráfica de pronóstico con origen fijo, banda y métrica de
-  cobertura para la afluencia del Metro del capítulo~1.
+  cobertura para la serie mensual del laboratorio del capítulo~1.
 \end{ejercicios}
 
 % ---------------------------------------------------------------------

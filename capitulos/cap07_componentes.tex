@@ -146,6 +146,28 @@ patrón en las posiciones válidas; con datos reales se necesitan varios ciclos 
 los resultados son aproximaciones.
 \end{ejemplo}
 
+\subsection{Demostración de la cancelación estacional}
+\label{sec:cancelacion7}
+
+Supongamos $Y_t = a + bt + S_t + \varepsilon_t$, con $S_{t+m} = S_t$,
+$\sum_{j=1}^{m}S_j = 0$ y perturbaciones de media cero. Un filtro simétrico con pesos
+$w_j$ que suman uno cumple $\sum_j jw_j = 0$, por lo que
+\begin{equation}
+  \sum_j w_j\bigl(a + b(t+j)\bigr) = a + bt + b\sum_j jw_j = a + bt .
+\end{equation}
+Para $m$ impar, la ventana de $m$ valores contiene cada fase estacional exactamente
+una vez, así que $\sum_jw_jS_{t+j} = 0$ con pesos uniformes. Para $m$ par, los
+extremos del filtro $2\times m$ corresponden a la misma fase (distan $m$ instantes):
+sus dos medios pesos suman $1/m$ y las otras $m-1$ fases pesan $1/m$ cada una. Así,
+$\E[\hat T_t] = a + bt$ en ambas construcciones en posiciones interiores, bajo los
+supuestos indicados.
+
+El resultado no se extiende a amplitudes cambiantes ni a tendencias curvas. Si
+$T_t = a + bt + ct^2$, la media simétrica conserva los términos lineales pero
+introduce el sesgo $c\sum_jw_jj^2$: con periodo tres y filtro uniforme,
+$\sum_jw_jj^2 = 2/3$, y si $c = 3$ el sesgo es de dos unidades. Se trata de una
+descripción centrada, no de un pronóstico.
+
 % ---------------------------------------------------------------------
 \section{STL y estacionalidad cambiante}
 \label{sec:stl}

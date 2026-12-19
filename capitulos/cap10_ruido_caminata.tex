@@ -129,6 +129,31 @@ La estimación depende solo de los extremos observados: con pocas
 observaciones o cambios de régimen, una deriva estimada puede extrapolar una
 tendencia aparente. Por eso conviene compararla con el ingenuo sin deriva.
 
+\subsection{Qué cambia al estimar la deriva}
+\label{sec:deriva10}
+
+Sea $n = T-1$ el número de incrementos observados. Bajo incrementos i.i.d. de
+varianza $\sigma^2$, $\hat\delta = \delta + n^{-1}\sum_{t=2}^{T}\varepsilon_t$, con
+$\Var(\hat\delta) = \sigma^2/n$. El error de la predicción a horizonte $h$ es
+\begin{equation}
+  e_h = \sum_{j=1}^{h}\varepsilon_{T+j} - h(\hat\delta - \delta).
+\end{equation}
+Como las innovaciones futuras son independientes de las usadas para estimar, la
+varianza incondicional, sobre repeticiones del entrenamiento y del futuro, es
+\begin{equation}
+  \Var(e_h) = h\sigma^2 + \frac{h^2\sigma^2}{n}.
+\end{equation}
+El segundo sumando es la incertidumbre de estimación. Con $n = 25$, $\sigma = 2$ y
+$h = 10$, la varianza pasa de 40 a 56 y la desviación de 6.325 a 7.483. Bajo
+normalidad y $\sigma$ conocida, la fórmula da cobertura marginal incondicional; no
+es la varianza condicional a una muestra de entrenamiento fija ni cubre el caso de
+$\sigma$ estimada.
+
+Los errores de horizontes distintos comparten innovaciones: con deriva conocida,
+$\Cov(e_h, e_k) = \min(h, k)\sigma^2$; si se estima con los mismos $n$ incrementos,
+se suma $hk\sigma^2/n$. Las bandas marginales no equivalen a una banda simultánea
+para toda la trayectoria.
+
 % ---------------------------------------------------------------------
 \section{Caminata y ruido en Python}
 \label{sec:python10}

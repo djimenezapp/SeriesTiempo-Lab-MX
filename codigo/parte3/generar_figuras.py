@@ -2,7 +2,7 @@
 import sys, numpy as np, matplotlib.pyplot as plt
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 from estilo_figuras import AZUL, NARANJA, AQUA, TEXTO, TEXTO2, guardar, nota
-from metodos_clasicos import comparacion
+from metodos_clasicos import comparacion, cobertura_ses, mecanismos_hw
 
 y, pron, elegidos, tabla = comparacion()
 t = np.arange(72); tf = t[60:]
@@ -35,4 +35,25 @@ base([("Holt lineal", pron["Holt lineal"], NARANJA), ("Holt (rejilla completa)",
      "cap17", "fig01_holt")
 base([("Estacional", pron["Estacional"], TEXTO2), ("HW aditivo", pron["HW aditivo"], NARANJA),
       ("HW multiplicativo", pron["HW multiplicativo"], AQUA)], "cap18", "fig01_holt_winters", 3)
+# cobertura SES (cap. 16)
+por_h, media, conjunta = cobertura_ses()
+fig, ax = plt.subplots(figsize=(7.0, 2.6))
+hs = np.arange(1, 13)
+ax.plot(hs, 100 * por_h, "o-", color=AZUL, label="Cobertura marginal simulada")
+ax.axhline(95, color=NARANJA, ls="--", lw=1.2, label="Nominal 95 %")
+ax.set_xticks(hs); ax.set_ylim(90, 98); ax.set_xlabel("horizonte"); ax.set_ylabel("cobertura (%)")
+ax.legend(fontsize=8, loc="lower left")
+nota(fig, "1000 trayectorias, α = 0.4, σ = 2, parámetros conocidos")
+fig.tight_layout(); guardar(fig, "cap16", "fig02_cobertura")
+
+# mecanismos HW (cap. 18)
+origenes, res = mecanismos_hw()
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.8), sharey=True)
+for ax, gen in zip(axs, ("aditivo", "multiplicativo")):
+    for tipo, c, mk in (("aditivo", NARANJA, "o"), ("multiplicativo", AQUA, "s")):
+        ax.plot(origenes, res[(gen, tipo)]["por_origen"], marker=mk, color=c, label=f"HW {tipo}")
+    ax.set_title(f"Generador {gen}"); ax.set_xlabel("origen (mes)")
+axs[0].set_ylabel("MAE (12 pasos)"); axs[0].legend(fontsize=8)
+nota(fig, "Parámetros elegidos con meses 1–60 y congelados; ventanas solapadas")
+fig.tight_layout(); guardar(fig, "cap18", "fig02_mecanismos")
 print("ok")

@@ -125,6 +125,28 @@ con un procedimiento temporal pertinente. Una regresión entre dos series no
 estacionarias puede, además, ser \emph{espuria} (capítulo~10).
 \end{cuidado}
 
+\subsection{Derivación matricial de la incertidumbre}
+\label{sec:matricial14}
+
+Bajo los supuestos anteriores,
+$\hat{\bm\beta} - \bm\beta = (\bm X^\top\bm X)^{-1}\bm X^\top\bm\varepsilon$ y, por
+propagación de la covarianza, $\Cov(\hat{\bm\beta}) = \sigma^2(\bm X^\top\bm X)^{-1}$.
+Para una fila futura $\bm x_*^\top$, la varianza de su media estimada es
+$\sigma^2\bm x_*^\top(\bm X^\top\bm X)^{-1}\bm x_*$. Si el diseño de la recta usa las
+columnas $1$ y $t - \bar t$, el producto $\bm X^\top\bm X$ es diagonal, con entradas
+$T$ y $S_{tt}$, de donde sale el factor $1/T + (t_* - \bar t)^2/S_{tt}$. La varianza del
+error de una observación nueva añade $\sigma^2$.
+
+Dos errores predictivos en fechas distintas comparten la incertidumbre de los
+coeficientes:
+\begin{equation}
+  \Cov(e_*, e_{**}) = \sigma^2\bm x_*^\top(\bm X^\top\bm X)^{-1}\bm x_{**},
+\end{equation}
+cuando las innovaciones nuevas son independientes entre sí y de la historia. La
+fórmula no autoriza a multiplicar probabilidades marginales para interpretar una
+trayectoria completa; ante errores dependientes se requiere una matriz de
+covarianza apropiada.
+
 % ---------------------------------------------------------------------
 \section{Regresión con calendario}
 \label{sec:calendario14}
@@ -193,7 +215,7 @@ def regresion(x, h, estacional=False):
   \label{fig:regresion14}
 \end{figure}
 
-La recta obtiene MAE 6.945 y RMSE 7.579; el modelo armónico, 2.151 y 2.552. No
+La recta obtiene MAE 4.947 y RMSE 5.562; el modelo armónico, 2.871 y 3.308. No
 es evidencia de superioridad general: la serie se simuló con tendencia lineal y
 una onda anual. Los datos reales pueden presentar curvaturas, estacionalidad
 asimétrica, heterocedasticidad y dependencia residual. En las aplicaciones,

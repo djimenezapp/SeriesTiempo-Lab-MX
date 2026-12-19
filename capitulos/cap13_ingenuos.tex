@@ -60,6 +60,23 @@ varianza conocida, el intervalo predictivo del 95\,\% es
 $y_T \pm 1.96\sigma\sqrt h$; con parámetros estimados o errores no gaussianos
 es solo una aproximación.
 
+\subsection{Por qué la media condicional minimiza el error cuadrático}
+\label{sec:mediacond13}
+
+Sea $Z = Y_{T+h}$ de segundo momento finito y $\mu = \E(Z\mid\mathcal{F}_T)$. Para
+cualquier pronóstico $a$ medible respecto de $\mathcal{F}_T$, al desarrollar el
+cuadrado,
+\begin{equation}
+  \E[(Z-a)^2\mid\mathcal{F}_T] = \Var(Z\mid\mathcal{F}_T) + (\mu - a)^2 ,
+\end{equation}
+pues el término cruzado es nulo; el exceso de riesgo respecto de $a = \mu$ es
+$(\mu - a)^2$ (sección~\ref{sec:perdida-optima}). Para la pérdida absoluta, una
+mediana condicional minimiza el riesgo: los aportes por encima y por debajo se
+equilibran cuando cada lado concentra a lo sumo la mitad de la probabilidad. Si la
+distribución es asimétrica, ambos pronósticos óptimos difieren. En una caminata con
+innovaciones simétricas, el último valor es las dos cosas; con innovaciones de media
+cero pero asimétricas, la conclusión para el MAE requiere otro argumento.
+
 % ---------------------------------------------------------------------
 \section{Referencia estacional y deriva}
 \label{sec:estacional-deriva}
@@ -134,7 +151,7 @@ La práctica genera 72 meses de demanda ficticia,
   y_t = 80 + 0.55\,t + 9\sin(2\pi t/12) + \varepsilon_t, \qquad
   t = 0, \dots, 71, \qquad \varepsilon_t \iid N(0, 4),
 \]
-con semilla 13. Los meses 1--48 se usan para entrenar, los 49--60 para validar
+con semilla 314. Los meses 1--48 se usan para entrenar, los 49--60 para validar
 hiperparámetros y los 61--72 para evaluar \emph{una sola vez}. Tras seleccionar
 los hiperparámetros, cada modelo se reajusta con los meses 1--60 y pronostica
 los doce meses de prueba simultáneamente, sin actualizarse con las
@@ -143,6 +160,24 @@ observaciones de prueba.
 
 En un servicio operativo de pronóstico mensual se podría evaluar en orígenes
 sucesivos, pero ese es un protocolo diferente (capítulo~34).
+
+\subsection{Orígenes móviles y pérdidas por horizonte}
+\label{sec:origenes13}
+
+Con un único origen fijo se dispone de una sola trayectoria de errores. Para un
+conjunto de orígenes $O_h$ cuyas observaciones a $h$ periodos ya están verificadas,
+\begin{equation}
+  L_h = \frac{1}{|O_h|}\sum_{o\in O_h}\bigl|y_{o+h} - \hat y_{o+h\mid o}\bigr| .
+\end{equation}
+El promedio por horizonte distingue la degradación a corto y a largo plazo. Todos
+los métodos usan los mismos orígenes y objetivos~\cite{tashman2000}. Si se promedian
+todos los errores juntos, los horizontes con más observaciones pesan más: es otra
+convención y debe declararse. En un servicio que se actualiza cada mes, los
+pronósticos a un paso pueden usar las realizaciones de meses anteriores de la
+prueba, pero no la del mes objetivo; esa ventaja de información impide leer la
+comparación con doce pasos de origen fijo como una comparación pura de algoritmos.
+Las ventanas solapadas producen errores dependientes, no réplicas independientes
+para una prueba estadística (capítulo~34).
 
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
@@ -175,10 +210,10 @@ $h > m$.
 \end{figure}
 
 En esta simulación, los MAE de prueba de la media, el ingenuo, el estacional y
-la deriva son 18.444, 8.021, 4.788 y 7.717. Aquí la referencia estacional
-gana, porque la serie tiene un ciclo anual marcado; pero no siempre ocurre:
-con otra semilla, el desplazamiento de nivel y la fase en que cae el origen
-pueden cambiar el orden. La media es la peor porque ignora el crecimiento de
+la deriva son 19.082, 6.079, 5.624 y 5.226. No siempre gana la referencia
+estacional, aunque la serie contenga un ciclo anual: el desplazamiento de nivel
+y la fase en que cae el origen también importan, y con otra semilla el orden
+puede cambiar. La media es la peor porque ignora el crecimiento de
 $0.55 \times 12 \approx 6.6$ unidades por año.
 
 % ---------------------------------------------------------------------

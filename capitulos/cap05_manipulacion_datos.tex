@@ -270,6 +270,28 @@ El resultado se obtiene con media $17/3$ y desviación estándar
 $\sqrt{26}/3$: $(10 - 17/3)/(\sqrt{26}/3) = 13/\sqrt{26} \approx 2.5495$. El
 valor de prueba no contribuye a estimar ninguna de las dos.
 
+\subsection{Disponibilidad de los datos y auditoría a fecha de corte}
+\label{sec:corte5}
+
+Conviene conservar dos tiempos por registro: $t_i$, la fecha del evento, y $a_i$, la
+fecha en que el registro quedó disponible. Una característica reconstruida en el
+origen $T$ debe depender sólo de registros con $a_i\le T$ (y $t_i\le T$ para
+eventos observados). Para el conteo de eventos registrados del día $d$,
+\begin{equation}
+  x_d^{(T)} = \sum_i\mathbf{1}\{t_i = d,\ a_i\le T\}.
+\end{equation}
+La suma supone registros únicos; con revisiones se necesitan identificadores y
+reglas de versión. Un conteo de registros disponibles no certifica que el conteo
+real esté completo.
+
+\begin{ejemplo}{Conteos a fecha de corte}{corte5}
+Cinco eventos del día 1 se notifican ese mismo día, dos adicionales del día 1 se
+registran el día 3 y tres del día 2 se notifican el día 2. Con corte en el día 2,
+los conteos de los días 1 y 2 son 5 y 3; con corte en el día 3, son 7 y 3. Usar el
+valor 7 en una característica que debía estar disponible el día 2 es fuga por
+retraso de publicación.
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Aplicación espaciotemporal}
 \label{sec:espaciotemporal5}

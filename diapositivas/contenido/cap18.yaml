@@ -124,7 +124,7 @@ diapositivas:
                   else tendencia * futuro)
     puntos:
       - "Validación elige **(0.2, 0.1, 0.6)** para ambas variantes"
-      - "Aditivo: MAE **2.252** · multiplicativo: **2.366**"
+      - "Aditivo: MAE **2.831** · multiplicativo: **3.285**"
       - Los m índices se reutilizan **circularmente**
     d: |
       PROFESOR: Una función para ambas variantes. Fíjense en el índice j % m: cada estación tiene su casilla en el arreglo s y se actualiza cuando le toca.
@@ -155,33 +155,33 @@ diapositivas:
       colW: [2.9, 1.75, 1.75, 1.8]
       rowH: 0.33
       filas:
-        - [Media, 18.444, 19.537, 2.746]
-        - [Ingenuo, 8.021, 10.188, 1.194]
-        - [Estacional, 4.788, 5.247, 0.713]
-        - [Deriva, 7.717, 9.033, 1.149]
-        - [Recta, 6.945, 7.579, 1.034]
-        - [Armónica, 2.151, 2.552, 0.320]
-        - [SMA (w = 12), 6.537, 8.476, 0.973]
-        - [EMA (α = 0.2), 7.948, 10.103, 1.183]
-        - [SES (α = 1), 8.021, 10.188, 1.194]
-        - [Holt lineal, 6.935, 8.018, 1.033]
-        - [Holt amortiguado, 7.811, 8.531, 1.163]
-        - [HW aditivo, 2.252, 2.819, 0.335]
-        - [HW multiplicativo, 2.366, 3.061, 0.352]
+        - [Media, 19.082, 19.622, 2.772]
+        - [Ingenuo, 6.079, 7.391, 0.883]
+        - [Estacional, 5.624, 6.848, 0.817]
+        - [Deriva, 5.226, 6.025, 0.759]
+        - [Recta, 4.947, 5.562, 0.719]
+        - [Armónica, 2.871, 3.308, 0.417]
+        - [SMA (w = 12), 7.244, 8.451, 1.053]
+        - [EMA (α = 0.2), 8.648, 9.781, 1.256]
+        - [SES (α = 0.2), 8.648, 9.781, 1.256]
+        - [Holt lineal, 6.087, 7.511, 0.884]
+        - [Holt amortiguado, 9.511, 12.330, 1.382]
+        - [HW aditivo, 2.831, 3.438, 0.411]
+        - [HW multiplicativo, 3.285, 3.748, 0.477]
       negritas: [5, 11]
     puntos:
-      - Gana la **armónica**, muy cerca de **HW aditivo**
-      - Solo los métodos que modelan el **ciclo anual** bajan de MASE 1
+      - "**HW aditivo**: menor MAE y MASE; **armónica**: menor RMSE"
+      - Los modelos de **solo nivel** (SMA, EMA, SES) quedan arriba de MASE 1
       - La diferencia pequeña **no prueba** superioridad (cap. 34)
       - Tabla **descriptiva**: no se elige ganador con la prueba
     d: |
-      PROFESOR: Esta es la tabla que resume la Parte III. Leámosla por grupos. Las referencias: la media es pésima, la estacional es la mejor. Los suavizadores sin estacionalidad (SMA, EMA, SES, Holt) quedan entre 6.5 y 8: no le ganan a la estacional.
+      PROFESOR: Esta es la tabla que resume la Parte III. Leámosla por grupos. Las referencias: la media es pésima y la deriva es la mejor de las cuatro. Los suavizadores de solo nivel (SMA, EMA, SES) quedan entre 7 y 9 de MAE: ni siquiera le ganan al ingenuo.
 
-      PROFESOR: Solo tres métodos modelan el ciclo anual explícitamente: la armónica y los dos Holt-Winters. Son los únicos con MASE muy por debajo de uno.
+      PROFESOR: Tres métodos modelan el ciclo anual explícitamente: la armónica y los dos Holt-Winters. Son los únicos con MASE cerca de 0.4.
 
-      PREGUNTA AL GRUPO: ¿Por qué gana la armónica?
+      PREGUNTA AL GRUPO: ¿Por qué quedan tan cerca HW aditivo y la armónica?
 
-      RESPUESTA ESPERADA: Porque el generador es exactamente una recta más una onda senoidal: la regresión armónica es el modelo verdadero. Con datos reales no tiene por qué ganar.
+      RESPUESTA ESPERADA: Porque el generador es una recta más una onda senoidal: ambos modelos son compatibles con él. Con datos reales no tiene por qué ganar ninguno de los dos.
 
       TRANSICIÓN: Una advertencia.
   - t: cuidado

@@ -123,6 +123,33 @@ de controlar linealmente el rezago uno, el coeficiente restante cambia de
 signo. La muestra es pequeña y tiene tendencia; esta interpretación es
 algebraica, no una inferencia sobre un proceso estacionario.
 
+\subsection{Recursión de Durbin--Levinson}
+\label{sec:durbin12}
+
+Si $\rho(0) = 1$ y la matriz de correlación es definida positiva, las ecuaciones de
+Yule--Walker de órdenes sucesivos se resuelven sin invertir una matriz en cada
+orden~\cite{levinson1946, durbin1960}. Sea $v_0 = \gamma(0)$, $\phi_{11} = \rho(1)$ y
+$v_1 = v_0(1 - \phi_{11}^2)$. Para $k\ge 2$,
+\begin{align}
+  \phi_{kk} &= \frac{\rho(k) - \sum_{j=1}^{k-1}\phi_{k-1,j}\,\rho(k-j)}{1 - \sum_{j=1}^{k-1}\phi_{k-1,j}\,\rho(j)},\\
+  \phi_{kj} &= \phi_{k-1,j} - \phi_{kk}\,\phi_{k-1,k-j}\quad(1\le j<k),\qquad
+  v_k = v_{k-1}(1 - \phi_{kk}^2).
+\end{align}
+La primera igualdad resulta de añadir un rezago y eliminar los coeficientes
+anteriores aprovechando la simetría Toeplitz; su denominador es $v_{k-1}/\gamma(0)$,
+la varianza relativa que queda al proyectar sobre $k-1$ rezagos. Si el denominador
+es cero, la proyección ya es exacta o la matriz es singular y no se divide.
+
+\begin{ejemplo}{PACF de orden dos}{durbin12}
+Con $\rho(1) = 0.5$ y $\rho(2) = 0.1$: $\phi_{22} = (0.1 - 0.25)/(1 - 0.25) = -0.2$ y
+$\phi_{21} = 0.5 - (-0.2)(0.5) = 0.6$. La varianza residual relativa es
+$(1 - 0.5^2)(1 - 0.2^2) = 0.72$. Una PACF negativa indica asociación lineal parcial,
+no causalidad. La restricción de definición positiva es esencial: con
+$\rho(1) = 0.9$ y $\rho(2) = -0.9$ la fórmula daría
+$(-0.9 - 0.81)/(1 - 0.81) = -9$, imposible para una correlación parcial; esa
+secuencia no es la ACF de ningún proceso estacionario.
+\end{ejemplo}
+
 % ---------------------------------------------------------------------
 \section{Patrones teóricos de los procesos AR y MA}
 \label{sec:patrones}

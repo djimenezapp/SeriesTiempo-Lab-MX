@@ -1,0 +1,356 @@
+% =====================================================================
+%  Solucionario de la Parte I (capítulos 1–6)
+% =====================================================================
+\chapter{Solucionario de la Parte I}
+\label{sol:parte1}
+
+Este apéndice desarrolla las preguntas y los ejercicios de los capítulos 1 a 6.
+Las respuestas abiertas son propuestas justificadas, no las únicas válidas. Los
+ejercicios de programación usan datos sintéticos y las convenciones del libro.
+El programa \texttt{soluciones\_parte1.py}, en la carpeta \texttt{codigo/soluciones}, ejecuta cada uno e imprime los
+valores citados. Conviene intentar cada ejercicio antes de consultar la respuesta.
+Los proyectos conservan sus rúbricas y admiten distintas entregas.
+
+\newcommand{\solp}{\begin{itemize}[leftmargin=2.6em,labelwidth=2.2em,align=left,itemsep=3pt]}
+\newcommand{\solpfin}{\end{itemize}}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 1. Introducción e historia}
+\addcontentsline{toc}{section}{Soluciones del capítulo 1}
+
+\subsection*{Preguntas de evaluación}
+\solp
+\item[\textbf{P1.}] El histograma cuenta frecuencias sin conservar el orden: $(1, 2, 3)$ y
+$(3, 2, 1)$ tienen el mismo histograma, pero cambios $+1$ y $-1$. El orden es
+indispensable para estudiar la evolución.
+\item[\textbf{P2.}] El proceso $\{Y_t\}$ es la familia de variables aleatorias que define las
+trayectorias posibles; una realización $(y_1,\dots,y_T)$ es un conjunto concreto
+de valores observados.
+\item[\textbf{P3.}] Frecuencia: periodicidad de observación (mensual). Rezago: separación hacia
+el pasado (12 meses). Horizonte: distancia del origen del pronóstico al objetivo
+(tres meses).
+\item[\textbf{P4.}] Un flujo mide actividad durante un intervalo, y los flujos de intervalos
+disjuntos se pueden sumar. Un estado se refiere a un instante: para camas ocupadas
+al cierre del día, un promedio o un máximo es más interpretable que sumar camas de
+fechas distintas.
+\item[\textbf{P5.}] Cero significa que se midió la ausencia de eventos; un faltante, que el
+valor se desconoce. Sustituir todo faltante por cero sesga el nivel y las
+variaciones.
+\item[\textbf{P6.}] La estacionalidad es una recurrencia asociada a una frecuencia conocida
+(el mes del año). Un ciclo presenta fases de expansión y contracción sin duración
+fija.
+\item[\textbf{P7.}] Cuando la amplitud de la estacionalidad crece en proporción al nivel y la
+variable es positiva: una temporada de $+20$\,\% añade 20 sobre 100 y 40 sobre 200.
+En logaritmos, el modelo multiplicativo se vuelve aditivo.
+\item[\textbf{P8.}] Con inicio fijo, $Y_t = \sum_{j=1}^{t}\varepsilon_j$ tiene $\Var(Y_t) = t\sigma^2$, que no es
+constante si $\sigma^2>0$.
+\item[\textbf{P9.}] El ingenuo usa el último valor observado como predicción. Sirve de
+comparador para saber si la complejidad adicional mejora fuera de muestra.
+\item[\textbf{P10.}] La separación cronológica reproduce el flujo de información. Dividir al
+azar permite usar observaciones posteriores al objetivo durante el ajuste, la
+selección o las transformaciones.
+\item[\textbf{P11.}] Un intervalo predictivo cuantifica la dispersión y el rango posible del valor
+futuro bajo condiciones declaradas. Una predicción de 100 no distingue entre
+incertidumbre baja o alta; la banda añade esa información, sin garantizar por sí
+sola su calibración.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{1.1}] $\bar y = 60/5 = 12$. Diferencias: $(11-8, 10-11, 14-10, 17-14) = (3, -1, 4, 3)$.
+\item[\textbf{1.2}] Al expandir $\sum_{t=2}^{T}(y_t - y_{t-1})$, cada término interior
+$y_2,\dots,y_{T-1}$ aparece una vez con cada signo; sólo queda $y_T - y_1$.
+\item[\textbf{1.3}] $R = (92-80)/80 = 0.15$; el retorno logarítmico es $\log(1.15)\approx 0.13976$, distinto
+de 15\,\%.
+\item[\textbf{1.4}] Tendencia más estación: $(22+3, 24+0, 26-3, 28+0) = (25, 24, 23, 28)$.
+\item[\textbf{1.5}] (a) Flujo, horaria, ciclo diario ($m = 24$) y patrón semanal; (b) estado,
+quincenal, sin estacionalidad marcada; (c) flujo, mensual, $m = 12$; (d) flujo,
+diaria, $m = 7$ y patrón anual de vacaciones.
+\item[\textbf{1.6}] Con $t = 12$: $T = 260$, diciembre $260(1.10) = 286$, febrero
+$260(0.92) = 239.2$, diferencia 46.8. Con $t = 60$: $T = 500$, diciembre 550,
+febrero 460, diferencia 90. En el modelo multiplicativo la distancia entre meses
+crece con el nivel.
+\item[\textbf{1.7}] Cinco innovaciones no correlacionadas suman varianzas: $5(4) = 20$.
+\item[\textbf{1.8}] $\Var(Y_{25}) = 25(4) = 100$. Como $Y_{25} = Y_{10} + \sum_{j=11}^{25}\varepsilon_j$ y la suma es
+independiente de $Y_{10}$, $\Cov(Y_{10}, Y_{25}) = \Var(Y_{10}) = 40$.
+\item[\textbf{1.9}] Entrenamiento $(12, 13, 15)$; el ingenuo predice $(15, 15)$ para $(14, 16)$.
+Errores $(-1, 1)$, MAE 1.
+\item[\textbf{1.10}] MAE $= 6/3 = 2$; RMSE $= \sqrt{20/3}\approx 2.582$. El cuadrado enfatiza el
+error de 4.
+\item[\textbf{1.11}] MASE $= 6/3 = 2$: el MAE duplica la escala ingenua de entrenamiento. No
+significa automáticamente que otro método gane en prueba.
+\item[\textbf{1.12}] Periodo cuatro: se repite el último ciclo, $(11, 15, 19, 14)$.
+\item[\textbf{1.13}] Simple: $124.5/120 - 1 = 3.75$\,\%; logarítmica: $\log(1.0375)\approx 3.68$\,\%.
+Mensual compuesta: $100[(1.0375)^{1/12} - 1]\approx 0.307$\,\%.
+\item[\textbf{1.14}] $A = (2, 4, 6, 8)$ y $B = (8, 6, 4, 2)$ suman 20 y tienen media 5; sus cambios
+totales son $8 - 2 = 6$ y $2 - 8 = -6$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{1.15}] Se construyen 30 fechas diarias, se elimina una y se aplica
+\texttt{reindex} al calendario original: quedan 30 fechas, un dato ausente y 29
+observaciones. No se rellena con cero.
+\item[\textbf{1.16}] Con el ejemplo de evaluación, los errores son $(3, 6)$, el MAE 4.5, el RMSE
+4.7434 y el denominador del MASE, calculado sólo con las cinco diferencias de
+entrenamiento, 2.4: MASE 1.875. Si la escala es cero, la función devuelve un valor
+no definido y avisa.
+\item[\textbf{1.17}] Con la misma semilla se generan $\varepsilon_t$ y su suma acumulada. Con inicio en
+cero, $\Delta Y_t = \varepsilon_t$: las diferencias de la caminata reproducen el ruido, y los
+niveles acumulan varianza.
+\item[\textbf{1.18}] Con 500 trayectorias (semilla 118), la varianza entre trayectorias es 20.82 en
+$t = 20$ y 98.65 en $t = 100$, frente a 20 y 100 teóricos; la máxima desviación
+relativa respecto de $t\sigma^2$ es 8.1\,\%. La varianza se calcula entre trayectorias en
+cada fecha, no a lo largo de una sola.
+\item[\textbf{1.19}] Con las mismas innovaciones estandarizadas del laboratorio (semilla 42),
+48 meses de entrenamiento y 12 de prueba, los MAE (ingenuo, estacional) son:
+\begin{center}\small
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+$(A, \sigma)$ & $(4, 1)$ & $(4, 4)$ & $(12, 1)$ & $(12, 4)$\\
+\midrule
+Ingenuo & 4.7100 & 4.2103 & 8.9769 & 9.0879\\
+Estacional & 5.3123 & 5.8743 & 5.3123 & 5.8743\\
+\bottomrule
+\end{tabular}
+\end{center}
+El estacional no depende de $A$ (repite el ciclo anterior), y el ingenuo empeora
+con la amplitud. No se elige la semilla por la métrica.
+\item[\textbf{1.20}] Con \texttt{shift(1)}, \texttt{shift(2)}, \texttt{shift(12)} y \texttt{diff()}, en
+un calendario completo faltan al inicio 1, 2, 12 y 1 valores. Se conservan hasta
+decidir qué filas tienen todas las características.
+\item[\textbf{1.21}] La inflación anual logarítmica $\log(P_t/P_{t-12})$ y la suma de las doce
+diferencias logarítmicas coinciden exactamente (diferencia máxima del orden de
+$10^{-16}$) por la propiedad telescópica; la inflación simple difiere a lo sumo en
+0.003 porque $\log(1+x)\approx x$ para tasas pequeñas.
+\item[\textbf{1.22}] Al eliminar el 3\,\% (22 días, semilla 122) y aplicar \texttt{asfreq("D")},
+reaparecen las 22 fechas como faltantes. El MAE de reconstrucción es 0.2533 millones
+con \texttt{interpolate()} y 0.0738 con el mismo día de la semana anterior, que
+respeta el patrón semanal. La interpolación usa el valor posterior al hueco, así que
+sólo es válida para descripción retrospectiva; el relleno semanal sólo usa el pasado.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 2. Fundamentos matemáticos}
+\addcontentsline{toc}{section}{Soluciones del capítulo 2}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Los términos $|e_t|\ge 0$ no se anulan entre sí: los errores $-4$ y 4 tienen
+media cero pero MAE 4.
+\item[\textbf{P2.}] $(1-B)^2y_t = y_t - 2y_{t-1} + y_{t-2}$, mientras que $(1-B^2)y_t = y_t - y_{t-2}$.
+Para $(1, 4, 9)$ en el tiempo tres, la primera da $9 - 8 + 1 = 2$ y la segunda
+$9 - 1 = 8$.
+\item[\textbf{P3.}] Para precios positivos en periodos consecutivos y no superpuestos,
+$\sum_{t=1}^{h}\log(P_t/P_{t-1}) = \log(P_h/P_0)$: los productos de retornos brutos se
+vuelven sumas.
+\item[\textbf{P4.}] Una ventana centrada incluye datos posteriores al instante de referencia;
+sólo se usa retrospectivamente o cuando todos sus valores ya se conocen.
+\item[\textbf{P5.}] Las columnas de $\bm X$ son ortogonales al residuo; la condición sale de
+minimizar la suma de cuadrados (sección~\ref{sec:unicidad2}). Con intercepto, la
+suma de los residuos es cero. Esto no implica ruido blanco.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{2.1}] Primera diferencia $(5, 7, 9)$; segunda $(2, 2)$.
+\item[\textbf{2.2}] $100/80 - 1 = 25$\,\%; $90/100 - 1 = -10$\,\%. Acumulado:
+$1.25(0.9) - 1 = 12.5$\,\%. Sumar $25 - 10$ daría un resultado incorrecto.
+\item[\textbf{2.3}] Ventanas completas: $16/3$, $25/3$ y 12.
+\item[\textbf{2.4}] $\bm X^\top\bm X = \begin{psmallmatrix}3 & 6\\ 6 & 14\end{psmallmatrix}$ y
+$\bm X^\top\bm y = (12, 28)^\top$. Restando dos veces la primera ecuación de la
+segunda, $2\beta_1 = 4$: $\beta_1 = 2$ y $\beta_0 = 0$. La recta pasa por los tres puntos.
+\item[\textbf{2.5}] MAE $= 6/3 = 2$ y RMSE $= \sqrt{14/3}\approx 2.160$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{2.6}] Para $t = 1,\dots,20$, \texttt{np.diff(t**2, n=2)} devuelve 18 valores, todos
+iguales a 2, como predice $(t+1)^2 - 2t^2 + (t-1)^2 = 2$.
+\item[\textbf{2.7}] Sobre la serie mensual del laboratorio del capítulo~1, la ventana uniforme de
+longitud 5 tiene retardo nominal $d_w = 2$ y MAE respecto del dato actual 4.51; la
+decreciente $(5, 4, 3, 2, 1)/15$ tiene $d_w = 1.333$ y MAE 3.265: responde antes,
+con menos atenuación del ruido (sección~\ref{sec:retraso2}).
+\item[\textbf{2.8}] Con $t = 1,\dots,5$ y los primeros cinco valores de la serie de ocho datos,
+$\hat\beta_0 = 7.2$ y $\hat\beta_1 = 2.6$. Para $t = 6, 7, 8$ se pronostica
+$(22.8, 25.4, 28)$, con errores $(-0.8, -0.4, 0)$, MAE 0.4 y RMSE 0.5164. No se
+reajusta con los tres últimos valores.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 3. Probabilidad y procesos estocásticos}
+\addcontentsline{toc}{section}{Soluciones del capítulo 3}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La variable aleatoria asigna valores a resultados posibles; la trayectoria es
+una realización concreta de la secuencia, y observarla no revela directamente la
+distribución de todas las trayectorias.
+\item[\textbf{P2.}] La esperanza es un promedio ponderado: una Bernoulli de probabilidad 0.7
+tiene esperanza 0.7 pero sólo produce 0 o 1.
+\item[\textbf{P3.}] La independencia factoriza la distribución conjunta; la correlación cero sólo
+elimina la asociación lineal. Si $X$ es uniforme en $\{-1, 0, 1\}$ y $Y = X^2$, son
+dependientes, pero $\E[XY] = \E[X^3] = 0 = \E[X]\E[Y]$.
+\item[\textbf{P4.}] Media constante, segundo momento finito y autocovarianza que depende sólo
+del rezago. No exige normalidad ni independencia.
+\item[\textbf{P5.}] La media o la mediana condicional no describe dispersión, asimetría ni colas:
+se requieren cuantiles, distribuciones o intervalos evaluados con métricas
+pertinentes.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{3.1}] $\E[X] = 0.7$, $\E[X^2] = 0.7$ y $\Var(X) = 0.7 - 0.49 = 0.21$.
+\item[\textbf{3.2}] $\Var(X+Y) = 4 + 9 + 2(-2) = 9$; ignorar la covarianza daría 13.
+\item[\textbf{3.3}] Veinte innovaciones no correlacionadas de varianza tres: 60.
+\item[\textbf{3.4}] $\mu = 3/0.75 = 4$; $\gamma(0) = 2/(1 - 0.0625) = 32/15$.
+\item[\textbf{3.5}] $\rho(2) = 0.25^2 = 0.0625$ y $\hat y_{T+2\mid T} = 4 + 0.0625(8-4) = 4.25$. La varianza del
+error, con innovaciones independientes, es $2(1 + 0.0625) = 2.125$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{3.6}] Con 1000 trayectorias independientes (semilla 103) y varianza entre
+trayectorias (divisor 1000): la caminata da 20.8907 y 97.6366 en $t = 20$ y 100; un
+AR con $\phi = 0.7$ e inicio estacionario da 1.9478 y 1.8624, frente al valor teórico
+$1/0.51\approx 1.961$. Las diferencias son error Monte Carlo.
+\item[\textbf{3.7}] Con $\phi = -0.7$ la varianza estacionaria no cambia (depende de $\phi^2$), pero
+$\rho(1) = -0.7$, $\rho(2) = 0.49$ y $\rho(3) = -0.343$: la trayectoria alterna alrededor
+de la media.
+\item[\textbf{3.8}] Con $Y_0 = 0$, $\Var(Y_t) = (1 - 0.7^{2t})/0.51$: en $t = 1$ vale 1 y converge desde
+abajo a 1.961. Con las mismas innovaciones, las varianzas empíricas iniciales son
+0.9541 (desde cero) y 1.9956 (estacionario).
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 4. Estadística descriptiva temporal}
+\addcontentsline{toc}{section}{Soluciones del capítulo 4}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] No conserva orden, dirección de los cambios, estacionalidad ni rupturas; se
+complementa con la trayectoria y resúmenes locales.
+\item[\textbf{P2.}] Dividir entre $T$ describe la dispersión del registro. Con muestreo i.i.d.,
+$T-1$ da un estimador insesgado de la varianza, pero la dependencia serial
+introduce sesgo aun con esa corrección (sección~\ref{sec:varmedia4}).
+\item[\textbf{P3.}] Depende del orden relativo, no de la magnitud de un extremo: en $(1, 2, 100)$ y
+$(1, 2, 10^6)$ la mediana es 2.
+\item[\textbf{P4.}] La desviación móvil resume la dispersión histórica en una ventana; la
+incertidumbre predictiva depende además del modelo, el horizonte, la información
+y la distribución del error.
+\item[\textbf{P5.}] Dos fechas cercanas de una serie creciente comparten la tendencia, lo que
+produce una ACF positiva de los niveles aunque las perturbaciones sean
+independientes.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{4.1}] Media 4, mediana 4, varianza muestral $[(2-4)^2 + 0 + (6-4)^2]/2 = 4$.
+\item[\textbf{4.2}] Mediana 3; desviaciones absolutas $(2, 1, 0, 1, 97)$, ordenadas
+$(0, 1, 1, 2, 97)$: MAD $= 1$.
+\item[\textbf{4.3}] $(2+5)/2 = 3.5$, $(5+9)/2 = 7$ y $(9+10)/2 = 9.5$.
+\item[\textbf{4.4}] Media 2, desviaciones $(-1, 0, 1)$; numerador de rezago uno
+$0(-1) + 1(0) = 0$, denominador 2: $\hat\rho(1) = 0$.
+\item[\textbf{4.5}] Las ventanas válidas terminan entre $t = 7$ y $t = 30$: $30 - 7 + 1 = 24$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{4.6}] Con los ocho valores de la sección descriptiva más un pico de 300, la media pasa
+de 18.75 a 50, la mediana de 19 a 20 y la varianza muestral de 39.0714 a 8823.25.
+La desviación estándar es sensible al extremo y la MAD casi no cambia; esto advierte
+la sensibilidad, no autoriza eliminar el dato sin investigarlo.
+\item[\textbf{4.7}] Sobre una recta de pendiente $b$, una media uniforme de longitud 3 tiene
+retraso de un periodo y una de 12, de 5.5 periodos (sección~\ref{sec:retraso2}); en la
+serie del laboratorio, la de 12 sigue la tendencia con más rezago y borra la onda
+anual.
+\item[\textbf{4.8}] Con la misma convención, en la serie de ocho niveles $\hat\rho(1)\approx 0.6159$ y en
+sus siete diferencias $\approx -0.0238$; en la serie mensual del laboratorio, 0.8898 y
+0.3434. La diferenciación elimina la asociación debida a la tendencia. No se aplican
+bandas inferenciales a ejemplos tan pequeños.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 5. Manipulación de datos con Python}
+\addcontentsline{toc}{section}{Soluciones del capítulo 5}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Un día puede tener varios eventos legítimos o mediciones de entidades
+distintas. La clave se define por la unidad de análisis (identificador, fecha,
+variable).
+\item[\textbf{P2.}] Los conteos de intervalos disjuntos se suman; para ocupación al cierre se usa el
+promedio, el máximo o el último valor, según el objetivo.
+\item[\textbf{P3.}] Un faltante es un valor desconocido; sustituirlo por cero comunica ausencia de
+eventos y reduce el promedio.
+\item[\textbf{P4.}] Cuando rellena un hueco de entrenamiento con un extremo que sólo se conoce en
+la prueba (o después del origen). Para descripción histórica es válida si se declara.
+\item[\textbf{P5.}] La media y la escala de prueba se desconocen al emitir el pronóstico; usarlas
+deja de simular ese momento.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{5.1}] Total parcial 7 y cobertura $3/4 = 75$\,\%. No se afirma que 7 sea el total de los
+cuatro días sin una regla de completitud.
+\item[\textbf{5.2}] Rezago uno $(\text{NA}, 4, 5, 8)$; media previa de dos valores
+$(\text{NA}, \text{NA}, 4.5, 6.5)$.
+\item[\textbf{5.3}] $z = (12 - 10)/2 = 1$.
+\item[\textbf{5.4}] Siete filas (todas, si la serie tiene menos de siete).
+\item[\textbf{5.5}] $48/60 = 80$\,\% y $12/60 = 20$\,\%.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{5.6}] Se leen fechas y valores, se separan los rechazos con su motivo, se reindexa al
+calendario y se listan los días ausentes; un dato inválido no se trata como cero.
+\item[\textbf{5.7}] Se ordena por municipio y fecha, se regulariza el calendario de cada uno y se
+usa \texttt{groupby(...).shift}; la primera fila de cada municipio queda sin rezago.
+\item[\textbf{5.8}] Con $(4, \text{NA}, 8)$, el arrastre da $(4, 4, 8)$ y la interpolación $(4, 6, 8)$. El
+6 usa el dato del tiempo tres: no estaba disponible en el tiempo dos.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 6. Visualización de series de tiempo}
+\addcontentsline{toc}{section}{Soluciones del capítulo 6}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Línea: evolución en un eje temporal regular. Barra: magnitudes o conteos por
+periodo, con base cero. Dispersión: asociación entre dos cantidades o instantes
+irregulares, sin sugerir continuidad.
+\item[\textbf{P2.}] Si las categorías se dibujan equidistantes, un día y un mes de separación
+parecen iguales; se usan ejes temporales.
+\item[\textbf{P3.}] Alinea las fases del ciclo (enero con enero); el histograma pierde mes y año.
+\item[\textbf{P4.}] El de confianza estima la incertidumbre de un parámetro o una media; el
+predictivo intenta cubrir una observación futura.
+\item[\textbf{P5.}] Una banda muy amplia cubre casi todo pero informa poco; se evalúan cobertura,
+amplitud y puntuación de intervalo con el mismo nivel nominal
+(sección~\ref{sec:puntuacion6}).
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{6.1}] Dividir entre 50 y multiplicar por 100: $(100, 80, 120)$.
+\item[\textbf{6.2}] $2/3\approx 66.7$\,\%.
+\item[\textbf{6.3}] Amplitudes 2 y 5; media 3.5.
+\item[\textbf{6.4}] Pares para $t = 4,\dots,8$: cinco.
+\item[\textbf{6.5}] $\pm 1.96/\sqrt{100} = \pm 0.196$: referencias individuales asintóticas bajo ruido
+blanco, no bandas simultáneas.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{6.6}] Se construye el calendario de diez días con dos valores \texttt{NaN}; al dibujar
+respetando los diez índices la línea se interrumpe. Eliminar las filas conectaría los
+extremos.
+\item[\textbf{6.7}] Se ajusta una recta con los primeros 48 meses, se resta y se superponen los años:
+la primera gráfica muestra desplazamientos de nivel; la segunda, la forma
+estacional. La recta puede absorber parte de la estacionalidad; no es una
+descomposición verdadera.
+\item[\textbf{6.8}] Con la serie mensual del laboratorio (semilla 42), el ingenuo estacional
+corregido por la media de las diferencias estacionales y una banda de
+$\pm 1.96$ desviaciones históricas: cobertura 11/12, amplitud media 8.1448 y
+puntuación media de intervalo ($\alpha = 0.05$) 9.7681. La cobertura observada no
+demuestra el nivel nominal de 95\,\%.
+\solpfin

@@ -169,6 +169,32 @@ Para una transformación monótona creciente, los cuantiles pueden invertirse
 aplicando la transformación inversa a sus límites; esto no garantiza que la
 cobertura esté calibrada.
 
+\subsection{Deducción de la esperanza al invertir logaritmos}
+\label{sec:lognormal9}
+
+Si $Z\sim N(\mu, \sigma^2)$ con $\sigma > 0$, al completar el cuadrado en la integral
+de $\E[e^Z]$,
+\begin{equation}
+  z - \frac{(z-\mu)^2}{2\sigma^2} = \mu + \frac{\sigma^2}{2} - \frac{(z - \mu - \sigma^2)^2}{2\sigma^2},
+\end{equation}
+y el factor restante integra uno por ser una densidad normal de media desplazada:
+$\E[e^Z] = e^{\mu + \sigma^2/2}$, resultado~\eqref{eq:lognormal} (para $\sigma = 0$
+vale por degeneración). Por simetría, la mediana de $Z$ es $\mu$ y, por monotonía de
+la exponencial, la de $Y = e^Z$ es $e^\mu$.
+
+Para Box--Cox con $\lambda\neq 0$, en el interior del dominio la inversa
+$f(z) = (1 + \lambda z)^{1/\lambda}$ tiene derivadas
+$f'(z) = (1 + \lambda z)^{1/\lambda - 1}$ y
+$f''(z) = (1-\lambda)(1 + \lambda z)^{1/\lambda - 2}$. Si la distribución predictiva
+está concentrada dentro del dominio, la expansión de Taylor alrededor de $\mu$ da
+\begin{equation}
+  \E[f(Z)]\approx f(\mu) + \tfrac12f''(\mu)\sigma^2 .
+\end{equation}
+La corrección no es exacta en general y puede fallar cerca de la frontera. Para
+representar distribuciones en la escala original conviene simular predicciones de
+un modelo que respete el dominio; los valores inválidos no se convierten en cero de
+forma silenciosa.
+
 % ---------------------------------------------------------------------
 \section{Implementación y evaluación}
 \label{sec:python9}

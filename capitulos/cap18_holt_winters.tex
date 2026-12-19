@@ -131,6 +131,24 @@ estados por optimización y puede imponer restricciones de identificabilidad.
 Las actualizaciones de este libro no renormalizan los índices, de modo que la
 normalización inicial no se conserva necesariamente.
 
+\subsection{Identificabilidad y transformaciones de escala}
+\label{sec:identificabilidad18}
+
+En el esquema aditivo, sustituir $\ell_t$ por $\ell_t + c$ y cada estado estacional
+$s_t$ por $s_t - c$, manteniendo $b_t$, conserva cada predicción, y al sustituir en
+las ecuaciones de actualización se comprueba que las recursiones también conservan
+esa relación. Sin una restricción de normalización, el nivel y los índices no son
+únicos aunque la predicción sí lo sea para estados equivalentes.
+
+Si en lugar de los estados se traslada toda la variable observada,
+$z_t = y_t + c$, la inicialización aditiva desplaza el nivel en $c$ y conserva la
+pendiente y los índices, de modo que $\hat z_{T+h\mid T} = \hat y_{T+h\mid T} + c$.
+La estacionalidad multiplicativa conserva sus factores cuando una serie positiva se
+multiplica por $a>0$; el nivel y la pendiente se multiplican por $a$, y
+$\hat z_{T+h\mid T} = a\,\hat y_{T+h\mid T}$. Estas propiedades valen para las
+ecuaciones e inicialización de este libro. Una traslación arbitraria de una serie
+multiplicativa, usada para evitar ceros, no preserva en general esa estructura.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:python18}
@@ -191,31 +209,32 @@ estacional de los meses 1--60. Menor es mejor.}
 \toprule
 \textbf{Método} & \textbf{MAE} & \textbf{RMSE} & \textbf{MASE} & \textbf{Elegido en validación}\\
 \midrule
-Media              & 18.444 & 19.537 & 2.746 & --\\
-Ingenuo            &  8.021 & 10.188 & 1.194 & --\\
-Estacional         &  4.788 &  5.247 & 0.713 & --\\
-Deriva             &  7.717 &  9.033 & 1.149 & --\\
-Recta              &  6.945 &  7.579 & 1.034 & --\\
-Armónica           & \textbf{2.151} & \textbf{2.552} & \textbf{0.320} & --\\
-SMA                &  6.537 &  8.476 & 0.973 & $w = 12$\\
-EMA                &  7.948 & 10.103 & 1.183 & $\alpha = 0.2$\\
-SES                &  8.021 & 10.188 & 1.194 & $\alpha = 1$ (= ingenuo)\\
-Holt lineal        &  6.935 &  8.018 & 1.033 & $(0.2, 0.1, 1)$\\
-Holt (amortiguado) &  7.811 &  8.531 & 1.163 & $(0.8, 0.6, 0.9)$\\
-HW aditivo         &  2.252 &  2.819 & 0.335 & $(0.2, 0.1, 0.6)$\\
-HW multiplicativo  &  2.366 &  3.061 & 0.352 & $(0.2, 0.1, 0.6)$\\
+Media              & 19.082 & 19.622 & 2.772 & --\\
+Ingenuo            &  6.079 &  7.391 & 0.883 & --\\
+Estacional         &  5.624 &  6.848 & 0.817 & --\\
+Deriva             &  5.226 &  6.025 & 0.759 & --\\
+Recta              &  4.947 &  5.562 & 0.719 & --\\
+Armónica           &  2.871 & \textbf{3.308} & 0.417 & --\\
+SMA                &  7.244 &  8.451 & 1.053 & $w = 12$\\
+EMA                &  8.648 &  9.781 & 1.256 & $\alpha = 0.2$\\
+SES                &  8.648 &  9.781 & 1.256 & $\alpha = 0.2$ (= EMA)\\
+Holt lineal        &  6.087 &  7.511 & 0.884 & $(0.2, 0.1, 1)$\\
+Holt (amortiguado) &  9.511 & 12.330 & 1.382 & $(0.8, 0.6, 0.9)$\\
+HW aditivo         & \textbf{2.831} &  3.438 & \textbf{0.411} & $(0.2, 0.1, 0.6)$\\
+HW multiplicativo  &  3.285 &  3.748 & 0.477 & $(0.2, 0.1, 0.6)$\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La regresión armónica logra el menor MAE, RMSE y MASE, seguida muy de cerca por
-Holt-Winters aditivo. La diferencia entre ambos es pequeña en este conjunto y no
-prueba superioridad estadística (capítulo~34). No se seleccionó un ganador final
+Holt-Winters aditivo logra el menor MAE y MASE; la regresión armónica, el menor
+RMSE. La diferencia entre ambos es pequeña en este conjunto y no prueba
+superioridad estadística (capítulo~34). No se seleccionó un ganador final
 con la prueba: la tabla es descriptiva y cualquier nueva selección requiere otra
 prueba independiente. El mecanismo generador es aditivo y armónico, lo que hace
 coherente el resultado sin garantizarlo con datos reales. Solo los métodos que
-modelan el ciclo anual (armónica, Holt-Winters y, en menor medida, el ingenuo
-estacional) bajan de un MASE de 1.
+modelan el ciclo anual o la tendencia (armónica, Holt-Winters, la recta y las
+referencias estacional, ingenua y con deriva) bajan de un MASE de 1; los que sólo
+siguen un nivel (SMA, EMA, SES) y el Holt amortiguado elegido quedan por encima.
 
 \begin{cuidado}
 Un pronóstico puntual no es un intervalo de confianza ni una distribución
@@ -223,6 +242,32 @@ predictiva. Para Holt-Winters se requiere un modelo estocástico explícito o un
 procedimiento de simulación y calibración temporal adecuado. Las diferencias de
 MAE no bastan para inferir una ventaja universal.
 \end{cuidado}
+
+\subsection{Experimento con dos mecanismos y varios orígenes}
+\label{sec:mecanismos18}
+
+Para explorar si la elección de variante depende del tipo de amplitud, se simulan
+108 meses bajo dos generadores con nivel $50 + 0.8t$ y ciclo sinusoidal: aditivo de
+amplitud 15 o multiplicativo de amplitud relativa 0.25, con ruido gaussiano de
+desviación 1.5 y la misma semilla (1818) en los dos escenarios. Los parámetros se
+eligen con los meses 1--48 y 49--60 y luego se congelan; los estados se recalculan
+en cada origen $60, 66, \dots, 96$ y se pronostican doce pasos. Las siete ventanas
+se solapan y sus pérdidas no se usan para elegir parámetros.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap18/fig02_mecanismos}
+  \caption{MAE por origen en dos series simuladas. La ventaja depende del
+  generador; las ventanas se solapan y no son ensayos independientes.}
+  \label{fig:mecanismos18}
+\end{figure}
+
+El MAE agrupado (cada par origen--horizonte cuenta una vez) de HW aditivo y
+multiplicativo es 1.609 y 3.207 bajo el generador aditivo, y 3.592 y 1.673 bajo el
+multiplicativo. No es una regla universal: se eligieron generadores compatibles con
+cada variante. Para inferir capacidad de generalización harían falta más
+mecanismos, series independientes y datos reales; la competencia M4 muestra la
+importancia de diversificar series y métodos al evaluar pronósticos~\cite{makridakis2020}.
 
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}

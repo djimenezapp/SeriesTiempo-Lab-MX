@@ -1,0 +1,302 @@
+% =====================================================================
+%  Solucionario de la Parte II (capítulos 7–12)
+% =====================================================================
+\chapter{Solucionario de la Parte II}
+\label{sol:parte2}
+
+Se desarrollan las preguntas y los ejercicios de los capítulos 7 a 12.
+El programa \texttt{soluciones\_parte2.py}, en la carpeta \texttt{codigo/soluciones}, reproduce los resultados
+numéricos con semillas fijas; las simulaciones no representan observaciones
+oficiales. En el capítulo 11 las pruebas se calculan con las implementaciones
+manuales del capítulo; las versiones de \texttt{statsmodels} son una extensión
+opcional y usan sus propios valores críticos. Las pruebas de raíz unitaria requieren
+la calibración pertinente: el experimento Monte Carlo no sustituye a los valores
+críticos tabulados.
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 7. Componentes de una serie de tiempo}
+\addcontentsline{toc}{section}{Soluciones del capítulo 7}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La estacionalidad repite fases asociadas a una frecuencia conocida, como los
+meses. Un ciclo no tiene duración fija: dos máximos sucesivos pueden estar
+separados por intervalos distintos.
+\item[\textbf{P2.}] Para una constante $a$, sustituir $T_t$ por $T_t + a$ y $S_t$ por $S_t - a$ deja $Y_t$
+sin cambios. Exigir $\sum_{j=1}^{m}S_j = 0$ elimina esa ambigüedad de localización, aunque
+por sí sola no determina todos los componentes.
+\item[\textbf{P3.}] Si la variable es positiva y la amplitud absoluta es aproximadamente proporcional
+a su nivel: una temporada de 20\,\% añade 20 sobre 100 y 40 sobre 200.
+\item[\textbf{P4.}] El filtro centrado usa valores posteriores a $t$; empleado como característica
+disponible en $t$, incluiría datos aún no observados. Para una reconstrucción
+histórica es válido si se declara el alcance.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{7.1}] $Y = 75 - 8 + 3 = 70$.
+\item[\textbf{7.2}] $Y = 120(1.2)(0.9) = 129.6$; los factores no son incrementos aditivos.
+\item[\textbf{7.3}] La media del perfil es $(1 + 5 - 2 + 4)/4 = 2$; al restarla queda
+$(-1, 3, -4, 2)$, que suma cero.
+\item[\textbf{7.4}] $(4 + 8 + 12)/3 = 8$; las posiciones extremas no tienen ventana completa.
+\item[\textbf{7.5}] Siete pesos: $(1/12, 1/6, 1/6, 1/6, 1/6, 1/6, 1/12)$. La suma es
+$2/12 + 5/6 = 1$, y la simetría centra el filtro.
+\item[\textbf{7.6}] El filtro $2\times 12$ tiene 13 pesos y deja seis posiciones sin estimar en cada
+extremo: 12 faltantes y 48 tendencias interiores.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{7.7}] Con $t = 0,\dots,23$, $T_t = 50 + t$, $S_t = 8\sin(2\pi t/12)$ y $R_t = 0$, el filtro
+$2\times 12$ estima 12 tendencias interiores y recupera la recta con error máximo del
+orden de $10^{-14}$: el filtro anula una onda de periodo 12 y conserva una recta.
+\item[\textbf{7.8}] Con $Y_t = \exp(3 + 0.025t + 0.2\sin(2\pi t/12) + u_t)$ y 72 meses, la amplitud
+pico a pico del efecto estacional verdadero en niveles pasa de 9.3529 en el primer
+año a 41.9168 en el último; en logaritmos vale 0.4 en ambos. No se comparan
+directamente las varianzas residuales de las dos escalas.
+\item[\textbf{7.9}] Con siete pesos de $1/7$ centrados en el cuarto dato, el archivo del Metro (731
+días) produce 725 tendencias, con tres días sin estimar en cada extremo. El perfil
+semanal centrado, de lunes a domingo, es
+$(0.282, 0.276, 0.286, 0.293, 0.302, -0.470, -0.969)$ millones: los días hábiles se
+parecen y el fin de semana cae, sobre todo el domingo.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 8. Tendencia, ciclos y estacionalidad}
+\addcontentsline{toc}{section}{Soluciones del capítulo 8}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] En una tendencia determinista la media es una función fija del tiempo y una
+perturbación estacionaria no cambia permanentemente la trayectoria esperada; en una
+caminata con deriva, cada innovación se acumula en el nivel.
+\item[\textbf{P2.}] Las doce indicadoras suman uno en cada fila: con intercepto, una columna es
+combinación lineal de las demás y los coeficientes no son únicos. Se quita una
+categoría o se impone una restricción.
+\item[\textbf{P3.}] La amplitud $R$ mide la magnitud máxima de la oscilación; la fase $\theta$ fija en
+qué momento del ciclo ocurre el máximo respecto del origen elegido.
+\item[\textbf{P4.}] Una oscilación de periodos cambiantes puede ser dinámica cíclica sin
+calendario; la estacionalidad estricta exige repetición a separación fija.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{8.1}] La pendiente es 3: cada periodo añade tres unidades.
+\item[\textbf{8.2}] $\Delta y_t = 2[t^2 - (t-1)^2] + 3[t - (t-1)] = 2(2t - 1) + 3 = 4t + 1$.
+\item[\textbf{8.3}] $y_t/y_{t-1} = e^{0.1}$; la tasa es $e^{0.1} - 1\approx 10.52$\,\%.
+\item[\textbf{8.4}] $R = \sqrt{5^2 + 12^2} = \sqrt{169} = 13$.
+\item[\textbf{8.5}] $f = 1/7$ ciclos por día y $\omega = 2\pi/7\approx 0.8976$ radianes por día.
+\item[\textbf{8.6}] $20 + 3(8) - 2(8-5) = 38$; después del quiebre la pendiente es $3 - 2 = 1$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{8.7}] Se simulan 48 meses (semilla 8) con tendencia y estacionalidad fija; la matriz
+tiene intercepto, tiempo y 11 indicadoras (diciembre es la referencia). Se ajusta con
+36 meses y se evalúan 12: el rango es 13, igual al número de columnas, y el MAE de
+prueba 1.3166. Con las doce indicadoras más el intercepto el rango sería deficiente.
+\item[\textbf{8.8}] Con 72 meses se ajustan una y dos parejas seno--coseno con los primeros 48;
+los MAE de validación (meses 49--60) son 1.8196 y 0.9020. Se elige $K = 2$, se
+reajusta con 60 meses y el MAE de prueba es 0.6025. La comparación se refiere a esta
+realización simulada.
+\item[\textbf{8.9}] Con el modelo ya ajustado, se duplica la señal estacional sólo en los 12 meses
+de prueba, con los mismos errores aleatorios: el MAE sube de 0.6025 a 4.8609. No se
+reajustan los coeficientes con la prueba alterada.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 9. Transformaciones y normalización}
+\addcontentsline{toc}{section}{Soluciones del capítulo 9}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Si $Z_t = (Y_t - a)/b$ con $b > 0$, $\Var(Z_t) = \Var(Y_t)/b^2$; para una caminata es
+$t\sigma^2/b^2$, que todavía depende del tiempo.
+\item[\textbf{P2.}] Estandarizar es una transformación afín: centra y cambia la unidad. El
+logaritmo es no lineal, sólo existe para valores positivos y convierte cambios
+multiplicativos en diferencias aditivas.
+\item[\textbf{P3.}] Como $y^\lambda = e^{\lambda\log y} = 1 + \lambda\log y + o(\lambda)$, se tiene
+$(y^\lambda - 1)/\lambda\to\log y$ cuando $\lambda\to 0$.
+\item[\textbf{P4.}] Cuando se busca la esperanza en niveles tras pronosticar la media de los
+logaritmos: bajo normalidad condicional se usa $e^{\mu + \sigma^2/2}$; $e^{\mu}$ es la mediana
+(sección~\ref{sec:lognormal9}).
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{9.1}] $(18 - 10)/(20 - 10) = 0.8$.
+\item[\textbf{9.2}] $(25 - 20)/4 = 1.25$.
+\item[\textbf{9.3}] $g_{0.5}(16) = (\sqrt{16} - 1)/0.5 = 6$; al invertir, $(1 + 0.5\cdot 6)^2 = 16$.
+\item[\textbf{9.4}] $50 + 3 = 53$, $53 - 2 = 51$, $51 + 5 = 56$: $(53, 51, 56)$.
+\item[\textbf{9.5}] $\hat y_{T+1} = \widehat{\Delta_4 y}_{T+1} + y_{T-3} = 8 + 100 = 108$; el valor base
+pertenece al historial del origen.
+\item[\textbf{9.6}] $e^{0 + 0.5/2} = e^{0.25}\approx 1.2840$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{9.7}] Con 120 meses positivos (semilla 109), 96 de entrenamiento y 24 de prueba, la
+escala Min--Max ajustada sólo con el entrenamiento lleva el máximo de prueba a
+1.3266; ajustada con toda la muestra, a 1. Esa diferencia es fuga de información,
+no una mejora predictiva: el modelo no debe saber de antemano el rango futuro.
+\item[\textbf{9.8}] Se estima $\lambda$ sólo con el entrenamiento
+(\texttt{scipy.stats.boxcox}): $\hat\lambda\approx -0.13383$. Al aplicarlo congelado a la prueba
+e invertir con \texttt{inv\_boxcox}, el error máximo es del orden de $10^{-13}$.
+\item[\textbf{9.9}] La media histórica tiene MAE 23.6163 en niveles y 0.5220 en logaritmos; el
+ingenuo, 8.8049 y 0.1584. El ingenuo gana en ambas escalas en esta realización, pero
+el orden puede cambiar en otras porque el logaritmo pondera los errores relativos.
+No se comparan MAE de escalas distintas como si compartieran unidad.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 10. Ruido blanco y caminata aleatoria}
+\addcontentsline{toc}{section}{Soluciones del capítulo 10}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Media cero, varianza finita constante y covarianza nula en rezagos distintos de
+cero. No exige independencia, normalidad ni varianza condicional constante.
+\item[\textbf{P2.}] Con inicio fijo, $\Var(Y_t) = t\sigma^2$ depende de $t$; aunque la media sea constante,
+falla la estacionariedad débil.
+\item[\textbf{P3.}] Una innovación en $T$ entra en $Y_T$ y en todos los niveles futuros con
+coeficiente uno; no se amortigua como en un AR estacionario.
+\item[\textbf{P4.}] La incertidumbre predictiva describe el error de pronóstico según la
+información, el horizonte y el modelo; la varianza muestral resume la dispersión de
+los datos, que pueden no ser estacionarios.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{10.1}] $\E[Y_{10}] = 0 + 10(3) = 30$ y $\Var(Y_{10}) = 10(2) = 20$.
+\item[\textbf{10.2}] $Y_4$ y $Y_9$ comparten las primeras cuatro innovaciones:
+$\Cov(Y_4, Y_9) = 4(3) = 12$.
+\item[\textbf{10.3}] $\rho = \min(4, 9)/\sqrt{4\cdot 9} = 4/6 = 2/3$.
+\item[\textbf{10.4}] $\hat y_{T+4\mid T} = 50 + 4(2) = 58$.
+\item[\textbf{10.5}] $3\sqrt 4 = 6$, con innovaciones independientes y parámetros conocidos.
+\item[\textbf{10.6}] Diferencias $(2, 1, 3)$, media 2; equivale a $(18 - 12)/(4 - 1) = 2$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{10.7}] Con 500 pares de caminatas independientes de 120 periodos (semilla 110), la
+desviación estándar entre pares de la correlación muestral es 0.4944 en niveles y
+0.0919 en diferencias: las correlaciones de niveles son mucho más dispersas aunque
+las caminatas sean independientes por construcción (regresión espuria).
+\item[\textbf{10.8}] Con $U_t = Z_tZ_{t-1}$ y $Z_t$ normal estándar i.i.d., en población $\rho_U(1) = 0$ y
+$\rho_{U^2}(1) = 0.25$. Con 10\,000 productos, los primeros rezagos estimados son
+$-0.0056$ y 0.2405: el ruido es blanco pero no independiente.
+\item[\textbf{10.9}] Con $\sigma = 3$, deriva cero y parámetros conocidos, el semiancho de la banda del
+95\,\% es $1.96(3)\sqrt h$: 5.88, 11.76, 17.64 y 23.52 para $h = 1, 4, 9, 16$. El ancho
+crece con $\sqrt h$; las bandas son marginales, no simultáneas.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 11. Estacionariedad y raíces unitarias}
+\addcontentsline{toc}{section}{Soluciones del capítulo 11}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] En el AR(1), $\phi$ multiplica al nivel previo; la raíz de $1 - \phi z = 0$ es $1/\phi$
+($\phi\ne 0$). La condición $|\phi| < 1$ equivale a raíz de módulo mayor que uno.
+\item[\textbf{P2.}] Bajo la nula, el regresor $Y_{t-1}$ es integrado y no cumple las condiciones
+asintóticas habituales; la distribución del estadístico depende además de los
+términos deterministas.
+\item[\textbf{P3.}] ADF tiene como nula la raíz unitaria; KPSS, la estacionariedad alrededor de un
+nivel o una tendencia. No rechazar ninguna no demuestra que ambas sean verdaderas.
+\item[\textbf{P4.}] PP corrige el estadístico DF con una estimación de la varianza de largo plazo
+para tratar dependencia débil y heterocedasticidad; ADF, en cambio, añade
+diferencias rezagadas a la regresión.
+\item[\textbf{P5.}] Un salto de nivel no modelado hace que la serie parezca no volver a su media:
+ADF pierde potencia y KPSS tiende a rechazar la estacionariedad. Al modelar el
+cambio, la evidencia cambia.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{11.1}] $z = 1/(-0.5) = -2$, fuera del círculo unitario.
+\item[\textbf{11.2}] $\tau = \hat\gamma/\mathrm{ee} = -0.16/0.04 = -4$.
+\item[\textbf{11.3}] Si $-3.0$ es el crítico válido para la especificación y el nivel fijados,
+$-4 < -3.0$ implica rechazar la raíz unitaria. El umbral no es universal y el rechazo
+no demuestra que el modelo exacto sea un AR estacionario.
+\item[\textbf{11.4}] Sumas parciales $S_t = (2, 0, 1, 0)$, $\sum S_t^2 = 5$;
+$\hat\omega^2 = (4 + 4 + 1 + 1)/4 = 2.5$. KPSS $= 5/(4^2\cdot 2.5) = 0.125$.
+\item[\textbf{11.5}] Con $L = 0$ la varianza de largo plazo coincide con $\hat\gamma_0$: el término de
+corrección se anula y PP se reduce al DF sin aumentar.
+\item[\textbf{11.6}] Resultado inconcluso: ADF puede tener baja potencia ante persistencia
+cercana a la raíz unitaria, y KPSS puede no detectar la tendencia estocástica en
+muestras cortas. No se diferencia por una regla automática.
+\item[\textbf{11.7}] Media global 6 y
+$SCR = \sum (y_t - 6)^2 = 9 + 4 + 9 + 4 + 4 + 9 + 4 + 9 = 52$. Por tramos, medias 3.5 y 8.5,
+$SCR_1 = SCR_2 = 4(0.25) = 1$. Con una restricción y $T - 2 = 6$ grados de libertad,
+$F = (52 - 2)/(2/6) = 150$: la ruptura en la media es evidente.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{11.8}] Con 120 observaciones e inicio $x_0 = \varepsilon_0$ (semilla 111), ADF con intercepto y
+dos diferencias rezagadas. El crítico del 5\,\% calibrado con 600 caminatas es
+$-2.8262$; con 500 trayectorias por escenario, las tasas de rechazo para
+$\phi = 1, 0.99, 0.8$ son 6.6, 6.6 y 84.6\,\%. Con este tamaño, $\phi = 0.99$ es
+indistinguible de la caminata. Las cifras dependen de la semilla, la calibración y $T$.
+\item[\textbf{11.9}] Sobre una misma trayectoria (AR con $\phi = 0.5$ alrededor de una tendencia), con
+intercepto y $L = 0, 2, 4, 8, 12$: KPSS $= (8.6476, 3.3168, 2.1534, 1.2960, 0.9342)$ y
+PP $= (-3.0749, -2.7659, -2.6541, -2.6550, -2.9234)$. La variación proviene del
+estimador de la varianza de largo plazo, no del proceso. No se elige $L$ por la
+decisión que produce.
+\item[\textbf{11.10}] En la misma trayectoria, con $L = 4$: especificación \texttt{c}, ADF
+$-2.3408$, KPSS 2.1534, PP $-2.6541$; especificación \texttt{ct} (sobre los residuos de
+la tendencia), ADF $-5.2581$, KPSS 0.0977, PP $-6.2639$. Con tendencia, las tres
+pruebas apuntan a estacionariedad alrededor de una recta. En \texttt{statsmodels}
+(\texttt{adfuller}, \texttt{kpss} con \texttt{regression="c"} o \texttt{"ct"}) los valores
+difieren por la elección de rezagos y cada especificación tiene sus propios críticos:
+no se comparan con un solo umbral.
+\item[\textbf{11.11}] Con un AR(1) estacionario ($\phi = 0.5$) y un salto de 4 a la mitad: ADF
+$-2.6296$ (no rechaza al 5\,\%), KPSS 1.8701 (rechaza la estacionariedad) y Chow
+$F = 335.17$. Al quitar el escalón, ADF vale $-6.0432$: el cambio de nivel había
+imitado una raíz unitaria.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 12. Autocovarianza, ACF y PACF}
+\addcontentsline{toc}{section}{Soluciones del capítulo 12}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $\gamma(-k) = \Cov(Y_t, Y_{t+k}) = \Cov(Y_{t+k}, Y_t) = \gamma(k)$, por la simetría de la
+covarianza y la estacionariedad débil.
+\item[\textbf{P2.}] La ACF mide la asociación lineal entre tiempos separados $k$; la PACF, la que
+queda tras controlar los rezagos intermedios, es decir, el último coeficiente de la
+proyección AR($k$).
+\item[\textbf{P3.}] $\rho(k) = \phi^{|k|}$ y la PACF se corta después del rezago uno; si $\phi < 0$ la ACF
+alterna signos mientras decae.
+\item[\textbf{P4.}] $\rho(1) = \theta/(1 + \theta^2)$ y $\rho(k) = 0$ para $|k|\ge 2$; la PACF decae.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{12.1}] $\rho(1) = 2/4 = 0.5$.
+\item[\textbf{12.2}] $\phi_{22} = (0.1 - 0.5^2)/(1 - 0.5^2) = -0.15/0.75 = -0.2$.
+\item[\textbf{12.3}] $\rho(3) = 0.6^3 = 0.216$.
+\item[\textbf{12.4}] $\rho(1) = 0.5/1.25 = 0.4$.
+\item[\textbf{12.5}] $\pm 1.96/\sqrt{400} = \pm 0.098$: referencias individuales bajo ruido blanco, no una
+prueba simultánea.
+\item[\textbf{12.6}] $Q = 50(52)(0.2)^2/49 = 104/49\approx 2.1224$; con una serie observada sin
+ajuste, la referencia es $\chi^2_1$; en residuos se ajustan los grados de libertad.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{12.7}] AR(1) con $\phi = -0.7$ y MA(1) con $\theta = -0.7$, 800 observaciones tras 200 de
+calentamiento (semilla 112). AR: ACF $(-0.7326, 0.5453)$, PACF $(-0.7326, 0.0185)$,
+alternante y con corte en uno. MA: ACF $(-0.5010, 0.0528)$, frente a
+$\rho(1) = -0.7/1.49\approx -0.4698$ y cero después. La PACF se calcula con
+Durbin--Levinson (sección~\ref{sec:durbin12}).
+\item[\textbf{12.8}] Al sumar $0.1t$ a 200 datos de ruido i.i.d., la ACF de orden uno pasa de
+$-0.0575$ a 0.9550: asociación descriptiva debida a la tendencia, no evidencia de
+innovaciones correlacionadas. La banda de ruido blanco no es una prueba válida
+para niveles no estacionarios.
+\item[\textbf{12.9}] En las diferencias de una caminata de 300 datos, la ACF de orden uno es 0.0242
+y la PACF de orden dos 0.0518: valores cercanos a cero, como corresponde a
+incrementos i.i.d. Un valor aislado fuera de la banda no contradice por sí solo el
+generador.
+\solpfin

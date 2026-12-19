@@ -1,0 +1,288 @@
+% =====================================================================
+%  Solucionario de la Parte III (capítulos 13–18)
+% =====================================================================
+\chapter{Solucionario de la Parte III}
+\label{sol:parte3}
+
+Se desarrollan las preguntas y los ejercicios de los capítulos 13 a 18.
+El programa \texttt{soluciones\_parte3.py}, en la carpeta \texttt{codigo/soluciones}, ejecuta las actividades
+computacionales sobre la serie común de la Parte III (semilla 314) o sobre
+generadores propios con semilla declarada. En las comparaciones con varios
+orígenes, la selección de hiperparámetros queda congelada y sólo se recalculan los
+estados con la información disponible. Cuando se modifica el mecanismo generador
+para ilustrar los límites de un modelo, el resultado no equivale a una validación
+empírica general.
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 13. Métodos ingenuos de referencia}
+\addcontentsline{toc}{section}{Soluciones del capítulo 13}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Una referencia puede aproximar bien la esperanza condicional si la dinámica es
+simple; además tiene pocos parámetros, poca varianza de estimación y bajo costo. El
+modelo complejo debe demostrar ganancia fuera de muestra.
+\item[\textbf{P2.}] Si $Y_{T+h} = Y_T + \sum_{j=1}^{h}\varepsilon_{T+j}$ y las innovaciones futuras tienen esperanza
+condicional cero, la media condicional es $Y_T$, óptima con pérdida cuadrática
+(sección~\ref{sec:mediacond13}). Con pérdida absoluta se requiere que $Y_T$ sea la
+mediana condicional.
+\item[\textbf{P3.}] El origen $T$ es la última fecha con información disponible; el horizonte $h$, la
+distancia de $T$ al objetivo $T + h$. Dos modelos sólo se comparan con la misma
+información y los mismos objetivos.
+\item[\textbf{P4.}] El ingenuo semanal toma el valor siete posiciones atrás: fechas ausentes,
+duplicadas o un cambio de frecuencia rompen el supuesto de que esa posición es el
+mismo día de la semana.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{13.1}] Media $(4 + 6 + 8 + 10)/4 = 7$; ingenuo 10 en todos los horizontes.
+\item[\textbf{13.2}] $d = (10 - 4)/(4 - 1) = 2$; pronósticos $10 + 2 = 12$ y $10 + 4 = 14$.
+\item[\textbf{13.3}] Se repite el último ciclo $(8, 10)$: $(8, 10, 8)$.
+\item[\textbf{13.4}] MAE $= 2$ y RMSE $= \sqrt{14/3}\approx 2.1602$.
+\item[\textbf{13.5}] $\sigma\sqrt h = 2\sqrt 4 = 4$.
+\item[\textbf{13.6}] Cuando todas las diferencias estacionales de entrenamiento son cero (el
+denominador se anula) o la historia no es más larga que $m$. Se reportan MAE y RMSE
+y la razón de no calcular el MASE, sin inventar una escala.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{13.7}] Con 500 series de nivel 50, ruido independiente de desviación 3 y 61
+observaciones (semilla 1313), se pronostica la última con la media de las 60
+anteriores o con el último valor: MAE agregados 2.4547 y 3.5792. En teoría los ECM
+son $9(1 + 1/60) = 9.15$ y $2(9) = 18$: la media gana cuando el nivel es constante.
+\item[\textbf{13.8}] Se elimina la tendencia del generador común y se conserva la semilla 314. MAE
+de media, ingenuo, estacional y deriva: 4.9217, 5.2426, 3.8033 y 5.2261. Sin
+tendencia gana el estacional, y la deriva ya no aporta.
+\item[\textbf{13.9}] Desde el mes 60, doce pasos fijos frente a doce emisiones de un paso que
+incorporan cada dato ya revelado. Ingenuo: MAE 6.0786 frente a 3.4504; estacional:
+5.6236 en ambos casos, porque a cualquier horizonte de hasta 12 meses el dato del
+ciclo anterior ya está disponible. La ventaja de actualizar es de información, no del
+algoritmo (sección~\ref{sec:origenes13}).
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 14. Regresión lineal temporal}
+\addcontentsline{toc}{section}{Soluciones del capítulo 14}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] En la tendencia determinista la media esperada es una función fija del tiempo y
+una perturbación transitoria no la cambia; en la caminata con deriva las
+innovaciones se acumulan en el nivel.
+\item[\textbf{P2.}] Según el modelo, el número esperado disminuye dos casos por mes mientras la
+recta sea razonable. No implica una disminución exacta observada ni causal.
+\item[\textbf{P3.}] La suma de las doce indicadoras es la columna de unos: con intercepto, el diseño
+tiene dependencia lineal perfecta. Omitir una define la categoría de referencia.
+\item[\textbf{P4.}] El intervalo para la media cubre el valor esperado bajo el modelo; el
+predictivo incorpora además la innovación individual, por lo que su varianza suma
+$\sigma^2$.
+\item[\textbf{P5.}] Si el objetivo se pronostica antes de medir la temperatura futura, esa medición no
+pertenece a la información disponible. Se usa un pronóstico meteorológico
+archivado, un escenario o una variable de calendario conocida.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{14.1}] Los puntos están sobre $y = 2 + 2t$: MCO da intercepto 2, pendiente 2 y residuos
+cero.
+\item[\textbf{14.2}] $2 + 2(5) = 12$.
+\item[\textbf{14.3}] $\sqrt{3^2 + 4^2} = 5$.
+\item[\textbf{14.4}] $1^2 + (-2)^2 + 1^2 = 6$.
+\item[\textbf{14.5}] Existe $\bm v\ne\bm 0$ con $\bm X\bm v = \bm 0$, de modo que
+$\bm X(\bm\beta + \bm v) = \bm X\bm\beta$: los coeficientes no son únicos
+(sección~\ref{sec:matricial14}). Se quitan columnas redundantes o se imponen
+restricciones explícitas.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{14.6}] Con $20 + 0.3t + \varepsilon_t$, $t = 0,\dots,71$, desviación 1 (semilla 1414) se
+comparan dos casos. Si el salto de 12 ocurre en $t = 60$, ya en la prueba, la recta
+obtiene MAE 12.2712 y el ingenuo 14.2795: ninguno anticipa una ruptura que no está
+en los datos. Si el salto, de 6, ocurre en $t = 40$, dentro del entrenamiento, la recta
+sola obtiene 0.8624 y la recta con escalón 0.6754: modelar una ruptura conocida
+mejora el pronóstico.
+\item[\textbf{14.7}] Con la serie común y 60 meses, la ACF de los residuos en los rezagos 1 y 12 es
+$(0.8273, 0.7272)$ para la recta y $(0.1797, -0.1662)$ para la armónica. La segunda
+elimina gran parte del patrón, sin demostrar que sus errores sean independientes.
+\item[\textbf{14.8}] Uno y dos armónicos ajustados con los meses 1--48: MAE de validación 1.5613 y
+1.4793. Se eligen dos antes de ver la prueba, se reajusta con 60 meses y se registra
+MAE 2.9143, peor que la armónica simple del capítulo (2.871). No se revierte la
+decisión tras comparar: selección y desempeño son etapas distintas.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 15. Promedios móviles SMA y EMA}
+\addcontentsline{toc}{section}{Soluciones del capítulo 15}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El causal usa $y_t, y_{t-1},\dots$; el centrado incluye valores posteriores y sólo es
+descriptivo y retrospectivo.
+\item[\textbf{P2.}] $M_t$ contiene a $y_t$: sirve, una vez observado $y_t$, para pronosticar $y_{t+1}$, no
+para medir una predicción genuina de $y_t$.
+\item[\textbf{P3.}] Ventanas grandes y $\alpha$ pequeño atenúan las fluctuaciones rápidas, pero
+aumentan el retardo ante un cambio; la elección depende de la frecuencia, el
+horizonte y la pérdida.
+\item[\textbf{P4.}] El SMA es un filtro de observaciones; el MA($q$) es un modelo estocástico en
+innovaciones no observadas: $Y_t = \mu + \varepsilon_t + \sum_{j=1}^{q}\theta_j\varepsilon_{t-j}$.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{15.1}] $(3 + 5)/2 = 4$, $(5 + 7)/2 = 6$ y $(7 + 9)/2 = 8$.
+\item[\textbf{15.2}] $(5 - 1)/2 = 2$ periodos; como pronóstico de un paso, queda un periodo más atrás.
+\item[\textbf{15.3}] $E_1 = 2$, $E_2 = 0.5(4) + 0.5(2) = 3$, $E_3 = 0.5(6) + 0.5(3) = 4.5$.
+\item[\textbf{15.4}] $\alpha = 2/(9 + 1) = 0.2$: misma edad media, no la misma respuesta completa.
+\item[\textbf{15.5}] $\log 0.5/\log(1 - 0.5) = 1$ periodo.
+\item[\textbf{15.6}] $\Var(M_t) = 9/3 = 3$ bajo independencia; la varianza predictiva de una
+observación nueva sería $9 + 3 = 12$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{15.7}] Con un salto sin ruido de 0 a 10 después de 20 observaciones, para alcanzar al
+menos 9 se necesitan 3 observaciones con SMA(3), 9 con SMA(9) y 11 con EMA(0.2),
+contando la primera del nuevo nivel. Es el tiempo de respuesta a un escalón, no el
+retardo de fase de un filtro sinusoidal.
+\item[\textbf{15.8}] La ventana se elige en validación por separado para el SMA recursivo y el
+constante; ambos eligen $w = 12$. En prueba, MAE 7.2443 (recursivo) y 5.7645
+(constante). No implica superioridad general.
+\item[\textbf{15.9}] Con los 13 orígenes de validación 36--48 y candidatos $w\in\{2, 3, 6, 12\}$, se elige
+por el MAE promedio de cada horizonte: a un paso gana $w = 2$ (5.0171) y a doce pasos
+$w = 12$ (7.9882). Son pérdidas de validación; los meses 61--72 no intervienen.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 16. Suavizamiento exponencial simple}
+\addcontentsline{toc}{section}{Soluciones del capítulo 16}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Antes de observar $y_t$ se pronostica con $\ell_{t-1}$; después se actualiza
+$\ell_t = \ell_{t-1} + \alpha(y_t - \ell_{t-1})$.
+\item[\textbf{P2.}] $\ell_t = y_t$: todo horizonte repite el último valor; es el ingenuo.
+\item[\textbf{P3.}] La diferencia entre dos inicializaciones se multiplica por $(1 - \alpha)$ en cada paso;
+tras $k$ pasos vale $(1-\alpha)^k$ veces la original. Con $\alpha$ pequeño tarda en
+desaparecer.
+\item[\textbf{P4.}] El primer dato fijó la semilla; contarlo como acierto simularía un conocimiento
+que no se tenía.
+\item[\textbf{P5.}] Elegir $\alpha$ con las realizaciones de prueba subestima el error de los pronósticos
+nuevos; se fija por ajuste o validación cronológica antes de evaluar.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{16.1}] $\ell_1 = 10$, $\ell_2 = 10 + 0.5(2) = 11$, $\ell_3 = 11 + 0.5(3) = 12.5$.
+\item[\textbf{16.2}] 12.5 y 12.5: no hay pendiente ni ciclo.
+\item[\textbf{16.3}] $20 + 0.3(5) = 21.5$.
+\item[\textbf{16.4}] $4[1 + 0.5^2(3 - 1)] = 6$ (sección~\ref{sec:arima16}).
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{16.5}] Nivel 40 con salto a 50 en el índice 36 y ruido de desviación 1 (semilla 1616).
+El MAE de las seis primeras actualizaciones después del salto para
+$\alpha = 0.1, 0.4, 0.8$ es 7.5305, 3.4483 y 1.9741: los estados con más peso reciente se
+adaptan antes, a costa de ser más variables en régimen estable.
+\item[\textbf{16.6}] En la serie común, el menor SSE de un paso con 48 meses elige $\alpha = 1$ y el
+menor MAE de validación a doce pasos elige $\alpha = 0.2$. Con 60 meses, los MAE de
+prueba son 6.0786 y 8.6476: el segundo ganó su criterio de validación, no la prueba.
+\item[\textbf{16.7}] Con 1000 caminos de doce innovaciones $N(0, 4)$ (semilla 1617), estado inicial
+conocido y $\alpha = 0.4$, el error es $e_h = \varepsilon_h + 0.4\sum_{j<h}\varepsilon_j$ y la banda
+$\pm 1.96\sqrt{4[1 + 0.16(h-1)]}$. Las coberturas marginales van de 94.1 a 95.6\,\%
+(promedio 94.88\,\%); la cobertura simultánea de los doce puntos es 69.3\,\%. La
+diferencia es esperable (sección~\ref{sec:arima16}).
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 17. Método de Holt}
+\addcontentsline{toc}{section}{Soluciones del capítulo 17}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $\ell_t$ es el nivel local; $b_t$, la variación esperada por periodo, con otras
+unidades.
+\item[\textbf{P2.}] La regresión usa una pendiente estimada globalmente (salvo que se reajuste);
+Holt actualiza nivel y pendiente recursivamente con cada dato.
+\item[\textbf{P3.}] Con $b_1 = 0$ y $\beta^* = 0$ se conserva $b_t = 0$, y las ecuaciones de nivel y
+pronóstico coinciden con las del SES.
+\item[\textbf{P4.}] De $e_t = y_t - \ell_{t-1} - b_{t-1}$ se obtiene $\ell_t - \ell_{t-1} = b_{t-1} + \alpha e_t$;
+sustituyendo en la ecuación de pendiente, $b_t = b_{t-1} + \alpha\beta^* e_t$.
+\item[\textbf{P5.}] El error de una validación finita es variable; los cambios estructurales, la
+fase estacional y la selección entre muchos candidatos afectan la generalización.
+La selección se congela hasta la prueba.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{17.1}] $20 + 4(3) = 32$.
+\item[\textbf{17.2}] Pronóstico previo $20 + 3 = 23$ y error 2; nivel $23 + 0.5(2) = 24$ y pendiente
+$3 + 0.5(0.4)(2) = 3.4$.
+\item[\textbf{17.3}] $20 + 3(0.9 + 0.9^2) = 25.13$.
+\item[\textbf{17.4}] $20 + 3(0.9)/(1 - 0.9) = 47$: límite del pronóstico puntual, no de cada realización.
+\item[\textbf{17.5}] $4[1 + 0.5^2(1 + 0.2)^2] = 4(1.36) = 5.44$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{17.6}] Con $30 + 0.8\min(t, 52) + \varepsilon_t$, desviación 1.2 (semilla 1717), la validación elige
+$(\alpha, \beta^*) = (0.5, 0.3)$ para Holt lineal y $(0.2, 0.6, 0.9)$ para el amortiguado; MAE de
+prueba 0.8171 y 1.3165. Aun en una tendencia que se estabiliza, la amortiguación no
+gana necesariamente.
+\item[\textbf{17.7}] Con la misma rejilla y selección, iniciar la pendiente con los dos primeros
+datos da MAE 9.5114 en la serie común; iniciarla con una recta ajustada a los seis
+primeros (nivel inicial $y_1$), 6.0842. La segunda elige otros parámetros
+$(0.2, 0.1, 1)$, así que no se aísla el efecto de la inicialización.
+\item[\textbf{17.8}] Con la serie común extendida a 108 meses, se selecciona con 48/12 meses
+$(0.8, 0.6, 0.9)$ y se recalculan los estados en los orígenes 60, 66, \ldots, 96, con doce
+pasos cada uno. MAE: 9.5114, 8.4504, 6.9477, 9.5019, 7.2395, 11.0093 y 7.3084. El
+solapamiento impide tratarlos como siete réplicas independientes.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 18. Método de Holt--Winters}
+\addcontentsline{toc}{section}{Soluciones del capítulo 18}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Cuando la amplitud estacional crece en proporción al nivel y datos y estados son
+positivos; se verifica con diagnóstico y validación.
+\item[\textbf{P2.}] Un año mensual tiene 12 fases de calendario; omitir meses o confundir
+frecuencia con filas desalinea los factores reutilizados.
+\item[\textbf{P3.}] El error multiplicativo describe cómo se perturba la predicción (en escala
+relativa); la estacionalidad multiplicativa, cómo se combina el patrón con nivel y
+pendiente. Una no implica la otra.
+\item[\textbf{P4.}] Cada actualización modifica un factor sin corregir los demás, así que su suma o
+media puede derivar; se requiere renormalizar si se desea identificabilidad
+(sección~\ref{sec:identificabilidad18}).
+\item[\textbf{P5.}] El RMSE pondera más los errores grandes; dos modelos con el mismo MAE pueden
+concentrar sus errores de forma distinta. En la tabla del capítulo, HW aditivo tiene
+el menor MAE y la armónica el menor RMSE.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{18.1}] $50 + 2 - 6 = 46$.
+\item[\textbf{18.2}] $(50 + 2)(0.9) = 46.8$.
+\item[\textbf{18.3}] $(38 - 30)/4 = 2$ unidades por trimestre.
+\item[\textbf{18.4}] $26 - 30 = -4$.
+\item[\textbf{18.5}] $26/30\approx 0.8667$: unos 13.33\,\% por debajo de la media del ciclo.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{18.6}] Con $(50 + 0.8t)[1 + 0.25\sin(2\pi t/12)] + \varepsilon_t$, desviación 1.5 (semilla 1818),
+selección con 48/12 meses y prueba de doce pasos desde el mes 60: MAE 4.4091 para
+HW aditivo y 2.1981 para el multiplicativo.
+\item[\textbf{18.7}] Con el mismo protocolo y el generador $50 + 0.8t + 15\sin(2\pi t/12) + \varepsilon_t$,
+la rejilla elige $(0.2, 0.1, 0.6)$ en ambas variantes: MAE 1.9429 (aditivo) y 3.6838
+(multiplicativo). Gana la variante que coincide con el mecanismo; los mecanismos se
+eligieron con fines didácticos.
+\item[\textbf{18.8}] Con los parámetros congelados y siete orígenes de 60 a 96, cada seis meses, hay
+84 errores (no independientes) por modelo y generador. MAE agregados, en orden
+aditivo/multiplicativo: 1.6089 y 3.2072 con generador aditivo; 3.5918 y 1.6731 con
+el multiplicativo (sección~\ref{sec:mecanismos18}).
+\solpfin

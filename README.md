@@ -2,12 +2,12 @@
 
 **Diapositivas por capítulo (1–18, con el diálogo del profesor en las notas):** [`diapositivas/pptx/`](diapositivas/pptx/)
 
-**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.13.pdf`](pdf/Series_de_Tiempo_con_Python_v0.13.pdf)
+**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.15.pdf`](pdf/Series_de_Tiempo_con_Python_v0.15.pdf)
 
 *Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y aplicaciones reales* — Colección Ciencia de Datos
 Daniel Jiménez Alcantar
 
-Versión 0.13 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN y Partes I a VII completas (capítulos 1–50). Ver `BITACORA.md`.
+Versión 0.15 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN, Partes I a VII completas (capítulos 1–50) y solucionarios de las Partes I a III (apéndices A–C). Ver `BITACORA.md`.
 
 ## Estructura
 
@@ -20,6 +20,7 @@ capitulos/               Un archivo .tex por capítulo
 backmatter/              Bibliografía
 figuras/capNN/           Figuras generadas por los scripts
 codigo/capNN/            Código Python de cada capítulo
+codigo/soluciones/       Ejercicios de programación de los solucionarios (Partes I–III)
 datos/                   Conjuntos de datos (los *_simulado* son didácticos, no oficiales)
 ```
 

@@ -96,6 +96,30 @@ ese umbral no debe reutilizarse para cualquier tamaño de muestra, término
 determinista o selección de rezagos.
 \end{ejemplo}
 
+\subsection{De un AR de orden general a la regresión aumentada}
+\label{sec:aumentada11}
+
+Para $Y_t = \alpha + \sum_{i=1}^{r}\phi_iY_{t-i} + u_t$, los niveles antiguos se
+escriben por telescopado: $Y_{t-i} = Y_{t-1} - \sum_{j=1}^{i-1}\Delta Y_{t-j}$ para
+$i\ge 2$. Al restar $Y_{t-1}$, agrupar y reordenar las sumas finitas,
+\begin{equation}
+  \Delta Y_t = \alpha + \gamma Y_{t-1} + \sum_{j=1}^{r-1}\psi_j\Delta Y_{t-j} + u_t,\qquad
+  \gamma = \sum_{i=1}^{r}\phi_i - 1,\quad \psi_j = -\sum_{i=j+1}^{r}\phi_i .
+\end{equation}
+Así, $\gamma = -\Phi(1)$, y la restricción $\gamma = 0$ equivale a que el polinomio
+autorregresivo se anule en uno.
+
+\begin{ejemplo}{AR(2) en forma aumentada}{aumentada11}
+Para $\phi_1 = 0.7$ y $\phi_2 = 0.2$, $\gamma = -0.1$ y $\psi_1 = -0.2$. En efecto,
+$-0.1Y_{t-1} - 0.2(Y_{t-1} - Y_{t-2}) = -0.3Y_{t-1} + 0.2Y_{t-2}$, que es la ecuación
+original tras restar el nivel previo.
+\end{ejemplo}
+
+Una raíz en uno no descarta otras raíces problemáticas. La lectura habitual de la
+ADF supone estabilidad de los componentes restantes bajo la alternativa y una
+especificación determinista adecuada; distinguir persistencia alta de raíz
+unitaria es difícil en muestras finitas (ejercicio del solucionario).
+
 % ---------------------------------------------------------------------
 \section{La prueba KPSS}
 \label{sec:kpss}

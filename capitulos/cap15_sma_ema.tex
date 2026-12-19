@@ -144,6 +144,31 @@ de innovaciones presentes y pasadas. No son conceptos intercambiables, aunque
 compartan el nombre.
 \end{cuidado}
 
+\subsection{Dependencia inducida y tamaño efectivo del filtro}
+\label{sec:inducida15}
+
+Aun con datos independientes, dos SMA consecutivas de ventana $w$ comparten $w-1$
+valores; para $0\le k<w$, las ventanas separadas $k$ periodos comparten $w-k$
+términos. Bajo ruido independiente homogéneo,
+\begin{equation}
+  \Cov(M_t, M_{t-k}) = \frac{\sigma^2(w-k)}{w^2},\qquad \rho_M(k) = \frac{w-k}{w},
+\end{equation}
+y la covarianza es cero a partir de $k = w$. Con $w = 5$, la autocorrelación de
+primer orden de la serie suavizada es 0.8 aunque la original sea ruido blanco: no
+se confunde la dependencia inducida por el procesamiento con la dinámica del
+fenómeno.
+
+Para la EMA iniciada en la primera observación, la varianza a tiempo finito es
+\begin{equation}
+  \sigma^2\left[\alpha^2\sum_{j=0}^{t-2}(1-\alpha)^{2j} + (1-\alpha)^{2(t-1)}\right],
+\end{equation}
+cuyo último término desaparece cuando $0<\alpha\le 1$ y $t\to\infty$; sumando la serie
+geométrica se recupera la fórmula de régimen permanente $\sigma^2\alpha/(2-\alpha)$.
+El \textbf{número efectivo de observaciones}, el inverso de la suma de los pesos al
+cuadrado, es $(2-\alpha)/\alpha$: con $\alpha = 0.2$ equivale a 9 observaciones de
+igual peso en varianza bajo independencia, no a una ventana de 9 periodos en tiempo
+de respuesta.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:python15}
@@ -175,8 +200,8 @@ def ema(x, h, a):
 \end{figure}
 
 La validación elige $w = 12$ y $\alpha = 0.2$. En la prueba, el SMA obtiene MAE
-6.537 y RMSE 8.476; el EMA, 7.948 y 10.103. Ninguno se acerca a la referencia
-estacional del capítulo~13 (MAE 4.788): no incorporan un estado de pendiente ni
+7.244 y RMSE 8.451; el EMA, 8.648 y 9.781. Ambos pierden contra la deriva de
+referencia del capítulo~13 (MAE 5.226): no incorporan un estado de pendiente ni
 uno de ciclo anual, y por eso se quedan rezagados cuando la demanda crece y
 oscila.
 
