@@ -1,0 +1,271 @@
+% =====================================================================
+%  Capítulo 7. Componentes de una serie de tiempo
+% =====================================================================
+\chapter{Componentes de una serie de tiempo}
+\label{cap:componentes}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir tendencia, estacionalidad, ciclo y
+residuo; formular descomposiciones aditivas y multiplicativas; obtener una
+descomposición clásica por medias móviles; reconocer problemas de
+identificación y reconstruir una serie con Python.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo profundiza en los componentes
+presentados en el tema \prog{1.1} y es la base teórica de la práctica~P4
+(suavizamiento y descomposición). Los modelos estadísticos de series de tiempo
+\prog{1.1.2} se retoman aquí como estructuras de componentes.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Separar mecanismos, no solamente curvas}
+\label{sec:mecanismos}
+
+Una serie observada contiene información sobre varios fenómenos que actúan
+simultáneamente. Tomemos las consultas diarias de un hospital: el número de
+pacientes puede mostrar crecimiento de largo plazo, patrones semanales de
+atención y fluctuaciones extraordinarias. Un método de descomposición intenta
+representar esas estructuras mediante componentes con propiedades
+diferentes, aunque los componentes no son observables directamente.
+
+La \textbf{tendencia} es una variación persistente del nivel. La
+\textbf{estacionalidad} corresponde a patrones que se repiten en periodos
+conocidos del calendario. El \textbf{ciclo} describe oscilaciones de duración y
+amplitud que pueden variar, como las fluctuaciones económicas. El
+\textbf{residuo} recoge lo que no explica la estructura elegida; no equivale
+necesariamente a ruido blanco: puede conservar dependencia, anomalías o
+cambios de régimen.
+
+% ---------------------------------------------------------------------
+\section{Modelos aditivo y multiplicativo}
+\label{sec:adit-mult7}
+
+La representación aditiva de tres componentes es
+\begin{equation}
+  Y_t = T_t + S_t + R_t .
+  \label{eq:aditivo7}
+\end{equation}
+El símbolo $T_t$ representa aquí la tendencia o tendencia-ciclo, no la
+longitud de la serie. Si se incluye un ciclo separado, se escribe
+$Y_t = T_t + C_t + S_t + R_t$. Las unidades de todos los componentes
+coinciden con las de la observación.
+
+En la representación multiplicativa,
+\begin{equation}
+  Y_t = T_t\, S_t\, R_t ,
+  \label{eq:multiplicativo7}
+\end{equation}
+los factores estacional y residual son relativos al nivel y generalmente
+positivos. Si $T_t$ crece, una misma fracción estacional genera una variación
+absoluta mayor. Para datos positivos se puede escribir
+$\ln Y_t = \ln T_t + \ln S_t + \ln R_t$, lo que permite aplicar métodos
+aditivos en escala logarítmica. Al invertir hay que distinguir medianas y
+esperanzas, como se explica en el capítulo~9.
+
+\begin{ejemplo}{Sumas y productos}{sumas-productos}
+Con tendencia de 100 unidades, estacionalidad aditiva de 15 y residuo de $-5$,
+la observación es $100 + 15 - 5 = 110$. Con tendencia 100, factor estacional
+1.15 y factor residual 0.95, la observación es $100(1.15)(0.95) = 109.25$. Si
+la tendencia sube a 200 con los mismos factores, la contribución
+multiplicativa de la estacionalidad se duplica: $200(0.15) = 30$ en lugar de
+15. No se deben intercambiar sumas y productos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{La identificación de los componentes}
+\label{sec:identificacion7}
+
+No existe una descomposición única sin restricciones. Para cualquier constante
+$a$, en un modelo aditivo $T_t' = T_t + a$ y $S_t' = S_t - a$ producen la misma
+suma. Una convención para la estacionalidad de periodo $m$ consiste en imponer
+\begin{equation}
+  S_{t+m} = S_t, \qquad \sum_{j=1}^{m} S_j = 0 .
+  \label{eq:suma-cero}
+\end{equation}
+La segunda condición fija la localización. En un modelo multiplicativo se
+suelen normalizar los factores a media aritmética uno; cuando se descompone en
+escala logarítmica, una suma cero de log-factores significa media
+\emph{geométrica} uno. Ambas normalizaciones son distintas.
+
+Una descomposición tampoco identifica causas por sí misma. Una oscilación
+semanal puede reflejar demanda real, horarios de servicio o retrasos de
+notificación; revisar el contexto y la procedencia es imprescindible.
+
+% ---------------------------------------------------------------------
+\section{Descomposición clásica por medias móviles}
+\label{sec:clasica}
+
+Para un periodo impar $m = 2h+1$, una media centrada proporciona una
+estimación local de la tendencia:
+\begin{equation}
+  \hat T_t = \frac{1}{m}\sum_{j=-h}^{h} y_{t+j}.
+  \label{eq:mm-impar}
+\end{equation}
+Con una estacionalidad fija de suma cero y tendencia lineal, un ciclo
+completo cancela las desviaciones estacionales y la media simétrica conserva
+la tendencia central, salvo el ruido.
+
+Cuando el periodo es par, $m = 2h$, la media de $m$ observaciones queda
+centrada entre dos instantes. Para centrarla en un tiempo entero se promedian
+dos medias contiguas. El filtro equivalente tiene pesos $1/(2m)$ en los
+extremos y $1/m$ en las posiciones internas:
+\begin{equation}
+  \hat T_t = \frac{1}{m}\Big(\tfrac12 y_{t-h} + \sum_{j=-h+1}^{h-1} y_{t+j}
+  + \tfrac12 y_{t+h}\Big).
+  \label{eq:mm-2xm}
+\end{equation}
+Esto se conoce como \textbf{media móvil centrada $2\times m$}.
+
+\begin{ejemplo}{Media centrada $2\times4$ a mano}{mm2x4}
+Una serie trimestral tiene tendencia $T_t = 20 + 2t$, perfil estacional
+$(-3, 2, 4, -3)$ y residuo cero. Estima la tendencia en $t=3$.
+
+\medskip\noindent\textbf{Solución.}
+\begin{center}\small
+\begin{tabular}{@{}l *{8}{r}@{}}
+\toprule
+$t$   & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
+\midrule
+$T_t$ & 22 & 24 & 26 & 28 & 30 & 32 & 34 & 36\\
+$S_t$ & $-3$ & 2 & 4 & $-3$ & $-3$ & 2 & 4 & $-3$\\
+$y_t$ & 19 & 26 & 30 & 25 & 27 & 34 & 38 & 33\\
+\bottomrule
+\end{tabular}
+\end{center}
+La primera media de cuatro observaciones es $(19+26+30+25)/4 = 25$, situada en
+$t = 2.5$; la siguiente, $(26+30+25+27)/4 = 27$, en $t = 3.5$. Su promedio vale
+26 y corresponde a $t=3$: la tendencia verdadera. Del mismo modo se obtienen
+28, 30 y 32 en $t = 4, 5, 6$. La tendencia centrada no puede calcularse en los
+dos primeros ni en los dos últimos periodos sin suponer valores adicionales.
+
+El método continúa restando la tendencia, promediando las desviaciones por
+estación, centrando las cuatro medias para que sumen cero y restando ambos
+componentes de la serie. En este ejemplo sin ruido se recupera exactamente el
+patrón en las posiciones válidas; con datos reales se necesitan varios ciclos y
+los resultados son aproximaciones.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{STL y estacionalidad cambiante}
+\label{sec:stl}
+
+La descomposición \textbf{STL} usa suavizados locales mediante regresión
+LOESS y permite que el componente estacional cambie gradualmente; tiene una
+variante robusta frente a observaciones atípicas \cite{cleveland1990}. El
+periodo se fija por el calendario, no por el tamaño de la muestra. STL no es,
+por sí mismo, un modelo de pronóstico: extrapolar los componentes exige
+métodos adicionales. Para varias periodicidades, por ejemplo semanal y anual,
+una única componente de periodo doce no es suficiente.
+
+La elección entre la descomposición clásica y los métodos flexibles depende de
+la cantidad de ciclos, la estabilidad del patrón y el objetivo. Un suavizado
+robusto reduce la influencia de picos aislados, pero no resuelve
+automáticamente cambios estructurales ni errores de registro.
+
+% ---------------------------------------------------------------------
+\section{Implementación reproducible}
+\label{sec:python7}
+
+El script genera 72 datos mensuales con tendencia lineal, estacionalidad
+sinusoidal anual y perturbación normal. La tendencia se calcula con el filtro
+centrado $2\times12$ (13 pesos) y se estiman doce efectos estacionales.
+
+\begin{codigo}[cap07\_ejemplos.py]
+import numpy as np
+import pandas as pd
+rng = np.random.default_rng(7)
+t = np.arange(72)
+y = pd.Series(100 + .7 * t + 12 * np.sin(2 * np.pi * t / 12) + rng.normal(0, 2, 72))
+m = 12
+w = np.r_[.5, np.ones(m - 1), .5] / m                    # filtro 2x12
+tendencia = np.full(len(y), np.nan)
+tendencia[m // 2:-m // 2] = np.convolve(y, w, "valid")
+d = y.to_numpy() - tendencia
+perfil = np.array([np.nanmean(d[t % m == j]) for j in range(m)])
+perfil -= perfil.mean()                                  # suma cero
+estacion = perfil[t % m]
+residuo = y - tendencia - estacion
+print("perfil estacional:", perfil.round(2))
+print("faltantes de tendencia:", int(np.isnan(tendencia).sum()))
+\end{codigo}
+\begin{salida}
+perfil estacional: [  0.3    6.9    9.89  11.47  10.09   6.49  -1.51  -5.45 -10.78 -12.6
+  -8.93  -5.88]
+faltantes de tendencia: 12
+\end{salida}
+
+El perfil estimado reproduce la forma de $12\sin(2\pi t/12)$ (máximo cercano a
+12 en el cuarto mes, mínimo cercano a $-12$ en el décimo). La reconstrucción
+$\hat T_t + \hat S_t + \hat R_t = y_t$ se cumple algebraicamente en las
+posiciones donde la tendencia está disponible. La figura~\ref{fig:descomp7}
+conserva los valores faltantes de los extremos en lugar de rellenarlos con
+cero.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap07/fig01_descomposicion}
+  \caption{Descomposición clásica aditiva de una serie mensual sintética. Los
+  extremos de la tendencia y del residuo permanecen ausentes.}
+  \label{fig:descomp7}
+\end{figure}
+
+\begin{cuidado}
+\textbf{Advertencia de evaluación.} Una media centrada utiliza observaciones
+futuras respecto de $t$. Es apropiada para reconstruir una historia completa,
+pero no para generar una característica disponible en tiempo real. En
+validación temporal, estima el patrón exclusivamente dentro del entrenamiento
+y define cómo extrapolarlo.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej7}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica la diferencia entre ciclo y estacionalidad.
+  \item ¿Por qué los componentes de una descomposición no son únicos sin
+        restricciones?
+  \item ¿Cuándo resulta razonable una estructura multiplicativa?
+  \item ¿Por qué una media centrada puede causar fuga de información?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Para $T = 75$, $S = -8$ y $R = 3$, calcula la
+  observación aditiva.
+  \item \nivel{Básico} Para $T = 120$, factor estacional 1.2 y factor residual
+  0.9, calcula la observación.
+  \item \nivel{Básico} Centra el perfil estacional aditivo $(1, 5, -2, 4)$.
+  \item \nivel{Básico} Obtén la media centrada de longitud tres para
+  $(4, 8, 12)$.
+  \item \nivel{Intermedio} Calcula los pesos de un filtro $2\times6$ y
+  verifica que suman uno.
+  \item \nivel{Básico} ¿Cuántas posiciones faltantes tiene una tendencia
+  centrada de periodo doce en una serie de 60 meses?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{7.1} 70. \textbf{7.2} 129.6. \textbf{7.3} $(-1, 3, -4, 2)$.
+\textbf{7.4} 8. \textbf{7.5} Extremos $1/12$ y cinco pesos interiores $1/6$;
+$2/12 + 5/6 = 1$. \textbf{7.6} Doce (seis en cada extremo).\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Construye una serie con tendencia y dos ciclos estacionales completos y
+  recupera sus componentes.
+  \item Compara la descomposición de niveles y de logaritmos para una serie
+  positiva de amplitud creciente.
+  \item Modifica el código para periodo semanal siete, con pesos uniformes, y
+  aplícalo a la afluencia del Metro del capítulo~1.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy7}
+
+Simula datos mensuales que contengan tendencia y estacionalidad aditiva, y
+otra serie multiplicativa. Recupera sus componentes, compáralos con los
+valores generadores, explica el efecto de los extremos y presenta un informe
+que distinga la descomposición retrospectiva del pronóstico prospectivo.

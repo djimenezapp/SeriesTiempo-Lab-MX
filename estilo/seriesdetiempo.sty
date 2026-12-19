@@ -1,0 +1,169 @@
+% =====================================================================
+%  seriesdetiempo.sty — Estilo del libro
+%  "Análisis de Series de Tiempo con Python"
+%  Dr. Daniel Jiménez Alcantar — ESCOM, IPN
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{seriesdetiempo}[2026/12/18 Estilo del libro de series de tiempo]
+
+% ---------- Idioma y fuentes ----------------------------------------
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[spanish,es-nodecimaldot,es-tabla,es-noshorthands]{babel}
+\RequirePackage[sc]{mathpazo}
+\RequirePackage[scaled=0.92]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\linespread{1.06}
+\RequirePackage{microtype}
+\setlength{\emergencystretch}{2.5em}
+
+% ---------- Página ---------------------------------------------------
+\RequirePackage[letterpaper,inner=2.6cm,outer=2.3cm,top=2.6cm,bottom=2.6cm,
+  headheight=14pt]{geometry}
+\RequirePackage{setspace}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{1.2em}
+
+% ---------- Matemáticas ---------------------------------------------
+\RequirePackage{amsmath,amssymb,amsthm,mathtools,bm}
+\numberwithin{equation}{chapter}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\newcommand{\iid}{\overset{\text{i.i.d.}}{\sim}}
+\newcommand{\RB}{\operatorname{RB}}  % ruido blanco
+
+% ---------- Colores (paleta validada, modo claro) --------------------
+\RequirePackage[dvipsnames,table]{xcolor}
+\definecolor{azul}{HTML}{257DE0}
+\definecolor{azulosc}{HTML}{1A4F8F}
+\definecolor{naranja}{HTML}{F47230}
+\definecolor{aqua}{HTML}{00B894}
+\definecolor{guinda}{HTML}{6C1D45}   % guiño institucional IPN
+\definecolor{texto2}{HTML}{666666}
+\definecolor{fondoazul}{HTML}{EEF4FC}
+\definecolor{fondonaranja}{HTML}{FEF1EA}
+\definecolor{fondoaqua}{HTML}{E8F7F3}
+\definecolor{fondogris}{HTML}{F6F6F6}
+
+% ---------- Títulos --------------------------------------------------
+\RequirePackage{titlesec}
+\titleformat{\chapter}[display]
+  {\sffamily\bfseries\color{azulosc}}
+  {\normalsize\color{texto2}\MakeUppercase{\chaptertitlename}\ \ %
+   {\fontsize{40}{40}\selectfont\color{azul}\thechapter}}
+  {6pt}
+  {\Huge\raggedright}
+  [\vspace{4pt}{\color{azul}\titlerule[1.4pt]}]
+\titleformat{\section}{\sffamily\bfseries\Large\color{azulosc}}{\color{azul}\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{azulosc}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize}{\thesubsubsection}{0.6em}{}
+\titleformat{\part}[display]{\sffamily\bfseries\centering\color{azulosc}}{\Large\color{texto2}\MakeUppercase{\partname}\ \thepart}{14pt}{\fontsize{34}{38}\selectfont}[\vspace{6pt}{\color{azul}\titlerule[1.4pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{28pt}
+
+% ---------- Encabezados ---------------------------------------------
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\sffamily\small\color{texto2}\thepage\quad\leftmark}
+\fancyhead[RO]{\sffamily\small\color{texto2}\rightmark\quad\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Tablas, figuras, listas ----------------------------------
+\RequirePackage{graphicx,booktabs,array,multirow,tabularx,longtable}
+\RequirePackage{caption,subcaption}
+\captionsetup{font={small,sf},labelfont={bf,color=azulosc},labelsep=period,
+  format=hang,justification=raggedright,singlelinecheck=false}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\RequirePackage{multicol}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={,}}
+
+% ---------- Cajas ---------------------------------------------------
+\RequirePackage[most]{tcolorbox}
+\tcbset{
+  basecaja/.style={enhanced,breakable,sharp corners=south,arc=3pt,
+    boxrule=0pt,leftrule=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+    fonttitle=\sffamily\bfseries,coltitle=black,
+    attach title to upper={\ },before skip=10pt,after skip=10pt}
+}
+\newtcbtheorem[number within=chapter]{definicion}{Definición}{
+  basecaja,colback=fondoazul,colframe=azul,coltitle=azulosc,
+  separator sign={.}}{def}
+\newtcbtheorem[number within=chapter]{ejemplo}{Ejemplo resuelto}{
+  basecaja,colback=fondoaqua,colframe=aqua,coltitle=black!75!aqua,
+  separator sign={.},attach title to upper={\par\smallskip}}{ej}
+\newtcolorbox{nota}{basecaja,colback=fondogris,colframe=texto2,
+  title={Nota},coltitle=black!70}
+\newtcolorbox{cuidado}{basecaja,colback=fondonaranja,colframe=naranja,
+  title={¡Cuidado!},coltitle=black!70!naranja}
+\newtcolorbox{enmexico}{basecaja,colback=fondoazul,colframe=guinda,
+  title={En contexto: México},coltitle=guinda}
+\newtcolorbox{objetivos}{enhanced,arc=3pt,boxrule=0.6pt,colframe=azul,
+  colback=white,fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=azul,
+  title={Objetivos de aprendizaje},left=8pt,right=8pt}
+\newtcolorbox{resumen}{enhanced,breakable,arc=3pt,boxrule=0.6pt,colframe=azulosc,
+  colback=fondoazul,fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=azulosc,
+  title={Resumen del capítulo},left=8pt,right=8pt}
+
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\tikzset{paso/.style={draw=azul,fill=fondoazul,rounded corners=3pt,thick,align=center,
+  font=\sffamily\footnotesize,text width=#1,minimum height=1.1cm,inner sep=3pt},
+  paso/.default=2.2cm, flecha/.style={-{Stealth[length=2.2mm]},thick,azulosc}}
+
+% ---------- Etiqueta del temario oficial (ESCOM) ----------------------
+\newcommand{\prog}[1]{{\setlength{\fboxsep}{1.2pt}\colorbox{guinda!12}{\sffamily\scriptsize\bfseries\color{guinda}#1}}}
+\newcommand{\temario}[1]{\par\noindent{\sffamily\scriptsize\color{guinda}Temario ESCOM:}\ #1\par\smallskip}
+
+% ---------- Código Python -------------------------------------------
+\RequirePackage{listings}
+\lstdefinestyle{python}{
+  language=Python,basicstyle=\ttfamily\small,
+  keywordstyle=\color{azulosc}\bfseries,
+  commentstyle=\color{texto2}\itshape,
+  stringstyle=\color{black!60!naranja},
+  numberstyle=\tiny\color{texto2},numbers=left,numbersep=6pt,
+  showstringspaces=false,breaklines=true,columns=fullflexible,keepspaces=true,
+  upquote=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {¿}{{?`}}1 {¡}{{!`}}1
+           {µ}{{$\mu$}}1 {³}{{$^3$}}1
+}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\small\color{black!80},
+  columns=fixed,basewidth=0.5em,keepspaces=true,breaklines=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+\tcbuselibrary{listings}
+\newtcblisting{codigo}[1][]{enhanced,breakable,listing only,arc=3pt,
+  boxrule=0.5pt,colframe=azul!45,colback=fondogris,left=14pt,right=6pt,
+  top=2pt,bottom=2pt,listing options={style=python},
+  title={\sffamily\small\bfseries Python\hfill\normalfont #1},
+  fonttitle=\sffamily\small,coltitle=azulosc,colbacktitle=fondoazul,
+  toptitle=1pt,bottomtitle=1pt}
+\newtcblisting{terminal}{enhanced,listing only,arc=3pt,boxrule=0.5pt,
+  colframe=texto2!60,colback=fondogris,left=8pt,top=1pt,bottom=1pt,
+  listing options={style=salida,language=bash},
+  title={\sffamily\small\bfseries Terminal},coltitle=black!70,colbacktitle=fondogris!70!texto2,
+  toptitle=1pt,bottomtitle=1pt}
+\newtcblisting{salida}{enhanced,breakable,listing only,arc=3pt,
+  boxrule=0pt,leftrule=2pt,colframe=texto2,colback=white,left=8pt,
+  top=1pt,bottom=1pt,listing options={style=salida},
+  title={\sffamily\scriptsize Salida},coltitle=texto2,colbacktitle=white,
+  toptitle=0pt,bottomtitle=0pt,before skip=2pt}
+
+% ---------- Ejercicios -----------------------------------------------
+\newlist{ejercicios}{enumerate}{1}
+\setlist[ejercicios]{label={\sffamily\bfseries\color{azul}\thechapter.\arabic*},
+  ref={\thechapter.\arabic*},leftmargin=3.2em,labelsep=0.6em,itemsep=6pt}
+\newcommand{\nivel}[1]{{\sffamily\footnotesize\color{texto2}[#1]}\ }
+
+% ---------- Enlaces -------------------------------------------------
+\RequirePackage[hidelinks,unicode,bookmarksnumbered]{hyperref}
+\RequirePackage{bookmark}
+\endinput

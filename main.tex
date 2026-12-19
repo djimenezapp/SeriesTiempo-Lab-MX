@@ -1,0 +1,118 @@
+% =====================================================================
+%  Series de Tiempo con Python
+%  Fundamentos matemáticos, modelos estadísticos, inteligencia artificial
+%  y aplicaciones reales — Colección Ciencia de Datos
+%  Daniel Jiménez Alcantar — Versión 0.7 (diciembre de 2026)
+%
+%  Compilar:  latexmk -pdf main.tex
+% =====================================================================
+\documentclass[11pt,twoside,openright]{book}
+\usepackage{estilo/seriesdetiempo}
+\graphicspath{{figuras/}}
+
+\title{Series de Tiempo con Python}
+\author{Dr. Daniel Jiménez Alcantar}
+
+\begin{document}
+
+\frontmatter
+\input{frontmatter/portada}
+\input{frontmatter/prefacio}
+\tableofcontents
+\input{frontmatter/plan_de_la_obra}
+\input{frontmatter/programa_escom}
+
+\mainmatter
+% ----------------------- PARTE I ------------------------------------
+\part{Fundamentos de las series de tiempo}
+\include{capitulos/cap01_introduccion}
+\include{capitulos/cap02_fundamentos_matematicos}
+\include{capitulos/cap03_probabilidad_procesos}
+\include{capitulos/cap04_estadistica_descriptiva}
+\include{capitulos/cap05_manipulacion_datos}
+\include{capitulos/cap06_visualizacion}
+% ----------------------- PARTE II ------------------------------------
+\part{Análisis y transformación de series temporales}
+\include{capitulos/cap07_componentes}
+\include{capitulos/cap08_tendencia_ciclos}
+\include{capitulos/cap09_transformaciones}
+\include{capitulos/cap10_ruido_caminata}
+\include{capitulos/cap11_estacionariedad}
+\include{capitulos/cap12_acf_pacf}
+% ----------------------- PARTE III ------------------------------------
+\part{Métodos clásicos de pronóstico}
+\include{capitulos/cap13_ingenuos}
+\include{capitulos/cap14_regresion}
+\include{capitulos/cap15_sma_ema}
+\include{capitulos/cap16_ses}
+\include{capitulos/cap17_holt}
+\include{capitulos/cap18_holt_winters}
+% ----------------------- PARTE IV ------------------------------------
+% \part{Modelos estadísticos}
+% \include{capitulos/cap19}
+% \include{capitulos/cap20}
+% \include{capitulos/cap21}
+% \include{capitulos/cap22}
+% \include{capitulos/cap23}
+% \include{capitulos/cap24}
+% \include{capitulos/cap25}
+% \include{capitulos/cap26}
+% \include{capitulos/cap27}
+% ----------------------- PARTE V ------------------------------------
+% \part{Estimación y diagnóstico estadístico}
+% \include{capitulos/cap28}
+% \include{capitulos/cap29}
+% \include{capitulos/cap30}
+% \include{capitulos/cap31}
+% \include{capitulos/cap32}
+% \include{capitulos/cap33}
+% \include{capitulos/cap34}
+% ----------------------- PARTE VI ------------------------------------
+% \part{Procesamiento digital de señales temporales}
+% \include{capitulos/cap35}
+% \include{capitulos/cap36}
+% \include{capitulos/cap37}
+% \include{capitulos/cap38}
+% \include{capitulos/cap39}
+% \include{capitulos/cap40}
+% \include{capitulos/cap41}
+% \include{capitulos/cap42}
+% \include{capitulos/cap43}
+% ----------------------- PARTE VII ------------------------------------
+% \part{Machine Learning para series de tiempo}
+% \include{capitulos/cap44}
+% \include{capitulos/cap45}
+% \include{capitulos/cap46}
+% \include{capitulos/cap47}
+% \include{capitulos/cap48}
+% \include{capitulos/cap49}
+% \include{capitulos/cap50}
+% ----------------------- PARTE VIII ------------------------------------
+% \part{Deep Learning para series de tiempo}
+% \include{capitulos/cap51}
+% \include{capitulos/cap52}
+% \include{capitulos/cap53}
+% \include{capitulos/cap54}
+% \include{capitulos/cap55}
+% \include{capitulos/cap56}
+% \include{capitulos/cap57}
+% ----------------------- PARTE IX ------------------------------------
+% \part{Temas avanzados}
+% \include{capitulos/cap58}
+% \include{capitulos/cap59}
+% \include{capitulos/cap60}
+% \include{capitulos/cap61}
+% \include{capitulos/cap62}
+% ----------------------- PARTE X ------------------------------------
+% \part{Proyectos integradores}
+% \include{capitulos/cap63}
+% \include{capitulos/cap64}
+% \include{capitulos/cap65}
+% \include{capitulos/cap66}
+% \include{capitulos/cap67}
+% Material retirado del cap. 1 (no se compila): capitulos/reservado/material_cap01_v01.tex
+
+\backmatter
+\input{backmatter/bibliografia}
+
+\end{document}

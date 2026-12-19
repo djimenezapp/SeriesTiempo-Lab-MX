@@ -1,0 +1,238 @@
+% =====================================================================
+%  Capítulo 10. Ruido blanco y caminata aleatoria
+% =====================================================================
+\chapter{Ruido blanco y caminata aleatoria}
+\label{cap:ruido}
+
+\begin{objetivos}
+Al terminar este capítulo podrás deducir la media, la covarianza y la varianza
+de una caminata aleatoria; distinguir ruido blanco débil, independiente y
+gaussiano; comprender la deriva y la persistencia de los choques, y construir
+pronósticos ingenuos e intervalos bajo hipótesis explícitas.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{1.1.4} \emph{Series de
+tiempo estacionarias}: el ruido blanco como proceso estacionario de referencia
+y la caminata aleatoria como su contraparte no estacionaria.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El ruido blanco como referencia}
+\label{sec:rb10}
+\temario{\prog{1.1.4}}
+
+El \textbf{ruido blanco débil} es un proceso $\varepsilon_t$ que satisface
+\begin{equation}
+  \E[\varepsilon_t] = 0, \qquad \Var(\varepsilon_t) = \sigma^2, \qquad
+  \Cov(\varepsilon_t, \varepsilon_s) = 0 \quad (t \neq s).
+  \label{eq:rb10}
+\end{equation}
+Su ACF poblacional vale cero en rezagos no nulos. Si las variables son además
+independientes e idénticamente distribuidas, hablamos de ruido blanco i.i.d.
+Una sucesión de variables conjuntamente gaussianas con estas covarianzas tiene
+independencia entre tiempos; la normalidad \emph{marginal} sola no garantiza
+la independencia conjunta.
+
+El ruido blanco puede ser un modelo de innovaciones o una referencia de
+diagnóstico para residuos. Que la ACF muestral esté cerca de cero no demuestra
+que el proceso sea independiente, homocedástico condicional o esté bien
+especificado: la no correlación es una propiedad de segundo orden.
+
+\begin{ejemplo}{Dependencia sin correlación}{contraejemplo}
+Sean $Z_t$ normales estándar i.i.d. y $U_t = Z_t Z_{t-1}$. Muestra que $U_t$ es
+ruido blanco débil, pero que sus cuadrados están correlacionados.
+
+\medskip\noindent\textbf{Solución.} $\E[U_t] = 0$ y $\Var(U_t) =
+\E[Z_t^2]\E[Z_{t-1}^2] = 1$. Para dos tiempos vecinos,
+$\E[U_tU_{t-1}] = \E[Z_t\,Z_{t-1}^2\,Z_{t-2}] = 0$, y para rezagos mayores no
+comparten variables, así que tampoco hay covarianza: $U_t$ es ruido blanco
+débil. Sin embargo, $U_t^2$ y $U_{t-1}^2$ comparten $Z_{t-1}^2$. Como
+$\E[Z^4] = 3$,
+\[
+  \Cov(U_t^2, U_{t-1}^2) = \E[Z_t^2 Z_{t-1}^4 Z_{t-2}^2] - 1 = 3 - 1 = 2,
+  \qquad \Var(U_t^2) = 3\cdot3 - 1 = 8,
+\]
+y la autocorrelación poblacional de los cuadrados en el primer rezago es
+$2/8 = 0.25$. La ausencia de autocorrelación lineal no implica ausencia de
+dependencia; el diagnóstico de volatilidad (capítulo~27) examina este tipo de
+estructura.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Caminata aleatoria con y sin deriva}
+\label{sec:deriva}
+
+Sea $Y_0 = y_0$ fijo y
+\begin{equation}
+  Y_t = Y_{t-1} + \delta + \varepsilon_t .
+  \label{eq:caminata-deriva}
+\end{equation}
+Al aplicar la ecuación recursivamente,
+$Y_t = y_0 + t\delta + \sum_{i=1}^{t}\varepsilon_i$, de donde
+\begin{equation}
+  \E[Y_t] = y_0 + t\delta, \qquad \Var(Y_t) = t\sigma^2, \qquad
+  \Cov(Y_t, Y_s) = \min(t, s)\,\sigma^2 .
+  \label{eq:momentos-caminata}
+\end{equation}
+La covarianza depende de los tiempos absolutos, no solo de su separación. Esta
+no estacionariedad permanece aunque $\delta = 0$, aun cuando la esperanza sea
+constante. Si $t > s > 0$ y $\sigma^2 > 0$, la correlación entre niveles es
+\[
+  \Corr(Y_t, Y_s) = \frac{s}{\sqrt{ts}} = \sqrt{\frac{s}{t}} .
+\]
+
+\begin{cuidado}
+Dos caminatas independientes pueden parecer fuertemente relacionadas en una
+gráfica por sus trayectorias persistentes. Una regresión entre series no
+estacionarias puede producir relaciones \emph{espurias}: una correlación alta
+no basta para sustentar una explicación (capítulo~14).
+\end{cuidado}
+
+\begin{ejemplo}{Momentos de una caminata con deriva}{momentos}
+Sea $Y_0 = 10$, $\delta = 2$ y $\sigma^2 = 4$. Calcula $\E[Y_5]$,
+$\Var(Y_5)$, $\Cov(Y_3, Y_5)$ y $\Corr(Y_3, Y_5)$.
+
+\medskip\noindent\textbf{Solución.} $\E[Y_5] = 10 + 5(2) = 20$ y
+$\Var(Y_5) = 5(4) = 20$. La covarianza es $\min(3,5)\cdot4 = 12$ y la
+correlación, $\sqrt{3/5} \approx 0.775$. La diferencia $\Delta Y_t$ tiene media
+2 y varianza 4; si las innovaciones son estacionarias, la diferencia también
+lo es.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Pronóstico y varianza creciente}
+\label{sec:pron10}
+
+Si las innovaciones futuras tienen esperanza condicional cero, la predicción
+desde $T$ es $\hat y_{T+h\mid T} = y_T + h\delta$. Cuando son i.i.d. de
+varianza $\sigma^2$ y los parámetros se conocen, el error es
+$\sum_{j=1}^{h}\varepsilon_{T+j}$, con varianza $h\sigma^2$. Si además son
+normales, el intervalo predictivo marginal del 95\,\% es
+\begin{equation}
+  \hat y_{T+h\mid T} \pm 1.96\,\sigma\sqrt{h}.
+  \label{eq:ip-caminata}
+\end{equation}
+La fórmula ignora la incertidumbre de los parámetros estimados y no es válida
+automáticamente con dependencia condicional o distribuciones de colas pesadas.
+Para horizonte nueve, desviación estándar 2, nivel actual 100 y deriva cero,
+la predicción es 100 y los límites son $100 \pm 1.96(2)(3)$, es decir,
+aproximadamente 88.24 y 111.76. El ancho crece como $\sqrt h$, no se mantiene
+constante.
+
+Si observamos $y_1,\dots,y_T$, una estimación de la deriva es el promedio de
+las diferencias, que por la propiedad telescópica vale
+\[
+  \hat\delta = \frac{y_T - y_1}{T-1}.
+\]
+La estimación depende solo de los extremos observados: con pocas
+observaciones o cambios de régimen, una deriva estimada puede extrapolar una
+tendencia aparente. Por eso conviene compararla con el ingenuo sin deriva.
+
+% ---------------------------------------------------------------------
+\section{Caminata y ruido en Python}
+\label{sec:python10}
+
+\begin{codigo}[cap10\_ejemplos.py]
+import numpy as np
+rng = np.random.default_rng(10)
+e = rng.normal(size=1801)
+u = e[1:] * e[:-1]               # U_t = Z_t Z_{t-1}
+rw = np.cumsum(e[1:])
+
+def acf1(x):
+    z = x - x.mean()
+    return (z[1:] @ z[:-1]) / (z @ z)
+
+print("ACF(1) de u:", round(acf1(u), 3), "| de u^2:", round(acf1(u * u), 3))
+errores = rng.normal(size=(8000, 30)).cumsum(axis=1)
+var = errores.var(axis=0)
+print("varianza del error en h = 1, 10, 30:", var[[0, 9, 29]].round(2))
+\end{codigo}
+\begin{salida}
+ACF(1) de u: 0.017 | de u^2: 0.187
+varianza del error en h = 1, 10, 30: [ 1.01  9.82 29.53]
+\end{salida}
+
+La ACF muestral de primer rezago vale aproximadamente 0.017 para $u_t$ y 0.187
+para sus cuadrados. Son resultados de una trayectoria finita; no tienen que
+coincidir exactamente con 0 y 0.25. El experimento Monte Carlo aproxima $h$
+como varianza del error con innovaciones de varianza uno
+(figura~\ref{fig:caminata10}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap10/fig01_caminata}
+  \caption{(a) Una caminata y sus innovaciones. (b) Varianza del error
+  acumulado según el horizonte, estimada con 8000 trayectorias, frente a la
+  recta teórica $h\sigma^2$.}
+  \label{fig:caminata10}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Relación con modelos ARIMA}
+\label{sec:rel-arima}
+
+La caminata sin deriva satisface $(1-B)\,Y_t = \varepsilon_t$ y es el caso
+ARIMA$(0,1,0)$; si se agrega deriva, la diferencia tiene media distinta de
+cero. Este modelo se usa como línea base porque no requiere ajustar una
+estructura compleja y a menudo es difícil de superar en series con gran
+persistencia. Si la serie tiene estacionalidad, la referencia estacional del
+capítulo~1 puede ser más adecuada.
+
+No se debe confundir una caminata, que posee una raíz unitaria, con un AR(1)
+estacionario de coeficiente cercano a uno. En muestras pequeñas pueden verse
+muy similares, pero su comportamiento de largo plazo y su incertidumbre son
+distintos. Los contrastes de raíz unitaria (capítulo~11) tienen potencia
+limitada precisamente en estos casos.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej10}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Qué exige el ruido blanco débil y qué no exige?
+  \item ¿Por qué una caminata sin deriva no es estacionaria?
+  \item Explica por qué los choques son persistentes en una caminata.
+  \item ¿Qué diferencia una incertidumbre predictiva de una varianza
+        muestral?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Para $y_0 = 0$, $\delta = 3$ y $\sigma^2 = 2$, calcula
+  esperanza y varianza en $t = 10$.
+  \item \nivel{Básico} Calcula la covarianza entre $Y_4$ y $Y_9$ con
+  $\sigma^2 = 3$.
+  \item \nivel{Básico} Calcula la correlación entre $Y_4$ y $Y_9$ en una
+  caminata.
+  \item \nivel{Básico} Con nivel actual 50, deriva 2 y horizonte cuatro,
+  calcula el pronóstico.
+  \item \nivel{Básico} Con $\sigma = 3$ y horizonte cuatro, calcula la
+  desviación estándar predictiva de una caminata i.i.d.
+  \item \nivel{Básico} Para los niveles $(12, 14, 15, 18)$, estima la deriva
+  con las diferencias.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{10.1} 30 y 20. \textbf{10.2} 12. \textbf{10.3} $2/3$.
+\textbf{10.4} 58. \textbf{10.5} 6. \textbf{10.6} 2.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula dos caminatas independientes y examina las correlaciones de sus
+  niveles y de sus diferencias.
+  \item Compara la ACF del ruido dependiente $U_t$ y la de sus cuadrados.
+  \item Compara los intervalos de horizonte 1, 4, 9 y 16.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy10}
+
+Construye un comparador de ingenuo sin deriva y con deriva en caminatas
+simuladas. Repite el experimento con un proceso AR estacionario, calcula los
+errores a diferentes horizontes e interpreta cuándo la referencia persiste y
+cuándo regresa a un nivel. Documenta las hipótesis usadas para los
+intervalos.

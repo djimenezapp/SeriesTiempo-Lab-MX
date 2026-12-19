@@ -1,0 +1,269 @@
+% =====================================================================
+%  Capítulo 9. Transformaciones y normalización
+% =====================================================================
+\chapter{Transformaciones y normalización}
+\label{cap:transformaciones}
+
+\begin{objetivos}
+Al terminar este capítulo podrás aplicar logaritmos, Box--Cox, diferencias y
+normalización; distinguir cambios de escala de cambios de estructura; invertir
+pronósticos a la escala original, y prevenir la fuga de información al
+estimar los parámetros de una transformación.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Las transformaciones estabilizadoras de varianza y la
+diferenciación preparan \prog{1.2.1} (estacionariedad como propiedad de
+escala) y \prog{1.2.2} (estacionariedad de la media y homocedasticidad), que
+se contrastan formalmente en el capítulo~11.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una transformación depende de la pregunta}
+\label{sec:pregunta9}
+
+Una transformación $z_t = g(y_t)$ puede estabilizar la dispersión, expresar
+cambios relativos, mejorar el acondicionamiento numérico o facilitar la
+estimación. Pero también cambia el significado del objetivo: un error sobre
+logaritmos no es igual a un error en pesos, casos o megawatts. Si un modelo se
+estima en escala transformada y se usa para tomar decisiones en unidades
+originales, hay que invertirlo y evaluar en esa escala.
+
+La normalización no vuelve estacionaria una serie con raíz unitaria: si
+restamos una constante y dividimos entre otra constante positiva, la varianza
+de una caminata sigue creciendo con el tiempo. La elección de la
+transformación debe responder a un diagnóstico: nivel, dispersión, tendencia,
+estacionalidad o requisitos de los algoritmos.
+
+% ---------------------------------------------------------------------
+\section{Normalización y estandarización}
+\label{sec:normalizacion}
+
+En una ventana de entrenamiento con mínimo $a$ y máximo $b > a$, la
+normalización \textbf{Min--Max} y su inversa son
+\begin{equation}
+  z_t = \frac{y_t - a}{b - a}, \qquad y_t = a + (b-a)\,z_t .
+  \label{eq:minmax}
+\end{equation}
+El entrenamiento queda en $[0, 1]$, pero la prueba puede salir de ese rango.
+Recortar los valores de prueba a 0 o 1 modifica los datos; solo se justifica si
+el procedimiento lo requiere y se documenta. Una serie constante tiene
+denominador cero.
+
+La \textbf{estandarización} (puntuación $Z$) usa la media $\mu$ y la
+desviación estándar $\sigma > 0$:
+\begin{equation}
+  z_t = \frac{y_t - \mu}{\sigma}, \qquad y_t = \mu + \sigma z_t .
+  \label{eq:zscore}
+\end{equation}
+No supone necesariamente normalidad. Si existen valores extremos, puede
+sustituirse el centro por la mediana y la escala por el IQR, siempre que este
+sea positivo. En cada partición de validación los parámetros deben
+recalcularse usando únicamente el entrenamiento.
+
+\begin{ejemplo}{Escalar la prueba con el entrenamiento}{escalar}
+Para el entrenamiento $(10, 20, 30)$ y el valor de prueba 40, calcula su
+normalización Min--Max y su puntuación $Z$.
+
+\medskip\noindent\textbf{Solución.} Min--Max: $(40-10)/(30-10) = 1.5$, fuera
+de $[0, 1]$. Con desviación estándar poblacional del entrenamiento,
+$\mu = 20$ y $\sigma = \sqrt{200/3} \approx 8.165$, de modo que
+$z = 20/8.165 \approx 2.449$. Si usáramos los cuatro valores para calcular la
+escala, estaríamos incorporando información que no estaba disponible en el
+origen.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Logaritmos y transformaciones de potencia}
+\label{sec:boxcox}
+
+Para variables estrictamente positivas, el logaritmo es útil cuando los
+cambios relativos son más comparables que los absolutos. Una familia que lo
+incluye es la de \textbf{Box--Cox} \cite{boxcox1964}.
+
+\begin{definicion}{Transformación de Box--Cox}{boxcox}
+Para $y > 0$,
+\[
+  g_\lambda(y) =
+  \begin{cases}
+    (y^\lambda - 1)/\lambda, & \lambda \ne 0,\\
+    \ln y, & \lambda = 0,
+  \end{cases}
+  \qquad
+  g_\lambda^{-1}(z) =
+  \begin{cases}
+    (1 + \lambda z)^{1/\lambda}, & \lambda \ne 0,\\
+    e^z, & \lambda = 0,
+  \end{cases}
+\]
+con $1 + \lambda z > 0$ en la inversa cuando $\lambda \ne 0$.
+\end{definicion}
+
+El límite en cero se obtiene de $y^\lambda = e^{\lambda\ln y} \approx
+1 + \lambda\ln y$. No todos los pronósticos en la escala transformada cumplen
+el dominio de la inversa. El valor de $\lambda$ puede estimarse por máxima
+verosimilitud bajo los supuestos de un modelo; el cálculo de SciPy que se usa
+aquí es una estimación univariada marginal, no una verosimilitud dinámica con
+dependencia serial.
+
+Para $y = 9$ y $\lambda = 0.5$ se obtiene $(3-1)/0.5 = 4$, y la inversión da
+$(1 + 0.5\cdot4)^2 = 9$. Para $\lambda = 1$ se obtiene $y - 1$, una simple
+traslación. Con ceros, valores negativos o conteos pequeños conviene usar
+modelos apropiados o una transformación definida en ese dominio. Aplicar
+$\ln(1+y)$ es posible cuando $y > -1$, pero cambia el significado de las
+diferencias logarítmicas y su inversa es $e^z - 1$, no $e^z$.
+
+% ---------------------------------------------------------------------
+\section{Diferenciación y reconstrucción}
+\label{sec:reconstruccion}
+
+La diferencia ordinaria $\Delta y_t = y_t - y_{t-1}$ elimina una tendencia
+lineal determinista o una raíz unitaria simple, bajo las condiciones
+pertinentes. La diferencia estacional $\Delta_m y_t = y_t - y_{t-m}$ cancela una
+estacionalidad fija aditiva de periodo $m$. Combinar ambas produce
+$(1-B)(1-B^m)\,y_t$. No se deben aplicar varias diferencias indiscriminadamente:
+\textbf{sobrediferenciar} introduce dependencia artificial y reduce
+información útil.
+
+Para reconstruir pronósticos de diferencias ordinarias en el origen $T$,
+\begin{equation}
+  \hat y_{T+h\mid T} = y_T + \sum_{j=1}^{h}\widehat{\Delta y}_{T+j\mid T}.
+  \label{eq:reconstruir}
+\end{equation}
+Si $y_T = 28$ y se predicen los cambios $(2, 3, -1)$, los niveles son
+$(30, 33, 32)$. Para la diferencia estacional se reconstruye con
+$\hat y_{T+h} = \widehat{\Delta_m y}_{T+h} + y_{T+h-m}$ si $h \le m$; para
+$h > m$ se usa el nivel anterior \emph{pronosticado}, no una futura
+observación real.
+
+% ---------------------------------------------------------------------
+\section{Volver de logaritmos a valores originales}
+\label{sec:retransformar}
+
+Si $Z = \ln Y$ y $Z\mid\mathcal{F}_T$ es normal con media $\mu$ y varianza
+$\sigma^2$, entonces
+\begin{equation}
+  \operatorname{Med}(Y\mid\mathcal{F}_T) = e^{\mu}, \qquad
+  \E[Y\mid\mathcal{F}_T] = e^{\mu + \sigma^2/2}.
+  \label{eq:lognormal}
+\end{equation}
+Por la desigualdad de Jensen (convexidad de la exponencial),
+$\E[e^Z] \ge e^{\E[Z]}$ cuando las esperanzas son finitas. Por ello, exponenciar
+una media logarítmica no entrega, en general, la media de los niveles. El
+factor $e^{\sigma^2/2}$ es exacto bajo la hipótesis lognormal; no es una
+corrección universal.
+
+\begin{ejemplo}{Mediana y media de un pronóstico logarítmico}{lognormal}
+Un pronóstico de log-nivel tiene media $\ln 100$ y varianza 0.04. Calcula la
+mediana y la esperanza del nivel.
+
+\medskip\noindent\textbf{Solución.} La mediana es $e^{\ln 100} = 100$ y la
+esperanza lognormal es $100\,e^{0.02} \approx 102.02$. Bajo pérdida absoluta
+interesa la mediana condicional; bajo pérdida cuadrática, la media
+condicional. Si se desconoce la distribución, una alternativa es simular
+trayectorias en la escala transformada, invertir cada una y promediar,
+conservando la incertidumbre.
+\end{ejemplo}
+
+Para una transformación monótona creciente, los cuantiles pueden invertirse
+aplicando la transformación inversa a sus límites; esto no garantiza que la
+cobertura esté calibrada.
+
+% ---------------------------------------------------------------------
+\section{Implementación y evaluación}
+\label{sec:python9}
+
+\begin{codigo}[cap09\_ejemplos.py]
+import numpy as np
+from scipy import stats, special
+rng = np.random.default_rng(9)
+t = np.arange(72)
+y = np.exp(3 + .025 * t + .15 * np.sin(2 * np.pi * t / 12) + rng.normal(0, .07, 72))
+entrena, prueba = y[:60], y[60:]
+z_entrena, lam = stats.boxcox(entrena)      # lambda estimado solo con entrenamiento
+z_prueba = special.boxcox(prueba, lam)      # mismo lambda para la prueba
+regreso = special.inv_boxcox(z_prueba, lam)
+assert np.allclose(regreso, prueba)
+print("lambda:", round(lam, 3))
+mu, sd = entrena.mean(), entrena.std(ddof=0)
+zp = (prueba - mu) / sd
+print("puntuación Z de prueba (escala original):", round(zp.min(), 2), "a", round(zp.max(), 2))
+\end{codigo}
+\begin{salida}
+lambda: 0.104
+puntuación Z de prueba (escala original): 2.45 a 4.61
+\end{salida}
+
+La estimación marginal de $\lambda$ con el entrenamiento, 0.104, es cercana al
+logaritmo ($\lambda = 0$), coherente con un generador multiplicativo. La
+prueba se transforma con el mismo parámetro. Si se estandariza con el
+entrenamiento, los valores de prueba superan el rango histórico: sus
+puntuaciones $Z$ van de 2.45 a 4.61. Este comportamiento no es un error, sino
+la consecuencia de una serie con crecimiento.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap09/fig01_logaritmo}
+  \caption{Serie positiva simulada antes y después del logaritmo. El corte de
+  entrenamiento está en el mes 60. Las unidades de los dos paneles son
+  diferentes.}
+  \label{fig:logaritmo}
+\end{figure}
+
+\begin{cuidado}
+Al comparar modelos, congela cada transformación en el origen de pronóstico,
+invierte las predicciones y calcula las métricas en unidades originales. Las
+transformaciones son parte del estimador y no deben ajustarse con el conjunto
+de prueba.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej9}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué normalizar no elimina una raíz unitaria?
+  \item Explica la diferencia entre estandarizar y transformar con
+        logaritmos.
+  \item ¿Qué ocurre con Box--Cox al tomar $\lambda \to 0$?
+  \item ¿Cuándo es necesario corregir la inversión logarítmica?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Normaliza (Min--Max) el valor 18 usando mínimo 10 y
+  máximo 20.
+  \item \nivel{Básico} Estandariza 25 con media 20 y desviación estándar 4.
+  \item \nivel{Básico} Obtén Box--Cox para $y = 16$ y $\lambda = 0.5$.
+  \item \nivel{Básico} Reconstruye, desde el nivel 50, las tres diferencias
+  pronosticadas $(3, -2, 5)$.
+  \item \nivel{Intermedio} Para una serie trimestral, si $y_{T-3} = 100$ y
+  $\widehat{\Delta_4 y}_{T+1} = 8$, calcula el nivel pronosticado.
+  \item \nivel{Intermedio} Calcula la esperanza de una lognormal con media
+  logarítmica cero y varianza 0.5.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{9.1} 0.8. \textbf{9.2} 1.25. \textbf{9.3} 6.
+\textbf{9.4} $(53, 51, 56)$. \textbf{9.5} 108.
+\textbf{9.6} $e^{0.25} \approx 1.284$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara un escalamiento ajustado antes y después de dividir un
+  conjunto de datos; mide la diferencia en el error de prueba.
+  \item Simula una serie positiva y verifica numéricamente la inversión de
+  Box--Cox.
+  \item Evalúa dos pronósticos en escala transformada y en escala original;
+  ¿cambia el orden de los modelos?
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy9}
+
+Construye una serie positiva con amplitud dependiente del nivel y un periodo
+definido. Compara niveles, logaritmos, Box--Cox y diferencias. Verifica las
+transformaciones inversas y reporta los errores fuera de muestra en unidades
+originales. Incluye la fecha de ajuste de cada transformación.

@@ -1,0 +1,74 @@
+\chapter*{Prefacio}
+\addcontentsline{toc}{chapter}{Prefacio}
+\markboth{Prefacio}{Prefacio}
+
+Una tabla de datos puede parecer estática, pero cuando cada registro lleva una
+fecha, la relación entre observaciones forma parte de la información. Las
+decisiones sobre movilidad urbana, energía, economía, ambiente y salud pública
+dependen de comprender esa estructura: qué cambia, con qué ritmo, cuánta
+incertidumbre existe y qué podemos anticipar sin confundir una asociación con
+una causa.
+
+Este libro propone un recorrido desde las matemáticas y la estadística hasta la
+inteligencia artificial, concebido para estudiantes de ingeniería, ciencia de
+datos, computación y posgrado. Toma como punto de partida la experiencia
+docente del autor en análisis de series de tiempo ---entre otros cursos, la
+unidad de aprendizaje \emph{Análisis de Series de Tiempo} de la Escuela
+Superior de Cómputo del IPN--- y su trabajo de investigación en ciencia de
+datos espaciales y epidemiología. El enfoque es deliberadamente gradual:
+presentar las hipótesis del método, deducir sus ecuaciones, resolver ejemplos
+a mano y reproducirlos con Python.
+
+La intención no es competir por el algoritmo más sofisticado. Una predicción
+adquiere valor cuando sus datos son confiables, el horizonte está definido, la
+evaluación reproduce las condiciones de uso y la incertidumbre se comunica. Un
+método elemental bien evaluado puede ser preferible a una red neuronal
+entrenada con información futura.
+
+\section*{Cómo utilizar este libro}
+
+El lector puede seguir las partes en orden o revisar los fundamentos antes de
+consultar un método específico. Cada capítulo sigue la misma estructura:
+
+\begin{itemize}
+  \item \textbf{Objetivos de aprendizaje} al inicio, para saber qué se espera
+        que el lector pueda hacer al terminar.
+  \item \textbf{Definiciones} en recuadros azules y \textbf{ejemplos resueltos
+        a mano} en recuadros verdes, con todas las operaciones a la vista.
+        Recomendamos rehacerlos con lápiz y papel antes de pasar al código.
+  \item Un \textbf{laboratorio en Python} con listados listos para ejecutarse
+        y su salida. Las prácticas pueden correrse en Python, Jupyter o Google
+        Colab; el código está en la carpeta \texttt{codigo/} y los datos en
+        \texttt{datos/}.
+  \item Recuadros de \textbf{Nota}, \textbf{¡Cuidado!} y \textbf{En contexto:
+        México}, que conectan la teoría con errores comunes y con aplicaciones
+        locales.
+  \item Resumen, glosario, preguntas de evaluación, \textbf{ejercicios
+        matemáticos} con resultados de autocontrol, \textbf{ejercicios de
+        programación} y un \textbf{proyecto integrador} con rúbrica.
+\end{itemize}
+
+Se priorizan ejemplos autocontenidos y datos mexicanos con procedencia
+verificable. Cuando un ejemplo usa datos simulados, la figura y el texto lo
+indican.
+
+\section*{Software}
+
+Se usa Python~3.11 o superior con \texttt{numpy}, \texttt{pandas},
+\texttt{matplotlib} y \texttt{statsmodels} en las primeras partes; más
+adelante se incorporan \texttt{scipy}, \texttt{scikit-learn}, \texttt{arch},
+\texttt{prophet}, \texttt{pytorch}, \texttt{geopandas} y \texttt{pysal}.
+
+\section*{Alcance de esta versión}
+
+La versión 0.7 incluye el plan editorial de 67 capítulos en diez partes, una
+guía que relaciona el libro con el programa oficial de la unidad de
+aprendizaje \emph{Análisis de Series de Tiempo} de la ESCOM-IPN y las Partes~I a~III
+completas: los capítulos 1 a 18. Los otros 49 títulos son el programa de trabajo, no
+capítulos terminados. El proyecto fuente contiene una bitácora
+(\texttt{BITACORA.md}) para recuperar materiales previos y facilitar la
+revisión.
+
+\bigskip
+\noindent Ciudad de México, diciembre de 2026.\\
+\textit{Daniel Jiménez Alcantar}

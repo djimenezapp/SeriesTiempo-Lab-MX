@@ -1,0 +1,345 @@
+% =====================================================================
+%  Capítulo 5. Manipulación de datos temporales con Python
+% =====================================================================
+\chapter{Manipulación de datos temporales con Python}
+\label{cap:manipulacion}
+
+\begin{objetivos}
+Al terminar este capítulo podrás construir índices de fechas; auditar
+registros duplicados y ausentes; agregar flujos y estados; generar rezagos y
+ventanas sin fuga de información; separar cronológicamente entrenamiento y
+prueba, y producir un conjunto de datos reproducible.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo da soporte práctico a \prog{1.1}
+\emph{Naturaleza de series de tiempo} (recolección de los datos, espaciamiento
+temporal uniforme, faltantes y partición) y es la base de las prácticas de
+las tres unidades.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{De registros a una serie}
+\label{sec:registros}
+
+La calidad de una predicción comienza en la adquisición. Un archivo de
+eventos puede contener una fila por consulta, una fila por hospital y día, o
+registros con actualizaciones de un mismo evento. Esas granularidades no son
+intercambiables. Antes de transformar, establece la unidad de análisis, la
+variable objetivo, la frecuencia y la política para registros duplicados.
+
+Una tabla de eventos puede representarse como $\{(d_i, u_i, v_i)\}$, donde
+$d_i$ es la fecha del evento, $u_i$ identifica la unidad y $v_i$ es su valor.
+Para un flujo agregado por periodo $P_k$ y unidad $u$,
+\begin{equation}
+  y_{u,k} = \sum_{i:\ d_i\in P_k,\ u_i = u} v_i .
+  \label{eq:agregacion}
+\end{equation}
+Esta expresión presupone eventos mutuamente agregables. Si hay registros
+repetidos del mismo evento, la suma exagera el flujo. Si la variable es un
+estado, como camas ocupadas, puede ser más apropiado usar el valor final, la
+mediana o el máximo, según la pregunta.
+
+% ---------------------------------------------------------------------
+\section{Calendario e índices de fechas}
+\label{sec:indices}
+
+Python representa las fechas mediante tipos temporales, no solo como textos.
+Un \texttt{DatetimeIndex} permite ordenar, seleccionar intervalos y agregar
+por frecuencia; la biblioteca \texttt{pandas} está diseñada para estructurar
+y manipular datos etiquetados \cite{mckinney2010}. Las fechas ambiguas
+requieren un formato definido por el origen: \texttt{03/04/2026} puede
+significar 3 de abril o 4 de marzo. En un sistema de información, conserva el
+formato original o usa el estándar ISO~8601 (\texttt{2026-04-03}).
+
+Para registros horarios, define la zona horaria. La conversión de UTC a una
+zona local puede cambiar el día de un evento; conviene transformar a la zona
+operativa antes de agregar si la pregunta es diaria y local. Donde hay cambio
+de horario existen horas inexistentes y duplicadas, así que no asumas un
+calendario local de 24 horas sin comprobarlo.
+
+% ---------------------------------------------------------------------
+\section{Ejemplo: registros sintéticos}
+\label{sec:ej-registros}
+
+\begin{ejemplo}{De registros a una serie diaria}{registros}
+Recibimos registros parciales diarios de casos ficticios. Cada fila
+representa un conteo parcial agregable; no son datos personales ni
+observaciones reales.
+\begin{center}\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+Fecha registrada & Casos\\
+\midrule
+2026-01-04 & 8\\
+2026-01-01 & 4\\
+2026-01-02 & 3\\
+2026-01-02 & 2\\
+invalida   & 1\\
+2026-01-05 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Construye la serie diaria y su total.
+
+\medskip\noindent\textbf{Solución.} Se convierte la fecha, se registra la
+fila inválida como rechazo, se ordena y se suman los dos conteos parciales del
+2 de enero. El 3 de enero no tiene registro; el 5 de enero tiene
+explícitamente cero.
+\begin{center}\small
+\begin{tabular}{@{}l r c@{}}
+\toprule
+Fecha & Casos & Observado\\
+\midrule
+2026-01-01 & 4 & Sí\\
+2026-01-02 & 5 & Sí\\
+2026-01-03 & -- & No\\
+2026-01-04 & 8 & Sí\\
+2026-01-05 & 0 & Sí\\
+\bottomrule
+\end{tabular}
+\end{center}
+La suma observada es 17, pero no es el total verdadero de los cinco días:
+falta el dato del día~3. Si agregáramos por semana, resultaría un subtotal
+parcial que debe etiquetarse con la cobertura disponible.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Conversión y auditoría en pandas}
+\label{sec:auditoria}
+
+\begin{codigo}[cap05\_ejemplos.py]
+import pandas as pd
+raw = pd.DataFrame({
+    "fecha": ["2026-01-04", "2026-01-01", "2026-01-02", "2026-01-02",
+              "invalida", "2026-01-05"],
+    "casos": [8, 4, 3, 2, 1, 0]})
+raw["fecha"] = pd.to_datetime(raw["fecha"], errors="coerce")
+rechazos = raw[raw.fecha.isna()]
+validos = raw.dropna(subset=["fecha"])
+diario = validos.groupby("fecha").casos.sum(min_count=1).sort_index()
+calendario = pd.date_range(diario.index.min(), diario.index.max(), freq="D")
+diario = diario.reindex(calendario)
+diario.index.name = "fecha"
+print(diario)
+print("rechazos:", len(rechazos))
+\end{codigo}
+\begin{salida}
+fecha
+2026-01-01    4.0
+2026-01-02    5.0
+2026-01-03    NaN
+2026-01-04    8.0
+2026-01-05    0.0
+Freq: D, Name: casos, dtype: float64
+rechazos: 1
+\end{salida}
+
+La opción \texttt{errors="coerce"} convierte en \texttt{NaT} los valores que
+no pueden interpretarse; estos se guardan para auditoría, no se descartan sin
+dejar evidencia. El argumento \texttt{min\_count=1} conserva un faltante
+cuando todo un grupo está ausente, y la reindexación hace visible el hueco del
+calendario. Si la fuente tuviera identificadores de evento, habría que
+auditar duplicados antes del agrupamiento.
+
+% ---------------------------------------------------------------------
+\section{Cambio de frecuencia}
+\label{sec:frecuencia}
+
+La agregación de alta a baja frecuencia se denomina \textbf{reducción de
+frecuencia}. Para una semana de días completos y un flujo $y_t$, la suma
+semanal es $\sum_{t\in W} y_t$. Para la temperatura media diaria, la media
+semanal de siete días es apropiada si cada valor representa la misma duración;
+con intervalos de duración desigual puede requerirse una media ponderada.
+
+La operación inversa, expandir una frecuencia mensual a diaria, no crea
+observaciones diarias: repartir un total mensual por igual entre los días es
+una asignación bajo un supuesto, no una medición. Declara la etiqueta temporal
+del agregado (inicio o fin del periodo) y las reglas de inclusión de los
+límites.
+
+\begin{codigo}[cap05\_ejemplos.py]
+semanal = pd.DataFrame({
+    "total_parcial": diario.resample("W-SUN").sum(min_count=1),
+    "dias_validos": diario.resample("W-SUN").count()})
+print(semanal)
+\end{codigo}
+\begin{salida}
+            total_parcial  dias_validos
+fecha
+2026-01-04           17.0             3
+2026-01-11            0.0             1
+\end{salida}
+
+Se obtienen dos grupos: 17 casos observados en tres días válidos de la semana
+que termina el domingo 4 de enero, y 0 casos en un día válido de la semana
+siguiente. El primer grupo comienza dentro de una semana que ya estaba en
+curso (el 1 de enero de 2026 fue jueves). Si se exige una semana de siete días
+completos, ninguno de los grupos debe aceptarse como completo. No extrapoles
+los días ausentes sin un supuesto justificado.
+
+% ---------------------------------------------------------------------
+\section{Imputación y datos faltantes}
+\label{sec:imputacion}
+
+El método de \textbf{arrastre} conserva el último valor conocido y presupone
+persistencia temporal. Una \textbf{interpolación lineal} entre dos
+observaciones es útil para la reconstrucción histórica descriptiva si ambos
+extremos están disponibles; para pronosticar en tiempo real, el extremo futuro
+no estará disponible y su uso genera fuga de información. En conteos diarios,
+la interpolación puede incluso crear valores fraccionarios cuya
+interpretación debe justificarse.
+
+\begin{cuidado}
+Conserva una variable que identifique registros observados, imputados o
+excluidos. Cuando la ausencia de información es indicio de fallas de
+recolección, la imputación sin indicadores puede ocultarlas. El método de
+imputación y sus parámetros deben ajustarse dentro de cada ventana de
+entrenamiento.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Rezagos y ventanas como características}
+\label{sec:caracteristicas}
+
+Para pronosticar $y_t$ a un paso desde $t-1$, un conjunto de características
+puede ser
+\begin{equation}
+  \bm{x}_t = \big(y_{t-1},\ y_{t-2},\ \dots,\ y_{t-p},\ \bar y^{(m)}_{t-1},\ \text{calendario}_t\big).
+  \label{eq:caracteristicas}
+\end{equation}
+El calendario futuro suele conocerse, pero las variables exógenas realizadas
+en el futuro generalmente no. Si una variable exógena procede de un
+pronóstico disponible en el origen, hay que registrar su versión y su fecha de
+emisión.
+
+\begin{codigo}[cap05\_ejemplos.py]
+caracteristicas = pd.DataFrame({
+    "objetivo": diario,
+    "rezago1": diario.shift(1),
+    "media2_prev": diario.shift(1).rolling(2).mean()})
+print(caracteristicas)
+\end{codigo}
+\begin{salida}
+            objetivo  rezago1  media2_prev
+fecha
+2026-01-01       4.0      NaN          NaN
+2026-01-02       5.0      4.0          NaN
+2026-01-03       NaN      5.0          4.5
+2026-01-04       8.0      NaN          NaN
+2026-01-05       0.0      8.0          NaN
+\end{salida}
+
+La ventana de dos periodos anterior al 3 de enero contiene 4 y 5, por lo que
+vale 4.5, aunque la respuesta de ese día está ausente. La característica
+anterior al 4 de enero contiene un faltante, por lo que no se calcula con el
+requisito de dos valores válidos. En escenarios de varios horizontes, si se
+usan valores rezagados posteriores al origen, deben ser predicciones generadas
+por el modelo y no resultados reales de prueba.
+
+% ---------------------------------------------------------------------
+\section{Separación temporal y estandarización}
+\label{sec:estandarizacion}
+
+Si el objetivo es generalizar al futuro, se reserva una cola cronológica para
+prueba, y se usa validación con origen móvil para elegir transformaciones y
+parámetros (capítulo~34). La normalización se ajusta únicamente con el
+entrenamiento:
+\begin{equation}
+  z_t = \frac{y_t - \mu_{\text{ent}}}{\sigma_{\text{ent}}}.
+  \label{eq:estandarizar}
+\end{equation}
+Suponer que la prueba está centrada en cero es incorrecto: sus datos pueden
+experimentar un cambio de distribución. Si $\sigma_{\text{ent}} = 0$, no se
+puede dividir entre esa escala; conviene eliminar o tratar explícitamente la
+característica constante.
+
+\begin{codigo}[cap05\_ejemplos.py]
+import numpy as np
+entrena, prueba = np.array([4., 5., 8.]), np.array([10.])
+mu, sigma = entrena.mean(), entrena.std(ddof=0)
+if sigma == 0:
+    raise ValueError("Escala nula")
+print(((prueba - mu) / sigma).round(4))
+\end{codigo}
+\begin{salida}
+[2.5495]
+\end{salida}
+
+El resultado se obtiene con media $17/3$ y desviación estándar
+$\sqrt{26}/3$: $(10 - 17/3)/(\sqrt{26}/3) = 13/\sqrt{26} \approx 2.5495$. El
+valor de prueba no contribuye a estimar ninguna de las dos.
+
+% ---------------------------------------------------------------------
+\section{Aplicación espaciotemporal}
+\label{sec:espaciotemporal5}
+
+En una tabla con municipios y fechas, cada municipio debe tener un calendario
+auditado. La suma regional requiere una correspondencia entre unidades
+territoriales vigente en el periodo analizado y una regla para manejar los
+cambios geográficos. En series epidemiológicas hay que distinguir la fecha de
+notificación, la de inicio de síntomas y la de corte de la base, y no deben
+mezclarse sin justificación. Los datos de este capítulo son inventados y no
+describen incidencia real.
+
+Una estructura reproducible incluye el archivo original inalterado, los
+registros rechazados, el diccionario de datos, el código de transformación,
+la serie final, las características y los metadatos de versión. El script
+\texttt{codigo/cap05/cap05\_ejemplos.py} crea un CSV de ejemplo
+(\texttt{datos/registros\_sinteticos\_cap05.csv}) y la matriz de
+características, sin requerir ninguna base externa.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej5}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué dos filas en la misma fecha no son necesariamente
+        duplicados?
+  \item Distingue un flujo de un estado al agregar observaciones.
+  \item ¿Por qué un faltante no equivale a cero?
+  \item ¿Cuándo puede la interpolación lineal causar fuga de información?
+  \item ¿Por qué una escala se calcula exclusivamente con el entrenamiento?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Con conteos observados 2, 5, 0 y un día ausente,
+  calcula el total parcial y la cobertura de una ventana de cuatro días.
+  \item \nivel{Básico} Para la serie $(4, 5, 8, 0)$, calcula el rezago uno y
+  la media retrospectiva de dos periodos como predictores.
+  \item \nivel{Básico} Estandariza 12 usando media de entrenamiento 10 y
+  desviación estándar 2.
+  \item \nivel{Básico} ¿Cuántas filas sin historial hay en un rezago de siete
+  sobre una serie completa?
+  \item \nivel{Básico} Si la ventana de entrenamiento es de 48 meses y la de
+  prueba de 12, calcula sus proporciones.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{5.1} 7; cobertura 75\,\%. \textbf{5.2} Rezago
+$(\text{NA}, 4, 5, 8)$; media previa $(\text{NA}, \text{NA}, 4.5, 6.5)$.
+\textbf{5.3} 1. \textbf{5.4} 7. \textbf{5.5} 80\,\% y 20\,\%.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Implementa un reporte de fechas ausentes y valores rechazados para el
+  archivo del Metro del capítulo~1, después de eliminar al azar el 3\,\% de
+  las filas.
+  \item Construye características por municipio sin mezclar historias de
+  otras unidades (usa \texttt{groupby(...).shift}).
+  \item Simula un faltante y compara la imputación por arrastre con la
+  interpolación, explicando el uso legítimo de cada una.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy5}
+
+Crea un \emph{pipeline} de adquisición, auditoría, agregación y construcción
+de características para un registro sintético de tres regiones. Incluye una
+bitácora de rechazos, la cobertura por unidad y periodo, una separación
+cronológica común y pruebas que verifiquen que no existe información futura
+en los predictores. Conserva los datos originales y los finales en archivos
+diferentes.

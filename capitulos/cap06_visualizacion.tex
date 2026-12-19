@@ -1,0 +1,376 @@
+% =====================================================================
+%  Capítulo 6. Visualización de series de tiempo
+% =====================================================================
+\chapter{Visualización de series de tiempo}
+\label{cap:visualizacion}
+
+\begin{objetivos}
+Al terminar este capítulo podrás elegir gráficos acordes a la pregunta
+temporal, representar tendencia y estacionalidad, interpretar gráficos de
+rezagos, diseñar visualizaciones de pronóstico con incertidumbre y comunicar
+resultados reproducibles con Matplotlib.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{1.1.1}
+\emph{Visualización gráfica de una serie de tiempo}. El correlograma se
+presenta aquí como herramienta visual; su estimación y sus pruebas
+\prog{1.1.5} se formalizan en el capítulo~12.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Visualizar para responder preguntas}
+\label{sec:visualizar}
+\temario{\prog{1.1.1}}
+
+Una gráfica temporal no es decoración: debe permitir identificar un patrón y
+confrontarlo con una pregunta. La elección depende de si se desea conocer la
+trayectoria, comparar ciclos, detectar un cambio, analizar dependencia o
+comunicar la incertidumbre de una predicción. Una figura científica debe
+identificar la variable, las unidades, el periodo, la frecuencia, el origen de
+los datos y las transformaciones aplicadas.
+
+La \textbf{gráfica de línea} conecta puntos en orden cronológico. Es adecuada
+para series regulares y ayuda a detectar tendencias, cambios súbitos y
+variabilidad. Una \textbf{barra} puede ser apropiada para conteos por periodo,
+si su longitud comunica una magnitud desde cero. Cuando el muestreo es
+irregular, los puntos deben ubicarse en sus fechas reales; un eje categórico
+igualmente espaciado puede inducir una interpretación incorrecta de la
+velocidad de cambio.
+
+Si existe un hueco en el calendario, unir directamente los extremos con una
+línea puede sugerir observaciones intermedias inexistentes. Es mejor conservar
+el faltante y romper la línea, o señalar explícitamente una reconstrucción.
+Los puntos imputados deben distinguirse de los observados.
+
+% ---------------------------------------------------------------------
+\section{Escalar y comparar}
+\label{sec:escalar}
+
+Las series con magnitudes diferentes pueden compararse mediante paneles
+pequeños alineados o con una transformación explícita a una base común. Si
+$y_{t_0} > 0$,
+\begin{equation}
+  I_t = 100\,\frac{y_t}{y_{t_0}}
+  \label{eq:indice}
+\end{equation}
+produce un índice con base 100 en $t_0$. Un valor de 120 significa que el
+nivel es 20\,\% mayor que el del instante base. Este índice no conserva la
+unidad original y no puede construirse respecto de una base igual a cero.
+
+\begin{ejemplo}{Índices base 100}{indices}
+Sean $A = (100, 120, 90)$ y $B = (20, 24, 22)$. Compara su evolución.
+
+\medskip\noindent\textbf{Solución.} Los niveles son muy diferentes, pero los
+índices base 100 son $A' = (100, 120, 90)$ y $B' = (100, 120, 110)$. Ambas
+series aumentan 20\,\% al inicio; al final, $A$ está 10\,\% por debajo de su
+base y $B$, 10\,\% por arriba. El gráfico normalizado permite comparar cambios
+relativos, no volúmenes absolutos.
+\end{ejemplo}
+
+El eje logarítmico es útil para comparar tasas proporcionales de crecimiento:
+incrementos multiplicativos iguales ocupan distancias verticales iguales.
+Requiere valores estrictamente positivos. Al recortar el eje vertical debe
+preservarse la interpretación: una línea puede usar límites ajustados para
+mostrar variaciones pequeñas, pero una barra de magnitud no debe truncar su
+línea base.
+
+% ---------------------------------------------------------------------
+\section{Gráficas de estacionalidad y rezagos}
+\label{sec:estacional-rezago}
+
+Una \textbf{gráfica estacional} superpone los ciclos en un eje común. Para una
+serie mensual con periodicidad anual, se sitúa el mes en el eje horizontal y
+se traza una línea por año (figura~\ref{fig:estacional}a). Así se puede
+observar si los máximos aparecen en meses similares o si la amplitud cambia de
+un año a otro. Una tendencia puede desplazar las curvas hacia arriba sin
+alterar la forma estacional.
+
+Un \textbf{diagrama de rezago} $k$ representa los pares $(y_{t-k}, y_t)$ para
+$t = k+1, \dots, T$ (figura~\ref{fig:estacional}b). Si los puntos tienden a
+alinearse en una diagonal creciente, hay asociación positiva descriptiva. Una
+nube aparentemente dispersa no demuestra independencia: podría existir
+dependencia no lineal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap06/fig01_estacional_rezago}
+  \caption{(a) Gráfica estacional de cinco años simulados; los años más
+  recientes aparecen en tonos más oscuros. (b) Dispersión en rezago uno. La
+  tendencia compartida explica parte de la asociación.}
+  \label{fig:estacional}
+\end{figure}
+
+Un \textbf{correlograma} muestra $\hat\rho(k)$ para varios rezagos. Las bandas
+aproximadas $\pm 1.96/\sqrt{T}$ se emplean a menudo como referencia
+individual de ruido blanco bajo condiciones asintóticas; no son bandas
+simultáneas ni una prueba universal de estacionariedad. Cuando se examinan
+muchos rezagos, aumentan las oportunidades de observar valores fuera de las
+bandas incluso bajo un modelo adecuado. El capítulo~12 desarrolla
+formalmente la ACF, la PACF y las pruebas de diagnóstico.
+
+% ---------------------------------------------------------------------
+\section{Visualizar cambios y dispersión}
+\label{sec:cambios}
+
+Las estadísticas móviles describen cambios locales en el comportamiento
+(figura~\ref{fig:movil}). Para un proceso con dispersión constante no
+esperamos una desviación estándar muestral exactamente constante: su
+estimación fluctúa. Si la ventana es pequeña, la respuesta a cambios rápidos
+es mayor, pero también la variabilidad de la estimación; una ventana grande
+puede ocultar cambios bruscos.
+
+Los histogramas y los diagramas de caja permiten comparar distribuciones por
+periodos, pero no conservan el orden temporal, por lo que deben
+complementarse con gráficas de línea. Un valor extremo identificado en una
+caja puede representar un episodio real: revisa su fecha y su contexto antes
+de eliminarlo.
+
+% ---------------------------------------------------------------------
+\section{Gráficas de pronóstico}
+\label{sec:graf-pronostico}
+
+Un gráfico de evaluación debe distinguir entrenamiento y prueba, el origen
+del pronóstico y las trayectorias observada y predicha. Para un pronóstico
+puntual $\hat y_{T+h\mid T}$ con intervalo $[L_{T+h}, U_{T+h}]$, una banda
+sombreada representa la incertidumbre; sus límites deben derivarse de un
+modelo, una estimación o un procedimiento de calibración documentado.
+
+Si el intervalo pretende una cobertura marginal del 95\,\%, bajo condiciones
+adecuadas se espera que la observación futura caiga dentro de él
+aproximadamente en 95 de cada 100 repeticiones comparables. Eso no significa
+que los doce valores futuros estén \emph{simultáneamente} dentro de sus
+intervalos con probabilidad 0.95. Los intervalos de confianza para la media y
+los intervalos predictivos para una nueva observación representan cantidades
+diferentes.
+
+\begin{definicion}{Cobertura y amplitud empíricas}{cobertura}
+Dadas $H$ observaciones de prueba, la \textbf{cobertura empírica} de los
+intervalos es
+\[
+  \hat C = \frac{1}{H}\sum_{h=1}^{H}\mathbb{1}\{L_{T+h} \le y_{T+h} \le U_{T+h}\},
+\]
+y la \textbf{amplitud media} es $H^{-1}\sum_h (U_{T+h} - L_{T+h})$.
+\end{definicion}
+
+Una cobertura alta conseguida con bandas excesivamente amplias no basta para
+considerar excelente un modelo: cobertura y amplitud deben evaluarse
+conjuntamente, de preferencia en varios orígenes.
+
+\begin{ejemplo}{Cobertura y amplitud}{cobertura}
+Para las observaciones $(10, 12, 15)$ y las bandas $[8, 11]$, $[10, 14]$ y
+$[11, 14]$, calcula la cobertura y la amplitud media.
+
+\medskip\noindent\textbf{Solución.} Los dos primeros valores están dentro y
+el tercero fuera ($15 > 14$), así que $\hat C = 2/3 \approx 66.7\text{\,\%}$. La
+amplitud media es $(3 + 4 + 3)/3 = 10/3 \approx 3.33$. Tres observaciones son
+insuficientes para evaluar la calibración con precisión.
+\end{ejemplo}
+
+En el ejemplo sintético siguiente usamos 48 meses como entrenamiento y
+reservamos 12. El pronóstico estacional con corrección de sesgo es el valor de
+hace doce meses más el promedio histórico de las diferencias estacionales. La
+banda se ilustra sumando y restando 1.96 veces la desviación estándar
+histórica de esas diferencias. \emph{No es un intervalo calibrado}: la
+normalidad, la constancia de la dispersión y la adecuación del modelo no se
+han demostrado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap06/fig02_pronostico}
+  \caption{Pronóstico de doce meses con origen fijo, banda ilustrativa
+  construida solo con el entrenamiento y prueba observada. No constituye un
+  intervalo de cobertura nominal verificada.}
+  \label{fig:pronostico6}
+\end{figure}
+
+La cobertura en esta simulación concreta es $11/12 \approx 91.7\text{\,\%}$; no
+autoriza a afirmar que la banda cubra el 95\,\% de los futuros posibles.
+
+% ---------------------------------------------------------------------
+\section{Implementación de una figura de pronóstico}
+\label{sec:implementacion6}
+
+Matplotlib permite controlar ejes, escalas, colores, etiquetas y exportación
+de figuras para publicación \cite{hunter2007}. Primero se genera la serie
+autocontenida y se reserva la prueba; todas las cantidades que definen la
+banda provienen de los primeros 48 meses.
+
+\begin{codigo}[cap06\_ejemplos.py]
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+rng = np.random.default_rng(42)
+t = np.arange(60)
+s = pd.Series(40 + .45 * t + 8 * np.sin(2 * np.pi * t / 12) + rng.normal(0, 2, 60),
+              index=pd.date_range("2021-01-01", periods=60, freq="MS"))
+hist, futuro = s.iloc[:-12], s.iloc[-12:]
+err = hist.diff(12).dropna()                       # diferencias estacionales
+punto = hist.iloc[-12:].to_numpy() + err.mean()    # ingenuo estacional + sesgo
+sigma = err.std(ddof=1)
+inf, sup = punto - 1.96 * sigma, punto + 1.96 * sigma
+dentro = (futuro.to_numpy() >= inf) & (futuro.to_numpy() <= sup)
+print("sesgo medio:", round(err.mean(), 3), "| sigma:", round(sigma, 3),
+      "| cobertura:", f"{dentro.sum()}/{len(dentro)}")
+\end{codigo}
+\begin{salida}
+sesgo medio: 5.559 | sigma: 2.078 | cobertura: 11/12
+\end{salida}
+
+Después se construye la visualización:
+
+\begin{codigo}[generar\_figuras.py (simplificado)]
+fig, ax = plt.subplots()
+ax.plot(hist.index, hist, label="Entrenamiento")
+ax.plot(futuro.index, futuro, label="Prueba observada")
+ax.plot(futuro.index, punto, ls="--", label="Pronóstico")
+ax.fill_between(futuro.index, inf, sup, alpha=.2, label="Banda ilustrativa")
+ax.axvline(futuro.index[0], color="gray", ls=":")
+ax.set(xlabel="Fecha", ylabel="Nivel")
+ax.legend()
+fig.savefig("pronostico.pdf")
+\end{codigo}
+
+La figura~\ref{fig:pronostico6} se genera con
+\texttt{codigo/cap06/generar\_figuras.py}, que además aplica el estilo común
+del libro (\texttt{codigo/estilo\_figuras.py}). El eje de fechas usa los
+instantes verdaderos y la línea vertical separa los datos empleados para
+ajustar de los que solo se observaron para evaluar.
+
+% ---------------------------------------------------------------------
+\section{Diseño y comunicación científica}
+\label{sec:diseno}
+
+\begin{itemize}[itemsep=2pt]
+  \item Escribe títulos y pies que describan qué se muestra sin anticipar
+        resultados no demostrados.
+  \item Usa contrastes reconocibles en escala de grises y estilos de línea
+        distintos; no confíes únicamente en el color.
+  \item Mantén unidades y escalas comparables en los paneles que se
+        contrastan; si cambian, hazlo evidente.
+  \item Muestra faltantes y fechas de corte; no rellenes silenciosamente con
+        ceros.
+  \item Exporta PDF vectorial para figuras científicas y PNG de alta
+        resolución para materiales docentes. Evita capturas de pantalla de
+        gráficas que pueden regenerarse.
+  \item Conserva el código y los datos con los que se construyó cada
+        visualización.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Errores frecuentes y resumen}
+\label{sec:resumen6}
+
+\begin{resumen}
+\begin{itemize}[itemsep=2pt]
+  \item Las gráficas de niveles, estacionales, de rezagos y de pronóstico
+        responden a preguntas distintas.
+  \item La escala puede magnificar u ocultar diferencias; los índices base 100
+        comparan cambios relativos, no volúmenes.
+  \item Una banda no demuestra calibración por sí sola: cobertura y amplitud
+        se evalúan juntas.
+  \item Una figura reproducible distingue claramente datos observados,
+        simulaciones, ajustes y pronósticos.
+\end{itemize}
+\end{resumen}
+
+Para ampliar los gráficos de series, consulta \cite{hyndman2021}.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej6}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Cuándo utilizar línea, barra o dispersión?
+  \item ¿Por qué un eje categórico puede engañar con datos irregulares?
+  \item ¿Qué muestra una gráfica estacional que no muestra un histograma?
+  \item Distingue intervalo de confianza e intervalo predictivo.
+  \item Explica por qué una banda ancha puede tener cobertura alta y baja
+        utilidad.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Convierte $(50, 40, 60)$ a índice base 100.
+  \item \nivel{Básico} Calcula la cobertura de tres observaciones si una
+  queda fuera del intervalo.
+  \item \nivel{Básico} Calcula la amplitud media de $[1, 3]$ y $[2, 7]$.
+  \item \nivel{Básico} ¿Cuántos pares produce un diagrama de rezago tres para
+  ocho observaciones completas?
+  \item \nivel{Básico} Si $T=100$, calcula las bandas de referencia
+  aproximadas de una ACF bajo ruido blanco.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{6.1} $(100, 80, 120)$. \textbf{6.2} $2/3$. \textbf{6.3} 3.5.
+\textbf{6.4} 5. \textbf{6.5} $\pm 0.196$ (referencia puntual aproximada).\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Genera una gráfica con dos días ausentes y verifica que la línea se
+  interrumpa.
+  \item Compara la gráfica estacional antes y después de restar una tendencia
+  estimada.
+  \item Construye una gráfica de pronóstico con origen fijo, banda y métrica de
+  cobertura para la afluencia del Metro del capítulo~1.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte I}
+\label{sec:proy6}
+
+Diseña un informe exploratorio reproducible con una serie sintética inspirada
+en movilidad urbana, energía o registros epidemiológicos agregados. Debe
+especificar unidades y supuestos, construir el calendario, detectar ausencias
+y duplicados, calcular descriptivos y rezagos, representar la estacionalidad
+y separar entrenamiento de prueba. Como línea base, elige un pronóstico
+ingenuo o estacional y representa sus resultados sin confundir simulación con
+datos oficiales.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Definición del problema y documentación de datos & 20\\
+Auditoría temporal y transformaciones causales & 25\\
+Descriptivos y visualizaciones interpretables & 25\\
+Evaluación temporal de referencia & 20\\
+Reproducibilidad y comunicación de limitaciones & 10\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El entregable incluye datos o generador, cuaderno, informe con figuras y
+referencias. La colaboración se documenta con contribuciones individuales; la
+revisión debe comprobar que las transformaciones no usan datos futuros.
+
+\subsection*{Guía de entrega y comprobación}
+\begin{enumerate}[itemsep=2pt]
+  \item Presenta una pregunta verificable, la unidad de análisis y el
+        horizonte del pronóstico. Dibuja el calendario e identifica la fecha
+        de corte.
+  \item Adjunta una tabla de auditoría con filas de entrada, filas rechazadas
+        y periodos esperados, observados y faltantes. Justifica cómo se
+        trataron los ceros.
+  \item Muestra una gráfica cronológica, una gráfica de ciclos o ventanas y
+        un diagrama de rezagos. Explica una observación concreta de cada
+        figura.
+  \item Separa entrenamiento y prueba antes de ajustar cualquier escala.
+        Reporta al menos MAE y RMSE con sus unidades.
+  \item Entrega una versión ejecutable del cuaderno, una semilla fija y los
+        archivos de datos permitidos, con un procedimiento para regenerar la
+        salida.
+\end{enumerate}
+
+\begin{nota}
+\textbf{Criterio de avance.} Esta práctica es el punto de partida para la
+Parte~II y corresponde a la práctica~P1 del curso (análisis descriptivo y
+exploratorio). Un análisis que detecta patrones no demuestra su causa; un
+modelo de referencia bien evaluado será el comparador de los modelos
+estadísticos y de inteligencia artificial de las partes siguientes.
+\end{nota}

@@ -1,0 +1,52 @@
+% ---------------------------- Portada --------------------------------
+\begin{titlepage}
+\newgeometry{margin=0cm}
+\pagecolor{white}
+\begin{tikzpicture}[remember picture,overlay]
+  % Banda superior
+  \fill[azulosc] (current page.north west) rectangle ([yshift=-9.5cm]current page.north east);
+  % Serie decorativa
+  \begin{scope}[shift={([xshift=1.5cm,yshift=-8.2cm]current page.north west)}]
+    \draw[azul!70,line width=1.4pt,line join=round]
+      plot[smooth,tension=0.55] coordinates {
+      (0,0.6) (1,1.2) (2,0.8) (3,1.6) (4,1.3) (5,2.1) (6,1.7) (7,2.6)
+      (8,2.2) (9,3.1) (10,2.7) (11,3.6) (12,3.2) (13,4.1) (14,3.8) (15,4.6) (16,4.3) (17,5.1) (18,4.9)};
+    \draw[naranja,line width=1.4pt,dashed,line join=round]
+      plot[smooth,tension=0.55] coordinates {(18,4.9) (19,5.5) (20,5.2)};
+    \fill[naranja] (20,5.2) circle (3pt);
+  \end{scope}
+  % Texto del título
+  \node[anchor=north west,text width=17cm,align=left] at ([xshift=2.2cm,yshift=-11cm]current page.north west) {
+    {\sffamily\color{azul}\Large\bfseries COLECCIÓN CIENCIA DE DATOS}\\[1.4cm]
+    {\sffamily\bfseries\fontsize{38}{44}\selectfont\spaceskip=0.3em plus 0.1em\color{azulosc} Series de\\ Tiempo con\\ Python\par}\vspace{1cm}
+    {\sffamily\Large\color{texto2} Fundamentos matemáticos, modelos estadísticos,\\[1mm] inteligencia artificial y aplicaciones reales}\\[3.2cm]
+    {\sffamily\LARGE\bfseries Daniel Jiménez Alcantar}\\[2mm]
+    {\sffamily\large\color{texto2} Ciudad de México \textbar\ Diciembre de 2026}
+  };
+  % Pie
+  \fill[azul] ([yshift=1.4cm]current page.south west) rectangle (current page.south east);
+  \node[anchor=west,white] at ([xshift=2.2cm,yshift=0.7cm]current page.south west)
+    {\sffamily\small Versión 0.7 \quad\textbullet\quad Manuscrito en desarrollo};
+\end{tikzpicture}
+\end{titlepage}
+\restoregeometry
+
+% ------------------------- Página legal ------------------------------
+\thispagestyle{empty}
+\null\vfill
+\noindent\begin{minipage}{\linewidth}\small\sffamily
+\textbf{Series de Tiempo con Python.}\\
+Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y
+aplicaciones reales.\\[4pt]
+Daniel Jiménez Alcantar.\\
+Versión 0.7, diciembre de 2026.\\[8pt]
+Documento de trabajo para revisión del autor. No constituye una edición
+comercial definitiva. Los datos de los capítulos 1 a 18 son sintéticos o ejemplos
+numéricos didácticos; imitan el comportamiento de fenómenos de la Ciudad de
+México, pero no representan observaciones clínicas ni mediciones
+oficiales.\\[8pt]
+El proyecto incluye código y figuras reproducibles. Los derechos y las
+licencias del manuscrito, el software y los conjuntos de datos externos se
+definirán antes de la publicación.
+\end{minipage}
+\cleardoublepage

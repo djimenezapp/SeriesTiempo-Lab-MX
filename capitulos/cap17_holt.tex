@@ -1,0 +1,220 @@
+% =====================================================================
+%  Capítulo 17. Método de Holt
+% =====================================================================
+\chapter{Método de Holt}
+\label{cap:holt}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar el nivel y la pendiente como
+estados dinámicos, calcular pronósticos lineales y amortiguados, estimar
+parámetros con validación y reconocer el riesgo de extrapolar una tendencia
+reciente.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo continúa la práctica~P4
+\emph{Suavizamiento de series de tiempo} y retoma la tendencia determinista y
+estocástica del tema \prog{1.1.2}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Del nivel a una pendiente cambiante}
+\label{sec:holt-lineal}
+
+Un nivel único es insuficiente si una variable crece o decrece durante varios
+periodos. El método de Holt incorpora un estado $b_t$ que mide el cambio
+esperado por periodo; el trabajo original de Holt, reeditado en 2004, presentó
+el suavizamiento exponencial como estrategia para pronosticar tendencias y
+estacionalidad \cite{holt2004}.
+
+\begin{definicion}{Método de Holt lineal}{holt}
+Con parámetros $\alpha$ (nivel) y $\beta^*$ (pendiente) en $[0, 1]$:
+\begin{align*}
+  \hat y_{t\mid t-1} &= \ell_{t-1} + b_{t-1},\\
+  \ell_t &= \alpha y_t + (1 - \alpha)(\ell_{t-1} + b_{t-1}),\\
+  b_t &= \beta^*(\ell_t - \ell_{t-1}) + (1 - \beta^*)\,b_{t-1},
+\end{align*}
+y el pronóstico desde el origen $T$ es $\hat y_{T+h\mid T} = \ell_T + h\,b_T$.
+\end{definicion}
+
+El nivel combina la observación corriente con el nivel extrapolado; la
+pendiente combina el cambio del nivel suavizado con la pendiente anterior. El
+asterisco distingue este parámetro del de otras parametrizaciones de espacio de
+estados, que usan el coeficiente de la innovación. Si la pendiente es cero y se
+conserva en cero, el método se reduce a SES; un $\beta^*$ grande reacciona
+rápidamente a los cambios de pendiente, pero también al ruido.
+
+% ---------------------------------------------------------------------
+\section{Recursión en forma de innovaciones}
+\label{sec:innov17}
+
+Sea $e_t = y_t - \ell_{t-1} - b_{t-1}$. La ecuación de nivel se transforma en
+$\ell_t = \ell_{t-1} + b_{t-1} + \alpha e_t$. Al sustituir
+$\ell_t - \ell_{t-1} = b_{t-1} + \alpha e_t$ en la ecuación de pendiente,
+\begin{equation}
+  b_t = b_{t-1} + \alpha\beta^* e_t .
+  \label{eq:holt-innov}
+\end{equation}
+El coeficiente de innovación de la pendiente es $\alpha\beta^*$, no $\beta^*$
+por sí solo; esta equivalencia es útil al comparar fórmulas entre textos y
+bibliotecas.
+
+\begin{ejemplo}{Holt a mano}{holt}
+Con $\alpha = 0.5$, $\beta^* = 0.25$, $\ell_1 = 10$ y $b_1 = 2$, actualiza los
+estados con $y_2 = 13$, $y_3 = 16$ y $y_4 = 18$, y pronostica uno y dos pasos.
+
+\medskip\noindent\textbf{Solución.} En el segundo periodo la predicción es 12 y
+la innovación 1: $\ell_2 = 12 + 0.5 = 12.5$ y
+$b_2 = 2 + 0.5(0.25)(1) = 2.125$. El tercer periodo se pronostica en 14.625, su
+error es 1.375, el nivel actualizado es 15.3125 y la pendiente sube a 2.296875.
+\begin{center}\small
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+$t$ & $y_t$ & Pronóstico & Nivel & Pendiente\\
+\midrule
+1 & 10 & --      & 10.0000 & 2.0000\\
+2 & 13 & 12.0000 & 12.5000 & 2.1250\\
+3 & 16 & 14.6250 & 15.3125 & 2.2969\\
+4 & 18 & 17.6094 & 17.8047 & 2.3457\\
+\bottomrule
+\end{tabular}
+\end{center}
+Desde $T = 4$, el pronóstico a un paso es $17.8047 + 2.3457 \approx 20.1504$ y
+a dos pasos, 22.4961. El estado produce una recta de predicción cuyo intercepto
+en el origen es el último nivel.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Tendencia amortiguada}
+\label{sec:amortiguada}
+
+En muchos fenómenos el aumento reciente no continuará indefinidamente. La
+forma amortiguada de Holt incorpora $0 < \phi \le 1$:
+\begin{align}
+  \ell_t &= \alpha y_t + (1-\alpha)(\ell_{t-1} + \phi b_{t-1}),\nonumber\\
+  b_t &= \beta^*(\ell_t - \ell_{t-1}) + (1-\beta^*)\,\phi\, b_{t-1},\nonumber\\
+  \hat y_{T+h\mid T} &= \ell_T + b_T\sum_{j=1}^{h}\phi^j .
+  \label{eq:amortiguado}
+\end{align}
+Para $\phi = 1$ se recupera el modelo lineal. Para $0 < \phi < 1$, la suma
+geométrica vale $\phi(1-\phi^h)/(1-\phi)$ y su límite es $\phi/(1-\phi)$. La
+amortiguación evita prolongar una pendiente indefinidamente, pero no garantiza
+que las predicciones sean apropiadas para todos los problemas.
+
+\begin{ejemplo}{Pronóstico amortiguado}{amortiguado}
+Con $\ell_T = 100$, $b_T = 4$ y $\phi = 0.8$, calcula el pronóstico a tres pasos
+y el nivel límite.
+
+\medskip\noindent\textbf{Solución.} $100 + 4(0.8 + 0.64 + 0.512) = 107.808$;
+sin amortiguación sería 112. A horizonte infinito, el término de tendencia
+converge a $4 \times 0.8/0.2 = 16$, y el nivel límite es 116. Esta convergencia
+se refiere al pronóstico puntual condicionado al estado actual, no a cada
+trayectoria aleatoria.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Inicialización, incertidumbre y elección}
+\label{sec:incertidumbre17}
+
+La pendiente inicial puede estimarse con diferencias de los primeros puntos,
+una recta local o una optimización de parámetros y estados; una diferencia
+aislada es sensible al ruido. En nuestra práctica, $\ell_1 = y_1$ y
+$b_1 = y_2 - y_1$. Como la pendiente usa $y_2$, la primera predicción interna
+no es una evaluación genuina; el protocolo de validación pronostica un bloque
+posterior a toda la inicialización.
+
+Bajo el modelo de innovaciones aditivas del Holt no amortiguado, con estado y
+parámetros conocidos y errores independientes de varianza $\sigma^2$, una
+innovación futura en $T+j$ cambia el nivel en $\alpha\varepsilon_{T+j}$ y la
+pendiente en $\alpha\beta^*\varepsilon_{T+j}$; su contribución a la
+observación en $T+h$, para $j < h$, es
+$\alpha[1 + (h-j)\beta^*]\,\varepsilon_{T+j}$. Por lo tanto,
+\begin{equation}
+  \Var(Y_{T+h} - \hat y_{T+h\mid T}) =
+  \sigma^2\Big[1 + \alpha^2\sum_{k=1}^{h-1}(1 + k\beta^*)^2\Big],
+  \label{eq:var-holt}
+\end{equation}
+que crece más rápido cuando la pendiente se actualiza. No incorpora la
+incertidumbre de estimación, las rupturas ni la estacionalidad residual; el
+modelo amortiguado tiene otra propagación de errores.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:python17}
+
+Se comparan $\alpha \in \{0.2, 0.5, 0.8\}$, $\beta^* \in \{0.1, 0.3, 0.6\}$ y
+$\phi \in \{1, 0.9\}$, y se selecciona por MAE en el bloque de validación.
+
+\begin{codigo}[metodos\_clasicos.py]
+def holt(x, h, a, b, phi=1.0):
+    nivel, pendiente = x[0], x[1] - x[0]
+    for valor in x[1:]:
+        previo = nivel
+        nivel = a * valor + (1 - a) * (nivel + phi * pendiente)
+        pendiente = b * (nivel - previo) + (1 - b) * phi * pendiente
+    return nivel + pendiente * np.cumsum(phi ** np.arange(1, h + 1))
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap17/fig01_holt}
+  \caption{Holt lineal elegido en la rejilla con $\phi = 1$ y la opción elegida
+  en la rejilla completa con amortiguación.}
+  \label{fig:holt}
+\end{figure}
+
+La rejilla lineal ($\phi = 1$) selecciona $(\alpha, \beta^*, \phi) =
+(0.2, 0.1, 1)$ y produce MAE 6.935 en la prueba. La rejilla completa
+selecciona $(0.8, 0.6, 0.9)$ y obtiene MAE 7.811, peor que su alternativa
+lineal. La discrepancia no es un error de cálculo: la elección en validación
+puede no generalizar, sobre todo con una serie estacional que Holt no modela.
+No se cambia la elección después de ver la prueba; lo que corresponde es
+considerar el patrón anual con otro modelo (capítulo~18).
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej17}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue nivel y pendiente.
+  \item Explica la diferencia con una regresión de pendiente fija.
+  \item ¿Cuándo se reduce Holt a SES?
+  \item Deduce la forma de corrección del estado de pendiente.
+  \item ¿Por qué una opción seleccionada en validación puede fallar en la
+        prueba?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Con nivel 20 y pendiente 3, pronostica a cuatro pasos.
+  \item \nivel{Intermedio} Desde nivel 20 y pendiente 3, actualiza ambos
+  estados con $y = 25$, $\alpha = 0.5$ y $\beta^* = 0.4$.
+  \item \nivel{Básico} Calcula el pronóstico amortiguado a dos pasos con nivel
+  20, pendiente 3 y $\phi = 0.9$.
+  \item \nivel{Básico} Calcula el límite del caso anterior.
+  \item \nivel{Intermedio} Con $h = 2$, $\sigma^2 = 4$, $\alpha = 0.5$ y
+  $\beta^* = 0.2$, calcula la varianza no amortiguada.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{17.1} 32. \textbf{17.2} Pronóstico 23, error 2; nivel 24 y
+pendiente 3.4. \textbf{17.3} 25.13. \textbf{17.4} 47.
+\textbf{17.5} $4[1 + 0.25(1.2)^2] = 5.44$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula una tendencia que se estabiliza y compara Holt lineal y
+  amortiguado.
+  \item Compara dos inicializaciones de la pendiente.
+  \item Evalúa Holt en varios orígenes para comprender su variabilidad.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy17}
+
+Crea una serie de demanda ascendente con un cambio de pendiente y ruido.
+Compara SES, deriva, Holt y tendencia amortiguada. Identifica cuándo conviene
+dejar de extrapolar el crecimiento y explica qué evidencia existe antes del
+origen.

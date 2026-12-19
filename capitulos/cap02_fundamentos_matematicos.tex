@@ -1,0 +1,349 @@
+% =====================================================================
+%  Capítulo 2. Fundamentos matemáticos
+% =====================================================================
+\chapter{Fundamentos matemáticos}
+\label{cap:matematicas}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar una serie mediante vectores y
+funciones; trabajar con sumatorias, rezagos, diferencias, logaritmos y
+ventanas; deducir el estimador de mínimos cuadrados; distinguir operaciones
+causales de transformaciones que requieren datos futuros, e implementar los
+cálculos con Python.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo reúne las herramientas que se usan en
+toda la Unidad~I y en la Unidad~II (operadores de rezago y diferencia,
+ventanas y regresión). No corresponde a un contenido específico del programa,
+sino a sus antecedentes.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Funciones, vectores e índices}
+\label{sec:vectores}
+
+Una serie discreta de longitud $T$ puede escribirse como la sucesión
+$(y_1,\dots,y_T)$ o como el vector columna $\bm{y}\in\mathbb{R}^T$. Para una
+frecuencia diaria, la separación entre observaciones es un día; si la
+frecuencia es mensual, la separación de calendario no equivale a un número
+fijo de segundos. El índice $t$ identifica la posición en el calendario
+elegido.
+
+Una función determinista $f(t)$ asigna a cada instante un valor conocido por
+su regla. Por ejemplo, $f(t)=10+2t$ aumenta dos unidades por periodo. En un
+modelo estadístico, el fenómeno observado puede describirse como
+$Y_t = f(t) + \varepsilon_t$: la parte que no capturamos se representa
+mediante una variable aleatoria. Las mayúsculas se reservan para variables
+aleatorias y las minúsculas para valores observados.
+
+Las operaciones con vectores son especialmente útiles al comparar una
+predicción $\hat{\bm{y}}$ con las observaciones. Si
+$\bm{e} = \bm{y} - \hat{\bm{y}}$, su producto interno y sus normas son
+\begin{equation}
+  \langle \bm{a}, \bm{b}\rangle = \sum_{i=1}^{T} a_i b_i, \qquad
+  \|\bm{e}\|_1 = \sum_{i=1}^{T} |e_i|, \qquad
+  \|\bm{e}\|_2 = \sqrt{\sum_{i=1}^{T} e_i^2}.
+  \label{eq:normas}
+\end{equation}
+De ellas se deducen el MAE y el RMSE dividiendo, respectivamente, entre $T$
+y entre $\sqrt{T}$. Una norma mide magnitud, no dirección; por eso, en el
+MAE, los errores de signo opuesto no se cancelan.
+
+% ---------------------------------------------------------------------
+\section{Sumatorias y operadores temporales}
+\label{sec:operadores}
+
+La media de una sucesión es $\bar y = T^{-1}\sum_{t=1}^{T} y_t$. La
+\textbf{suma acumulada} $C_t = \sum_{i=1}^{t} y_i$ es apropiada para flujos,
+como ventas o casos nuevos, si las unidades y las fechas no se superponen. Su
+diferencia recupera los incrementos:
+\[
+  C_t - C_{t-1} = y_t, \qquad C_0 = 0 .
+\]
+
+\begin{definicion}{Operadores de rezago y de diferencia}{operadores}
+El \textbf{operador de rezago} $B$ (en algunos textos, $L$) actúa como
+$B y_t = y_{t-1}$ y $B^k y_t = y_{t-k}$. La \textbf{primera diferencia} es
+$\Delta y_t = (1-B)\,y_t = y_t - y_{t-1}$. Aplicarla dos veces produce
+\[
+  \Delta^2 y_t = (1-B)^2 y_t = y_t - 2y_{t-1} + y_{t-2}.
+\]
+La \textbf{diferencia estacional} de orden uno y periodo $m$ es
+$(1-B^m)\,y_t = y_t - y_{t-m}$.
+\end{definicion}
+
+Los operadores se manipulan como polinomios: $(1-0.5B)\,y_t = y_t -
+0.5\,y_{t-1}$, y la caminata aleatoria del capítulo~1 se escribe
+$(1-B)\,Y_t = \varepsilon_t$.
+
+\begin{cuidado}
+No confundas la diferencia estacional con una diferencia de orden $m$:
+$(1-B^2)\,y_t = y_t - y_{t-2}$, mientras que
+$(1-B)^2 y_t = y_t - 2y_{t-1} + y_{t-2}$.
+\end{cuidado}
+
+\begin{ejemplo}{Tendencia y diferencias}{diferencias}
+Para $\bm{y} = (10, 12, 15, 18, 20, 22, 25, 28)$ calcula la primera y la
+segunda diferencia y la diferencia estacional con $m=3$.
+
+\medskip\noindent\textbf{Solución.}
+\begin{center}\small
+\begin{tabular}{@{}l *{8}{r}@{}}
+\toprule
+$t$                 & 1  & 2  & 3  & 4  & 5  & 6  & 7  & 8 \\
+\midrule
+$y_t$               & 10 & 12 & 15 & 18 & 20 & 22 & 25 & 28\\
+$\Delta y_t$        & -- & 2  & 3  & 3  & 2  & 2  & 3  & 3 \\
+$\Delta^2 y_t$      & -- & -- & 1  & 0  & $-1$ & 0 & 1  & 0 \\
+$(1-B^3)\,y_t$      & -- & -- & -- & 8  & 8  & 7  & 7  & 8 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Por ejemplo, $\Delta^2 y_5 = \Delta y_5 - \Delta y_4 = 2 - 3 = -1$ y
+$(1-B^3)\,y_4 = 18 - 10 = 8$. El primer valor de cada transformación
+requiere historia previa: no debe completarse con un cero artificial.
+\end{ejemplo}
+
+La regla $\Delta(at+b) = a$ permite eliminar algebraicamente una tendencia
+lineal determinista. Para una tendencia cuadrática, la segunda diferencia es
+constante: si $y_t = at^2 + bt + c$, entonces $\Delta^2 y_t = 2a$. Esta
+propiedad no demuestra que una serie real diferenciada sea estacionaria: la
+variación de los errores y los cambios de régimen también importan.
+
+% ---------------------------------------------------------------------
+\section{Tasas de cambio y logaritmos}
+\label{sec:tasas}
+
+Si $y_t>0$ y $y_{t-1}>0$, los retornos simple y logarítmico son
+\begin{equation}
+  r_t = \frac{y_t - y_{t-1}}{y_{t-1}}, \qquad
+  g_t = \ln y_t - \ln y_{t-1},
+  \label{eq:retornos2}
+\end{equation}
+y se cumple $1 + r_t = \exp(g_t)$.
+
+\begin{ejemplo}{Retornos acumulados}{retornos}
+Una serie pasa de 10 a 12 y luego a 15. Calcula los retornos simples, el
+retorno acumulado y la suma de los retornos logarítmicos.
+
+\medskip\noindent\textbf{Solución.} Los retornos simples son
+$12/10 - 1 = 0.20$ y $15/12 - 1 = 0.25$. El retorno acumulado es
+\[
+  (1+0.20)(1+0.25) - 1 = 0.50,
+\]
+no $0.20 + 0.25 = 0.45$. Los retornos logarítmicos, en cambio, sí se suman:
+$\ln 1.2 + \ln 1.25 = \ln 1.5 \approx 0.4055$.
+\end{ejemplo}
+
+Cuando el cambio es pequeño, $\ln(1+r) \approx r$ por la expansión alrededor
+de cero, pero la aproximación pierde precisión al crecer $|r|$.
+
+\begin{cuidado}
+\textbf{Dominio de la transformación.} No apliques logaritmo a valores nulos
+o negativos. Agregar una constante modifica el significado del retorno. Si
+una variable contiene ceros legítimos, utiliza una transformación compatible
+con el problema o un modelo que admita ese dominio.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Convolución y ventanas}
+\label{sec:convolucion}
+
+\begin{definicion}{Filtro lineal causal}{filtro-causal}
+Un \textbf{filtro lineal causal} de longitud $m$ con pesos
+$w_0,\dots,w_{m-1}$ produce
+\[
+  z_t = \sum_{j=0}^{m-1} w_j\, y_{t-j}.
+\]
+Con pesos $w_j = 1/m$ se obtiene el \textbf{promedio móvil simple}.
+\end{definicion}
+
+Con $m=3$ y la serie anterior,
+\[
+  z_3 = \frac{10+12+15}{3} = 12.3333, \qquad
+  z_4 = \frac{12+15+18}{3} = 15 .
+\]
+Si los pesos son no negativos y suman uno, el resultado queda entre el mínimo
+y el máximo de la ventana. En un promedio ponderado, asignar mayor peso a los
+periodos recientes puede reducir el retraso respecto de cambios bruscos, a
+cambio de menor suavidad. Los filtros lineales se estudian con detalle en el
+capítulo~35 \prog{3.4.1}.
+
+Una ventana \textbf{centrada} de tres periodos utiliza $y_{t-1}$, $y_t$ y
+$y_{t+1}$. Es útil para describir una serie histórica, pero requiere el valor
+futuro $y_{t+1}$. Si el objetivo es pronosticar $y_t$, incluso la media causal
+que contiene $y_t$ es inadmisible como característica: debe emplearse la
+ventana desplazada, con $t-1$ y anteriores.
+
+% ---------------------------------------------------------------------
+\section{Álgebra lineal y regresión temporal}
+\label{sec:mco}
+
+El modelo lineal $\hat y_t = \beta_0 + \beta_1 t$ equivale a
+$\hat{\bm{y}} = \bm{X}\bm{\beta}$, donde
+\[
+  \bm{X} = \begin{pmatrix} 1 & 1\\ 1 & 2\\ \vdots & \vdots\\ 1 & T \end{pmatrix},
+  \qquad
+  \bm{\beta} = \begin{pmatrix}\beta_0\\ \beta_1\end{pmatrix}.
+\]
+El método de \textbf{mínimos cuadrados} minimiza
+$S(\bm\beta) = \|\bm{y} - \bm{X}\bm\beta\|_2^2$. Al expandir el producto,
+\[
+  S = \bm{y}^\top\bm{y} - 2\bm\beta^\top\bm{X}^\top\bm{y}
+      + \bm\beta^\top\bm{X}^\top\bm{X}\bm\beta, \qquad
+  \nabla S = -2\bm{X}^\top\bm{y} + 2\bm{X}^\top\bm{X}\bm\beta .
+\]
+Igualando el gradiente a cero se obtienen las \textbf{ecuaciones normales}
+\begin{equation}
+  \bm{X}^\top\bm{X}\,\hat{\bm\beta} = \bm{X}^\top\bm{y}.
+  \label{eq:normales}
+\end{equation}
+Si las columnas de $\bm{X}$ son linealmente independientes,
+$\bm{X}^\top\bm{X}$ es definida positiva, la solución es única y puede
+escribirse como $\hat{\bm\beta} = (\bm{X}^\top\bm{X})^{-1}\bm{X}^\top\bm{y}$.
+En cómputo es preferible usar un solucionador de mínimos cuadrados, sin formar
+explícitamente la inversa, por estabilidad numérica. La ecuación normal
+implica que los residuos son ortogonales a las columnas de $\bm{X}$:
+$\bm{X}^\top\bm{e} = \bm{0}$.
+
+\begin{ejemplo}{Ajuste de una recta}{recta}
+Ajusta por mínimos cuadrados la recta $\hat y_t = \beta_0 + \beta_1 t$ a la
+serie de ocho valores y extrapola a $t=9$.
+
+\medskip\noindent\textbf{Solución.} Se tiene $\sum t = 36$,
+$\sum t^2 = 204$, $\sum y_t = 150$ y
+$\sum t y_t = 10 + 24 + 45 + 72 + 100 + 132 + 175 + 224 = 782$. Las
+ecuaciones normales son
+\[
+  \begin{pmatrix} 8 & 36\\ 36 & 204\end{pmatrix}
+  \begin{pmatrix}\hat\beta_0\\ \hat\beta_1\end{pmatrix}
+  = \begin{pmatrix} 150\\ 782\end{pmatrix}.
+\]
+Por la regla de Cramer,
+\[
+  \hat\beta_1 = \frac{8(782) - 36(150)}{8(204) - 36^2} = \frac{856}{336} = 2.5476,
+  \qquad
+  \hat\beta_0 = \frac{150 - 36(2.5476)}{8} = 7.2857 .
+\]
+El ajuste en $t=1$ es $9.8333$, con residuo $0.1667$. La suma de cuadrados
+residual es aproximadamente $0.9048$. La extrapolación a $t=9$ es
+$7.2857 + 9(2.5476) = 30.2143$; presupone que la relación lineal se mantendrá.
+Un residuo pequeño dentro de muestra no garantiza un buen pronóstico.
+\end{ejemplo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap02/fig01_recta}
+  \caption{Recta estimada y residuos verticales (en naranja) para las ocho
+  observaciones didácticas.}
+  \label{fig:recta}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Implementación en Python}
+\label{sec:python2}
+
+\begin{codigo}[cap02\_ejemplos.py]
+import numpy as np
+y = np.array([10, 12, 15, 18, 20, 22, 25, 28])
+print("primera:", np.diff(y))
+print("segunda:", np.diff(y, n=2))
+print("estacional m=3:", y[3:] - y[:-3])
+
+t = np.arange(1, len(y) + 1)
+X = np.column_stack((np.ones(len(t)), t))
+beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+res = y - X @ beta
+print(beta.round(4), round(res @ res, 4))
+print(np.convolve(y, np.ones(3) / 3, "valid").round(4))
+assert np.allclose(X.T @ res, 0)          # ortogonalidad de los residuos
+\end{codigo}
+\begin{salida}
+primera: [2 3 3 2 2 3 3]
+segunda: [ 1  0 -1  0  1  0]
+estacional m=3: [8 8 7 7 8]
+[7.2857 2.5476] 0.9048
+[12.3333 15.     17.6667 20.     22.3333 25.    ]
+\end{salida}
+
+El producto matricial reproduce las ecuaciones normales y la última línea
+verifica la ortogonalidad. El filtro devuelve seis ventanas válidas. El script
+\texttt{codigo/cap02/cap02\_ejemplos.py} también calcula los retornos del
+ejemplo~\ref{ej:retornos}, y \texttt{generar\_figuras.py} produce la
+figura~\ref{fig:recta}. NumPy permite representar vectores y ejecutar
+operaciones numéricas sin bucles explícitos.
+
+% ---------------------------------------------------------------------
+\section{Resumen y errores frecuentes}
+\label{sec:resumen2}
+
+\begin{resumen}
+\begin{itemize}[itemsep=2pt]
+  \item Una serie puede tratarse como vector; las normas $\ell_1$ y $\ell_2$
+        de los errores conducen al MAE y al RMSE.
+  \item Los operadores $B$ y $\Delta = 1-B$ se manipulan como polinomios.
+        $(1-B)^2$ y $(1-B^2)$ son operaciones distintas.
+  \item Una diferencia elimina ciertos patrones deterministas, pero no
+        garantiza estacionariedad.
+  \item Los retornos logarítmicos se suman en el tiempo; los simples se
+        componen.
+  \item Una ventana es causal respecto de un instante si no usa el futuro;
+        como característica para predecir ese instante, tampoco debe incluir
+        la respuesta.
+  \item La regresión requiere distinguir ajuste de extrapolación. La buena
+        práctica numérica evita inversas explícitas y comprueba dimensiones y
+        residuos.
+\end{itemize}
+\end{resumen}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej2}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica por qué el MAE no permite la cancelación de errores.
+  \item Distingue $(1-B)^2$ y $(1-B^2)$ con un ejemplo.
+  \item ¿Cuándo se pueden sumar retornos logarítmicos?
+  \item ¿Por qué una ventana centrada no es válida para pronóstico en línea?
+  \item Interpreta $\bm{X}^\top\bm{e} = \bm{0}$.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Para $(4, 9, 16, 25)$, calcula las diferencias de primer
+  y segundo orden.
+  \item \nivel{Básico} Evalúa el cambio porcentual de 80 a 100 y luego a 90, y
+  el cambio acumulado.
+  \item \nivel{Básico} Calcula la media móvil de tres periodos de
+  $(3, 4, 9, 12, 15)$.
+  \item \nivel{Intermedio} Resuelve por ecuaciones normales la recta para
+  $t = (1, 2, 3)$ y $y = (2, 4, 6)$.
+  \item \nivel{Intermedio} Para errores $(2, -1, 3)$, calcula MAE y RMSE.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{2.1} $(5, 7, 9)$ y $(2, 2)$. \textbf{2.2} 25\,\%, $-10$\,\%;
+acumulado 12.5\,\%. \textbf{2.3} $16/3$, $25/3$, 12. \textbf{2.4} Intercepto
+cero y pendiente dos. \textbf{2.5} MAE 2 y RMSE $\sqrt{14/3} \approx 2.160$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Genera $t^2$ para $t = 1, \dots, 20$ y verifica que la segunda
+  diferencia es constante.
+  \item Compara dos ventanas de longitud 5 con pesos uniformes y decrecientes;
+  grafica sus resultados sobre la serie del laboratorio del capítulo~1.
+  \item Ajusta una recta a cinco observaciones y reserva las siguientes tres
+  para prueba; reporta MAE y RMSE de la extrapolación.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy2}
+
+Construye una serie sintética con una tendencia cuadrática y una oscilación
+periódica. Compara primera diferencia, segunda diferencia, promedio móvil y
+regresión lineal. Entrega una tabla de valores iniciales, código, gráficas y
+un análisis que diferencie descripción y predicción. Usa
+\cite{shumway2017} y \cite{hyndman2021} como referencia conceptual.

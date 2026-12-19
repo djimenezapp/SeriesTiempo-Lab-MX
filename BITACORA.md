@@ -1,0 +1,93 @@
+# Bitácora del proyecto
+
+## v0.7 — 19 dic 2026
+Se integra la Parte III (caps. 13–18) desde la v0.6 del autor (196 pp., caps. 1–30; caps. 1–24 idénticos a su v0.5).
+- Todos los métodos de la Parte III en un solo módulo: `codigo/parte3/metodos_clasicos.py` (protocolo común, semilla 13)
+  y `codigo/parte3/generar_figuras.py`.
+- Ejemplos a mano y autocontroles verificados: todos correctos. Corrección: en el cap. 14 el original decía "s = 0.9";
+  lo correcto es s² = 0.9 (el error estándar predictivo 1.5 y el intervalo (12.05, 24.95) sí eran correctos).
+- La semilla del autor no estaba disponible: la tabla comparativa (cap. 18) y los MAE citados en los caps. 13–17 son los
+  que produce el módulo. Los hiperparámetros elegidos coinciden con los del autor (SMA w = 12, EMA 0.2, Holt (0.2, 0.1, 1)
+  y (0.8, 0.6, 0.9), HW (0.2, 0.1, 0.6)) salvo SES, que aquí elige α = 1 (= ingenuo); se reescribió esa interpretación.
+  Con estos datos gana la regresión armónica (MAE 2.151), seguida de HW aditivo (2.252).
+- Bibliografía: Gardner (1985), Holt (2004), Hyndman et al. (2002), Winters (1960).
+- Pendiente: Parte IV (caps. 19–24) y caps. 25–30 de la v0.6 del autor.
+
+## v0.6 — 19 dic 2026
+Se integra la Parte II (caps. 7–12) de la v0.5 del autor (159 pp., caps. 1–24), reconstruida desde el PDF (sin fuente LaTeX).
+- Caps. 1–6 de la v0.5 del autor son idénticos a los de su v0.2: no hubo cambios que integrar.
+- Texto del autor conservado y adaptado al diseño; notación ln, B; etiquetas del temario:
+  cap. 7 → 1.1/1.1.2; cap. 8 → 1.1.2 y anticipo 3.1; cap. 9 → 1.2.1/1.2.2 (preparación); cap. 10 → 1.1.4;
+  cap. 11 → 1.2, 1.2.1–1.2.4; cap. 12 → 1.1.3, 1.1.5, 1.2.4 y anticipo 2.1.
+- Agregado para cubrir el programa (1.2.2 y 1.2.4): sección "Rupturas en la media y homocedasticidad" en el cap. 11
+  (prueba de Chow con ejemplo a mano, Goldfeld–Quandt, ejercicio 11.7) y párrafo sobre por qué importa la estacionariedad (1.2.3).
+- Verificación con código (`codigo/cap07`–`cap12`): todos los ejemplos y autocontroles coinciden, salvo:
+  * cap. 12, PACF de orden 2 del MA(1) con θ = 0.7: el valor correcto es −0.2832 (el original decía −0.2834).
+  * cap. 11, tabla Monte Carlo: los valores críticos (−2.934, 0.446, −2.967) se reproducen exactamente, pero las trayectorias
+    evaluadas y el crítico KPSS del AR(0.6) no (el script completo del autor no estaba disponible). Se reportan los resultados
+    reales de `cap11_ejemplos.py` (críticos KPSS AR 0.63; AR y caminata con lecturas concordantes) y se reescribió la interpretación.
+  * cap. 12, Ljung–Box simulado: se reportan los valores reales del script (Q = 538.46 y 11.41).
+- Figuras nuevas con la paleta del libro (`codigo/capNN/generar_figuras.py`).
+- Bibliografía: Box y Cox (1964), Cleveland et al. (1990), Dickey y Fuller (1979), KPSS (1992), Ljung y Box (1978), Phillips y Perron (1988).
+- Pendiente: Parte III (caps. 13–18) y Parte IV (caps. 19–24) de la v0.5 del autor.
+
+## v0.5 — 18 dic 2026
+Se integran los capítulos 2–6 de la v0.2 del autor (Parte I completa) al proyecto LaTeX.
+- Texto del autor conservado; se adaptó al diseño (definiciones, ejemplos resueltos, ¡Cuidado!, resumen) y a la notación del libro
+  (ln en lugar de log; B como operador de rezago con L como alternativa).
+- Etiquetas del temario ESCOM: cap. 3 → 1.1.2 (y anticipos 1.1.4, 1.2.3, 2.1.1); cap. 4 → 1.1.3; cap. 5 → apoyo a 1.1; cap. 6 → 1.1.1.
+- Todos los cálculos de los ejemplos y autocontroles se verificaron con código (`codigo/capNN/capNN_ejemplos.py`); las salidas del libro son las reales.
+- Figuras regeneradas con la paleta del libro (`codigo/capNN/generar_figuras.py`, estilo común en `codigo/estilo_figuras.py`);
+  las etiquetas de la figura de pronóstico pasan del inglés al español.
+- Bibliografía: se agregan Hunter (2007) y McKinney (2010).
+- El cap. 1 de la v0.2 del autor es igual al de la v0.1; se conserva el cap. 1 fusionado de la v0.4.
+
+## v0.4 — 18 dic 2026
+Temario oficial de la UA (lámina 9 de las diapositivas) integrado al cuerpo del libro.
+- Índice maestro detallado: bajo cada uno de los 67 capítulos se listan sus temas previstos; los 30 contenidos del programa
+  (1.1 a 3.4.3) aparecen con su numeración y redacción originales y la etiqueta \prog{x.y.z}. Cada contenido está asignado
+  a un solo capítulo principal (verificado por `codigo/generar_indice_maestro.py`).
+- Guía de la UA: tabla con horas T / P / AA por tema (totales 54 / 27 / 24; 3.2 y 3.3 comparten 3.0 / 1.5 / 3.0).
+- Cap. 1: etiquetas "Temario ESCOM" al inicio de las secciones que trabajan 1.1, 1.1.1, 1.1.2 y 1.1.4.
+- Para regenerar el índice maestro: `python codigo/generar_indice_maestro.py` (escribe frontmatter/plan_de_la_obra.tex).
+
+## v0.3 — 18 dic 2026
+Se incorporan las diapositivas del curso "Análisis de series de tiempo" (ESCOM, 24-25/2, 521 láminas) y el programa oficial de la UA.
+- Nueva sección `frontmatter/programa_escom.tex`: datos generales de la UA (Lic. en Ciencia de Datos, VI semestre; 54 h T + 27 h P + 24 h AA),
+  tabla de correspondencia subtema → capítulo para las tres unidades, ruta semanal por unidad, prácticas (P1, P3, P4 del curso; P2, P5–P8 propuestas),
+  esquema de evaluación del autor y evaluación diagnóstica.
+- Títulos ampliados (misma numeración) para cubrir el programa: cap. 11 (+ pruebas de ruptura), cap. 25 (+ regresión con retraso),
+  cap. 38 (+ espectros cruzados), cap. 40 (+ extracción de señales).
+- Se retira la "ruta sugerida" anterior del índice maestro (la sustituye la guía).
+- Cap. 1: recuadro de correspondencia con el programa; definiciones económica/matemática y ejemplos (ventas, bolsa, señales del cuerpo, sismos);
+  estrategia Box–Jenkins (1970) con diagrama; enfoques descriptivo/inferencial y pasado/presente/futuro; componentes sistemáticos (nivel, tendencia,
+  estacionalidad) y no sistemático; tabla de nueve tipos de series; diagrama de las 5 etapas del análisis y las 5 decisiones de recolección
+  (faltantes, espaciamiento, extremos, horizonte, partición).
+- Material de las diapositivas para capítulos futuros: pruebas DF/ADF/PP/KPSS (lám. 114–135), prácticas 3 y 4 (136–160), operador diferencial
+  y ecuaciones en diferencia (97–113, 197–), AR/MA/ARIMA/ARMAX (174–300), ACF/PACF y homocedasticidad (333–365), periodicidad y FFT (420–449),
+  filtros espectrales paramétricos (450–492), Wiener/Kalman/HP (493–520).
+
+## v0.2 — 18 dic 2026
+Fusión de dos versiones:
+- **v0.1 del autor** (índice maestro de 67 capítulos en 10 partes; cap. 1 "Introducción e historia").
+- **Borrador de diseño** (28 capítulos; estilo LaTeX con recuadros, datos simulados de la CDMX, figuras y código).
+
+Decisiones:
+- Se adopta el **índice maestro de 67 capítulos** de la v0.1 (numeración estable).
+- Se adopta el **diseño LaTeX** del borrador (estilo `estilo/seriesdetiempo.sty`).
+- El **cap. 1** combina ambos: historia, notación, contrato de datos, pronóstico, MAE/RMSE/MASE,
+  errores frecuentes, preguntas y rúbrica (v0.1) + componentes aditivo/multiplicativo,
+  ejemplos de inflación y caminata aleatoria, contexto México, datos simulados y laboratorio (borrador).
+- La serie mensual del laboratorio (semilla 42) es la misma de la figura de componentes.
+- Licencias: se definirán antes de la publicación (texto de la v0.1).
+
+Material retirado del cap. 1 y guardado para capítulos posteriores
+(`capitulos/reservado/material_cap01_v01.tex`, no se compila):
+- Momentos de un proceso → caps. 3 y 11.
+- Autocorrelación muestral calculada a mano (serie de 10 trimestres, r1 = 0.598, r2 = 0.438) y medias móviles → caps. 12 y 15.
+  La figura correspondiente se regenera con `fig_ejemplo_mano()` en `codigo/cap01/generar_figuras.py`.
+- Operadores de rezago L, diferencia ∇ y diferencia estacional ∇s, con ejemplo a mano → caps. 2 y 19–22.
+- Ejercicios de ACF a mano, desarrollo de polinomios en L, tendencia lineal diferenciada y MA(1).
+
+## v0.1 — dic 2026
+Versión del autor: índice maestro y cap. 1.

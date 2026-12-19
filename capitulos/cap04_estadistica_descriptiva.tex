@@ -1,0 +1,331 @@
+% =====================================================================
+%  Capítulo 4. Estadística descriptiva temporal
+% =====================================================================
+\chapter{Estadística descriptiva temporal}
+\label{cap:descriptiva}
+
+\begin{objetivos}
+Al terminar este capítulo podrás calcular medidas de localización,
+dispersión y posición; distinguir la varianza muestral de la autocovarianza;
+analizar ventanas móviles y resúmenes por calendario, e interpretar una
+autocorrelación descriptiva sin atribuirle causalidad.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{1.1.3} \emph{Medidas
+de dependencia} en su versión descriptiva (sección~\ref{sec:acf-desc}). La
+estimación formal de la correlación \prog{1.1.5} y sus bandas de
+significancia se estudian en el capítulo~12.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Estadística descriptiva y orden temporal}
+\label{sec:desc-orden}
+
+El análisis exploratorio combina resúmenes numéricos con gráficos que
+conservan el orden de observación. Un promedio de temperaturas resume el
+nivel, pero no distingue una semana de calentamiento de una de enfriamiento;
+para ello se necesitan diferencias, gráficos en orden temporal y ventanas.
+
+La población de interés puede abarcar un periodo histórico completo o un
+proceso que produce observaciones potencialmente futuras. Cuando se describe
+un registro finito, es legítimo usar la varianza con denominador $T$; cuando
+se pretende estimar una varianza bajo muestreo i.i.d., suele emplearse $T-1$.
+Si los datos tienen dependencia serial, la corrección por $T-1$ no garantiza
+insesgamiento respecto de la varianza del proceso.
+
+% ---------------------------------------------------------------------
+\section{Localización y dispersión}
+\label{sec:localizacion}
+
+Para una serie de $T$ observaciones completas,
+\begin{equation}
+  \bar y = \frac{1}{T}\sum_{t=1}^{T} y_t, \qquad
+  s^2 = \frac{1}{T-1}\sum_{t=1}^{T}(y_t - \bar y)^2, \qquad
+  s = \sqrt{s^2}.
+  \label{eq:media-var}
+\end{equation}
+La \textbf{mediana} divide los valores ordenados en dos mitades. La media es
+sensible a observaciones extremas; la mediana es más robusta. El
+\textbf{rango intercuartílico} $\mathrm{IQR} = Q_3 - Q_1$ resume la
+dispersión central. Los programas implementan distintos algoritmos de
+cuantiles, especialmente relevantes en muestras pequeñas, por lo que conviene
+especificar el método.
+
+La \textbf{desviación absoluta mediana} (MAD, sin escalar) es
+$\operatorname{mediana}(|y_t - \tilde y|)$, donde $\tilde y$ es la mediana.
+Si los datos siguen una distribución normal, multiplicar la MAD por
+aproximadamente 1.4826 estima de manera robusta su desviación estándar. No
+confundas esta MAD con el error absoluto medio de un pronóstico.
+
+\begin{ejemplo}{Medidas descriptivas}{descriptivas}
+Para $(10, 12, 15, 18, 20, 22, 25, 28)$ calcula media, mediana, varianzas,
+cuartiles, IQR y MAD.
+
+\medskip\noindent\textbf{Solución.} La media es $150/8 = 18.75$ y la mediana
+$(18+20)/2 = 19$. La tabla~\ref{tab:desviaciones} da la suma de cuadrados
+centrados, 273.5.
+
+\begin{center}\small
+\captionof{table}{Desviaciones respecto de la media para la secuencia de ocho valores.}
+\label{tab:desviaciones}
+\begin{tabular}{@{}r r r@{}}
+\toprule
+$y_t$ & $y_t - 18.75$ & $(y_t - 18.75)^2$\\
+\midrule
+10 & $-8.75$ & 76.5625\\
+12 & $-6.75$ & 45.5625\\
+15 & $-3.75$ & 14.0625\\
+18 & $-0.75$ &  0.5625\\
+20 &  1.25   &  1.5625\\
+22 &  3.25   & 10.5625\\
+25 &  6.25   & 39.0625\\
+28 &  9.25   & 85.5625\\
+\midrule
+\textbf{Total} & 0 & \textbf{273.5000}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La varianza descriptiva, con denominador 8, es $34.1875$; la muestral, con
+denominador 7, es $39.0714$, con desviación estándar $6.2507$. Con
+interpolación lineal en la posición $(T-1)p$ de la secuencia ordenada (con
+base cero), $Q_1 = 12 + 0.75(3) = 14.25$ y $Q_3 = 22 + 0.25(3) = 22.75$, de
+modo que $\mathrm{IQR} = 8.5$. Las desviaciones absolutas respecto de 19 son
+$(9, 7, 4, 1, 1, 3, 6, 9)$; ordenadas, $(1, 1, 3, 4, 6, 7, 9, 9)$, y la MAD es
+$(4+6)/2 = 5$.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Estadísticas móviles}
+\label{sec:moviles}
+
+Para una ventana retrospectiva de longitud $m$, la media móvil y la
+dispersión móvil son
+\begin{equation}
+  \bar y_t^{(m)} = \frac{1}{m}\sum_{j=0}^{m-1} y_{t-j}, \qquad
+  s_t^{(m)} = \sqrt{\frac{1}{m-1}\sum_{j=0}^{m-1}\big(y_{t-j} - \bar y_t^{(m)}\big)^2},
+  \label{eq:moviles}
+\end{equation}
+cuando $m\ge2$ y la ventana contiene $m$ observaciones. Con datos ausentes,
+debe declararse cuántos valores válidos se exigen.
+
+\begin{ejemplo}{Ventana de longitud tres}{ventana3}
+Calcula la media y la desviación estándar móviles de longitud 3 para la
+serie del ejemplo anterior.
+
+\medskip\noindent\textbf{Solución.} En $t=3$ los valores son 10, 12 y 15. La
+media es $37/3 = 12.3333$ y la desviación estándar muestral es
+\[
+  \sqrt{\frac{(10-37/3)^2 + (12-37/3)^2 + (15-37/3)^2}{2}}
+  = \sqrt{\frac{5.444 + 0.111 + 7.111}{2}} \approx 2.5166 .
+\]
+En $t=4$ los valores son 12, 15 y 18: media 15 y desviación estándar 3. Las
+ventanas completas son:
+\begin{center}\small
+\begin{tabular}{@{}c r r r@{}}
+\toprule
+$t$ & Último valor & Media móvil & Desv. estándar\\
+\midrule
+3 & 15 & 12.333 & 2.517\\
+4 & 18 & 15.000 & 3.000\\
+5 & 20 & 17.667 & 2.517\\
+6 & 22 & 20.000 & 2.000\\
+7 & 25 & 22.333 & 2.517\\
+8 & 28 & 25.000 & 3.000\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{ejemplo}
+
+Si la media móvil se usa para describir datos ya observados, puede incluir el
+valor en $t$. Si se usa como predictor de $y_t$, deberá terminar en $t-1$. En
+una serie diaria, una ventana de siete filas no siempre es una ventana de
+siete días: depende de que el calendario sea regular o de que se use
+explícitamente una ventana temporal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap04/fig01_movil}
+  \caption{Media y desviación estándar móviles de 12 meses sobre la serie
+  sintética del laboratorio. Las ventanas incompletas no se dibujan. La
+  dispersión móvil incorpora ruido, tendencia y estacionalidad.}
+  \label{fig:movil}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Autocovarianza y autocorrelación descriptivas}
+\label{sec:acf-desc}
+\temario{\prog{1.1.3}}
+
+\begin{definicion}{Autocovarianza y autocorrelación muestrales}{acf4}
+Una medida empírica de asociación serial es la \textbf{autocovarianza
+muestral}
+\[
+  \hat\gamma(k) = \frac{1}{T}\sum_{t=k+1}^{T}(y_t - \bar y)(y_{t-k} - \bar y),
+\]
+y, si $\hat\gamma(0)>0$, la \textbf{autocorrelación muestral}
+$\hat\rho(k) = \hat\gamma(k)/\hat\gamma(0)$.
+\end{definicion}
+
+Otros estimadores usan $T-k$ en la autocovarianza; no deben mezclarse sin
+documentarlo. La correlación de Pearson entre dos vectores desplazados
+centra cada vector con su propia media y no coincide necesariamente con esta
+ACF.
+
+\begin{ejemplo}{Autocorrelación de rezago uno}{rho1}
+Calcula $\hat\rho(1)$ para la serie de ocho valores.
+
+\medskip\noindent\textbf{Solución.} Con las desviaciones de la
+tabla~\ref{tab:desviaciones}, los productos $d_t\,d_{t-1}$ son
+$59.0625$, $25.3125$, $2.8125$, $-0.9375$, $4.0625$, $20.3125$ y
+$57.8125$, que suman $168.4375$. Como el denominador es 273.5,
+\[
+  \hat\rho(1) = \frac{168.4375}{273.5} \approx 0.6159 .
+\]
+El valor indica asociación positiva según esta convención. La tendencia
+ascendente puede producir autocorrelación incluso si las perturbaciones son
+independientes; no permite concluir por sí sola que el proceso sea AR(1), que
+sea estacionario ni que haya una relación de causa y efecto.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Resúmenes por calendario y datos faltantes}
+\label{sec:calendario}
+
+Al analizar una serie mensual, agrupar por mes del año permite examinar
+diferencias recurrentes; en una serie de consultas diarias, agrupar por día de
+la semana permite observar patrones operativos (como en la figura~\ref{fig:metro-semana} del
+Metro). La media por grupo debe acompañarse de su número de observaciones:
+una media de dos lunes no tiene el mismo respaldo que una de cincuenta.
+
+La estacionalidad puede confundirse con la tendencia si se comparan meses de
+periodos diferentes. Si el nivel aumenta de forma continua y se dispone de un
+solo año, diciembre puede superar a enero simplemente por la tendencia.
+Comparar varios ciclos y examinar datos ajustados por tendencia ayuda a
+distinguir ambas explicaciones.
+
+Los valores extremos merecen revisión antes de ser eliminados: un pico puede
+corresponder a un error, pero también a un fenómeno real. Una regla como
+$Q_3 + 1.5\,\mathrm{IQR}$ identifica valores para investigar, no una
+justificación suficiente para borrar observaciones. Además, aplicar un umbral
+global a una serie estacional puede marcar como anómalos los picos habituales
+de una estación.
+
+% ---------------------------------------------------------------------
+\section{Resumen estadístico en Python}
+\label{sec:python4}
+
+\begin{codigo}[cap04\_ejemplos.py]
+import numpy as np
+import pandas as pd
+y = np.array([10, 12, 15, 18, 20, 22, 25, 28])
+s = pd.Series(y, index=pd.date_range("2026-01-01", periods=8, freq="D"))
+print(s.describe().round(4))
+print(pd.DataFrame({"media3": s.rolling(3).mean(),
+                    "desv3": s.rolling(3).std(ddof=1)}).round(3))
+z = y - y.mean()
+rho1 = (z[1:] @ z[:-1]) / (z @ z)
+print("rho1 =", round(rho1, 4))
+\end{codigo}
+\begin{salida}
+count     8.0000
+mean     18.7500
+std       6.2507
+min      10.0000
+25%      14.2500
+50%      19.0000
+75%      22.7500
+max      28.0000
+dtype: float64
+            media3  desv3
+2026-01-01     NaN    NaN
+2026-01-02     NaN    NaN
+2026-01-03  12.333  2.517
+2026-01-04  15.000  3.000
+2026-01-05  17.667  2.517
+2026-01-06  20.000  2.000
+2026-01-07  22.333  2.517
+2026-01-08  25.000  3.000
+rho1 = 0.6159
+\end{salida}
+
+Las ventanas móviles de \texttt{pandas} mantienen el índice temporal y
+producen valores ausentes cuando no hay suficiente historia. El cálculo manual
+de la ACF permite controlar exactamente la convención utilizada. Para la
+discusión de gráficos exploratorios y dependencia temporal, véanse
+\cite{hyndman2021} y \cite{shumway2017}.
+
+% ---------------------------------------------------------------------
+\section{Errores frecuentes y resumen}
+\label{sec:resumen4}
+
+\begin{cuidado}
+Evita confundir dispersión con incertidumbre de un pronóstico, asumir
+independencia al interpretar varianzas, usar la correlación de rezagos como
+prueba causal, borrar valores atípicos por regla automática o incluir
+información futura en las ventanas. Reporta el denominador, el tamaño de
+ventana, las unidades y el tratamiento de los faltantes.
+\end{cuidado}
+
+\begin{resumen}
+\begin{itemize}[itemsep=2pt]
+  \item Media, mediana, IQR y MAD resumen nivel y dispersión; la mediana y la
+        MAD son robustas ante extremos.
+  \item El denominador ($T$ o $T-1$) debe declararse; con dependencia serial,
+        ninguno garantiza insesgamiento.
+  \item Las estadísticas móviles describen cambios locales; como predictores,
+        deben terminar en $t-1$.
+  \item La ACF muestral mide asociación serial; una tendencia basta para que
+        sea positiva y alta.
+\end{itemize}
+\end{resumen}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej4}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Qué información pierde una media global?
+  \item Explica cuándo usar $T$ y cuándo $T-1$.
+  \item ¿Por qué la mediana es robusta ante valores extremos?
+  \item Distingue dispersión móvil de incertidumbre predictiva.
+  \item ¿Por qué la ACF de una serie con tendencia puede ser positiva?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula media, mediana y varianza muestral de
+  $(2, 4, 6)$.
+  \item \nivel{Básico} Calcula la MAD sin escalar de $(1, 2, 3, 4, 100)$.
+  \item \nivel{Básico} Calcula las medias móviles de dos valores de
+  $(2, 5, 9, 10)$.
+  \item \nivel{Intermedio} Calcula $\hat\rho(1)$, con la convención de este
+  capítulo, para $(1, 2, 3)$.
+  \item \nivel{Básico} ¿Cuántos valores válidos produce una media móvil de
+  siete observaciones en una serie completa de 30?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{4.1} 4, 4 y 4. \textbf{4.2} 1. \textbf{4.3} 3.5, 7 y 9.5.
+\textbf{4.4} 0. \textbf{4.5} 24.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite los descriptivos con un pico artificial de 300 e interpreta las
+  diferencias entre media y mediana, desviación estándar y MAD.
+  \item Grafica medias móviles de 3 y 12 periodos sobre la serie del
+  laboratorio; compara su retraso.
+  \item Compara la ACF manual de los niveles y de las primeras diferencias.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy4}
+
+Elige una serie diaria o mensual, documenta su origen y calcula estadísticos
+globales y por ventana. Anexa una gráfica, una tabla por calendario con el
+número de registros válidos y una estimación de autocorrelación con su
+convención explícita. Formula dos hipótesis sobre los patrones observados y
+explica qué evidencia adicional requerirías.

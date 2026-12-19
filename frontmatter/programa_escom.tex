@@ -1,0 +1,177 @@
+\chapter*{Guía para la unidad de aprendizaje\\ \emph{Análisis de Series de Tiempo} (ESCOM-IPN)}
+\addcontentsline{toc}{chapter}{Guía para la unidad de aprendizaje (ESCOM-IPN)}
+\markboth{Guía para la unidad de aprendizaje}{Guía para la unidad de aprendizaje}
+
+Este libro es más amplio que un curso semestral. Esta guía indica qué partes
+cubren el programa oficial de la unidad de aprendizaje \emph{Análisis de
+Series de Tiempo} de la Licenciatura en Ciencia de Datos de la Escuela
+Superior de Cómputo del IPN, y cómo organizarlas a lo largo del semestre.
+
+\newcommand{\subt}[1]{\leavevmode\hangindent=2.6em\hangafter=1\hspace*{1em}#1}
+\newcommand{\tema}[1]{\leavevmode\hangindent=1.6em\hangafter=1 #1}
+
+\section*{Datos generales}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Programa académico & Licenciatura en Ciencia de Datos, ESCOM-IPN (VI semestre)\\
+Propósito & Evalúa series de tiempo de datos con base en modelos estadísticos.\\
+Tiempos asignados & 3.0 h de teoría y 1.5 h de práctica por semana; 54 h de
+teoría y 27 h de práctica por semestre (81 h con docente), más 24 h de
+aprendizaje autónomo.\\
+Relación curricular & Antecedentes: Estadística y Procesos Estocásticos.
+Laterales: Modelado Predictivo y Analítica Avanzada de Datos. Consecuente:
+Modelos Econométricos.\\
+Orientación didáctica & Métodos inductivo, deductivo y analítico; aprendizaje
+basado en problemas.\\
+Evidencias & Evaluación diagnóstica, problemas resueltos, reportes de
+indagación, reportes de prácticas, evaluación escrita y conclusión de
+discusión.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Unidades temáticas y correspondencia con el libro}
+
+El programa tiene tres unidades temáticas de 18 h de teoría y 9 h de
+práctica cada una. La tabla indica, para cada contenido, las horas con
+docente (T: teoría, P: práctica) y de aprendizaje autónomo (AA) y los
+capítulos donde se desarrolla; los capítulos en \textbf{negritas} son la
+lectura principal. En el índice maestro y en los capítulos, cada contenido
+del programa se identifica con una etiqueta como \prog{1.2.4}.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}p{0.58\linewidth} >{\centering\arraybackslash}p{0.16\linewidth} p{0.18\linewidth}@{}}
+\toprule
+\textbf{Contenido del programa} & \textbf{Horas T / P / AA} & \textbf{Capítulos}\\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\cellcolor{fondoazul}\sffamily\bfseries Unidad I. Características de series de tiempo}\\
+\multicolumn{3}{@{}p{0.95\linewidth}}{\footnotesize\itshape Competencia: analiza series de tiempo a partir de su naturaleza y la estacionariedad.}\\[2pt]
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{1.1}\ \textbf{Naturaleza de series de tiempo} & 9.0 / 4.5 / 3.5 & \textbf{1}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.1.1}\ Visualización gráfica de una serie de tiempo &  & \textbf{6}, 1\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.1.2}\ Modelos estadísticos de series de tiempo &  & \textbf{3}, 1\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.1.3}\ Medidas de dependencia &  & \textbf{4}, 12\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.1.4}\ Series de tiempo estacionarias &  & \textbf{10}, 1\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.1.5}\ Estimación de correlación &  & \textbf{12}\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{1.2}\ \textbf{Estacionariedad y sus pruebas estadísticas} & 9.0 / 4.5 / 4.0 & \textbf{11}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.2.1}\ Alcances de las pruebas estadísticas y estacionariedad como propiedad de escala &  & \textbf{11}, 30\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.2.2}\ Estacionariedad de la media, homocedasticidad y estacionariedad en sentido amplio &  & \textbf{11}, 32\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.2.3}\ Estacionariedad en sentido amplio: razones de su existencia e implicaciones &  & \textbf{11}, 3\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{1.2.4}\ Pruebas de tendencia y ruptura en la media y para homocedasticidad y función de autocorrelación estacionaria &  & \textbf{11}, 31, 32\\
+\addlinespace[3pt]
+\multicolumn{3}{@{}l}{\cellcolor{fondoazul}\sffamily\bfseries Unidad II. Procesos lineales en tiempo discreto}\\
+\multicolumn{3}{@{}p{0.95\linewidth}}{\footnotesize\itshape Competencia: caracteriza procesos lineales a partir de procesos autorregresivos y de media móvil.}\\[2pt]
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{2.1}\ \textbf{Tipos de series de tiempo y su parametrización} & 7.5 / 3.0 / 3.0 & \textbf{19}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{2.1.1}\ Procesos autorregresivos &  & \textbf{19}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{2.1.2}\ Procesos de promedio móvil &  & \textbf{20}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{2.1.3}\ Procesos de media móvil autorregresiva (ARMA) &  & \textbf{21}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{2.1.4}\ Estimación de parámetros en modelos ARMA &  & \textbf{21}, 28, 29\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{2.2}\ \textbf{Pronósticos con modelos ARMA} & 3.0 / 3.0 / 1.5 & \textbf{21}, 34\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{2.3}\ \textbf{Procesos dependientes de variables externas (ARMAX)} & 4.5 / -- / 1.5 & \textbf{25}\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{2.4}\ \textbf{Evaluación de órdenes de integración: procesos ARIMA} & 3.0 / 3.0 / 1.5 & \textbf{22}, 23\\
+\addlinespace[3pt]
+\multicolumn{3}{@{}l}{\cellcolor{fondoazul}\sffamily\bfseries Unidad III. Análisis espectral y filtrado}\\
+\multicolumn{3}{@{}p{0.95\linewidth}}{\footnotesize\itshape Competencia: evalúa series de tiempo a partir de la periodicidad, la densidad espectral y filtros lineales.}\\[2pt]
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{3.1}\ \textbf{Comportamiento cíclico y periodicidad} & 6.0 / 3.0 / 3.0 & \textbf{35}, 8\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.1.1}\ Densidad espectral &  & \textbf{38}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.1.2}\ Periodograma y transformada de Fourier discreta &  & \textbf{36}\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{3.2}\ \textbf{Estimación espectral} & 3.0 / 1.5 / 3.0$^{*}$ & \textbf{38}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.2.1}\ Paramétrica &  & \textbf{39}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.2.2}\ No paramétrica &  & \textbf{38}\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{3.3}\ \textbf{Series múltiples y espectros cruzados} & $^{*}$ & \textbf{38}\\
+\leavevmode\hangindent=2.2em\hangafter=1 \prog{3.4}\ \textbf{Filtrado} & 9.0 / 4.5 / 3.0 & \textbf{35}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.4.1}\ Filtros lineales &  & \textbf{35}, 37\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.4.2}\ Modelos de regresión con retraso &  & \textbf{25}\\
+\leavevmode\hangindent=3.2em\hangafter=1\hspace*{1em}\prog{3.4.3}\ Extracción de señales y filtro óptimo &  & \textbf{40}, 41\\
+\addlinespace[3pt]
+\midrule
+\textbf{Total} & 54 / 27 / 24 & \\
+\bottomrule
+\multicolumn{3}{@{}p{0.95\linewidth}}{\footnotesize $^{*}$ El programa asigna en conjunto 3.0 / 1.5 / 3.0 h a los temas 3.2 y 3.3.}\\
+\end{longtable}
+\end{center}
+
+\begin{nota}
+Para cubrir el programa, cuatro títulos del índice maestro amplían su alcance
+sin cambiar su número: el capítulo~11 incluye las pruebas de ruptura en la
+media; el~25, los modelos de regresión con retraso (función de
+transferencia); el~38, las series múltiples y los espectros cruzados, y el~40,
+la extracción de señales.
+\end{nota}
+
+\section*{Ruta semanal sugerida}
+
+\begin{center}
+\small
+\begin{tabular}{@{}l p{7.4cm} l@{}}
+\toprule
+\textbf{Semanas} & \textbf{Contenido} & \textbf{Capítulos} \\
+\midrule
+\multicolumn{3}{@{}l}{\sffamily\bfseries\color{azulosc}Unidad I}\\
+1--2 & Naturaleza, visualización y modelos estadísticos de series & 1, 3, 6 \\
+3    & Medidas de dependencia y estimación de correlación & 4, 12 \\
+4--6 & Ruido blanco, estacionariedad y sus pruebas; regresión y suavizamiento & 10, 11, 14, 15 \\
+\multicolumn{3}{@{}l}{\sffamily\bfseries\color{azulosc}Unidad II}\\
+7--8   & Procesos AR, MA y ARMA; estimación & 19--21, 28 \\
+9--10  & Pronóstico, ARIMA y metodología Box--Jenkins & 22, 23, 34 \\
+11--12 & Variables externas: ARMAX & 25 \\
+\multicolumn{3}{@{}l}{\sffamily\bfseries\color{azulosc}Unidad III}\\
+13--14 & Periodicidad, transformada de Fourier y periodograma & 35, 36 \\
+15--16 & Densidad espectral: estimación paramétrica, no paramétrica y cruzada & 38, 39 \\
+17--18 & Filtrado, regresión con retraso y filtro óptimo; proyecto final & 40, 41, 25 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Prácticas}
+
+Las prácticas~1, 3 y~4 corresponden a las que el autor ha impartido en el
+curso; las demás se proponen para completar las tres unidades.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+\textbf{Práctica} & \textbf{Tema} & \textbf{Capítulos}\\
+\midrule
+P1 & Análisis descriptivo y exploratorio; series estacionarias y no estacionarias & 1, 4, 6\\
+P2 & Estacionariedad y sus pruebas (ADF, KPSS, Phillips--Perron) \emph{(propuesta)} & 11\\
+P3 & Regresión lineal en el contexto de series de tiempo & 14\\
+P4 & Suavizamiento de series de tiempo (promedios móviles, exponencial, descomposición) & 15--18, 7\\
+P5 & Identificación y estimación de modelos ARMA \emph{(propuesta)} & 19--21\\
+P6 & Pronóstico con ARIMA y ARMAX \emph{(propuesta)} & 22, 25\\
+P7 & Periodograma y densidad espectral \emph{(propuesta)} & 36, 38\\
+P8 & Filtrado y extracción de señales (Wiener, Kalman, Hodrick--Prescott) \emph{(propuesta)} & 40--42\\
+PF & Proyecto final: \emph{Ciudades inteligentes} (afluencia del Metro, calidad del aire) & 63, 66\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Evaluación}
+
+El esquema que ha usado el autor en el curso asigna 2.0 puntos al listado de
+problemas, 4.0 a las prácticas (incluidos el proyecto final y su
+exposición) y 4.0 al examen. Como puntos extra se consideran la lectura de un
+libro (1.0) y una competencia de inferencia (1.0, 0.75 y 0.50 para los tres
+primeros lugares). Los ejercicios matemáticos y de programación de cada
+capítulo sirven como base para el listado de problemas.
+
+\subsection*{Evaluación diagnóstica}
+
+Al iniciar el curso, se sugiere pedir a cada estudiante que responda con un
+ejemplo propio:
+\begin{enumerate}[itemsep=1pt]
+  \item ¿Cuáles son las características de las series de tiempo a partir de
+        su naturaleza y la estacionariedad?
+  \item ¿Cuáles son las características de los procesos lineales a partir de
+        procesos autorregresivos y de media móvil?
+  \item ¿Cómo se evalúa una serie de tiempo a partir de la periodicidad, la
+        densidad espectral y los filtros lineales?
+\end{enumerate}
+Las mismas preguntas, respondidas al final del semestre, permiten observar el
+avance del grupo.

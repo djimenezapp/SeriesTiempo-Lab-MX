@@ -1,0 +1,231 @@
+% =====================================================================
+%  Capítulo 13. Métodos ingenuos de referencia
+% =====================================================================
+\chapter{Métodos ingenuos de referencia}
+\label{cap:ingenuos}
+
+\begin{objetivos}
+Al terminar este capítulo podrás construir referencias mediante la media, la
+persistencia, la repetición estacional y la deriva; relacionar el pronóstico
+ingenuo con una caminata aleatoria; evaluar varios horizontes, y calcular
+MAE, RMSE y MASE sin usar información futura.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} La Parte~III no corresponde a un tema específico del
+programa, pero sostiene sus prácticas: este capítulo fija el comparador mínimo
+que exige toda evaluación de pronósticos (\prog{2.2} \emph{Pronósticos con
+modelos ARMA}) y el protocolo común que usan las prácticas~P3 y~P4.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El valor de una referencia}
+\label{sec:valor-referencia}
+
+Una predicción necesita un punto de comparación. Si se desea anticipar la
+demanda de consultas en una unidad de salud, el número del mes anterior o el del
+mismo mes del año anterior pueden ser sorprendentemente informativos. Un
+modelo más costoso debe justificar qué gana frente a esas alternativas
+sencillas. Una referencia no es necesariamente un mal modelo: puede ser óptima
+bajo hipótesis particulares \cite{hyndman2021}.
+
+Denotamos con $y_1, \dots, y_T$ los datos conocidos en el origen $T$, con
+$h \ge 1$ el horizonte y con $\hat y_{T+h\mid T}$ la predicción; la barra
+vertical recuerda que se trata de una función de la información disponible
+hasta $T$. Si los datos se revisan después del origen, debe conservarse la
+versión que habría estado disponible al emitir el pronóstico.
+
+% ---------------------------------------------------------------------
+\section{Media histórica y persistencia}
+\label{sec:media-persistencia}
+
+El \textbf{pronóstico por media} es
+\begin{equation}
+  \hat y_{T+h\mid T} = \bar y_T = \frac{1}{T}\sum_{t=1}^{T} y_t .
+  \label{eq:pron-media}
+\end{equation}
+Resuelve la minimización de la suma de cuadrados respecto de un valor
+constante: al derivar $\sum_t (y_t - c)^2$ respecto de $c$ e igualar a cero se
+obtiene $c = \bar y_T$. Es razonable cuando el nivel no cambia y el pasado es
+representativo.
+
+La \textbf{persistencia} o pronóstico ingenuo usa $\hat y_{T+h\mid T} = y_T$.
+Si el proceso es $Y_t = Y_{t-1} + \varepsilon_t$, con innovaciones
+independientes de media cero y varianza $\sigma^2$, entonces
+$Y_{T+h} = Y_T + \sum_{j=1}^{h}\varepsilon_{T+j}$, de modo que
+$\E(Y_{T+h}\mid\mathcal{F}_T) = Y_T$ y la varianza condicional del error es
+$h\sigma^2$. La persistencia es la mejor estimación puntual bajo pérdida
+cuadrática para este proceso. Si además las innovaciones son gaussianas y la
+varianza conocida, el intervalo predictivo del 95\,\% es
+$y_T \pm 1.96\sigma\sqrt h$; con parámetros estimados o errores no gaussianos
+es solo una aproximación.
+
+% ---------------------------------------------------------------------
+\section{Referencia estacional y deriva}
+\label{sec:estacional-deriva}
+
+Para una frecuencia estacional $m$, el \textbf{ingenuo estacional} repite el
+último ciclo completo:
+\begin{equation}
+  \hat y_{T+h\mid T} = y_{T - m + 1 + ((h-1) \bmod m)} .
+  \label{eq:ingenuo-estacional}
+\end{equation}
+Por ejemplo, $m = 12$ en series mensuales con ciclo anual y $m = 7$ en series
+diarias con patrón semanal. El periodo debe corresponder al calendario real, no
+simplemente al número de filas.
+
+El método con \textbf{deriva} estima el cambio medio por periodo con los
+extremos:
+\begin{equation}
+  \hat d = \frac{y_T - y_1}{T - 1}, \qquad \hat y_{T+h\mid T} = y_T + h\hat d .
+  \label{eq:deriva}
+\end{equation}
+Es la media de las primeras diferencias, por cancelación telescópica. Su
+fragilidad proviene de depender exclusivamente de dos observaciones, aunque
+todas las diferencias intervengan en la suma.
+
+\begin{ejemplo}{Cuatro referencias a mano}{referencias}
+Para la serie trimestral $(20, 24, 30, 26, 24, 28, 34, 30)$, con $T = 8$ y
+$m = 4$, calcula los pronósticos de las cuatro referencias para los cuatro
+trimestres siguientes.
+
+\medskip\noindent\textbf{Solución.} La media es $216/8 = 27$; la última
+observación, 30; el último ciclo, $(24, 28, 34, 30)$, y la deriva,
+$(30-20)/7 = 10/7 \approx 1.4286$ por trimestre.
+\begin{center}\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Método & $h=1$ & $h=2$ & $h=3$ & $h=4$\\
+\midrule
+Media      & 27    & 27    & 27    & 27\\
+Ingenuo    & 30    & 30    & 30    & 30\\
+Estacional & 24    & 28    & 34    & 30\\
+Deriva     & 31.43 & 32.86 & 34.29 & 35.71\\
+\bottomrule
+\end{tabular}
+\end{center}
+Si el primer trimestre futuro vale 26, el error (observado menos pronosticado)
+es $-4$ para la persistencia y 2 para la referencia estacional. La calidad en
+los demás horizontes no se conoce hasta observarlos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Evaluación temporal y métricas}
+\label{sec:metricas13}
+
+Para $H$ observaciones posteriores, sea $e_h = y_{T+h} - \hat y_{T+h\mid T}$.
+El MAE y el RMSE (capítulo~1) conservan las unidades de medición; el RMSE
+penaliza más los errores grandes. El MASE \cite{hyndman2006} divide el MAE
+entre un error ingenuo medio calculado exclusivamente con la historia:
+\begin{equation}
+  \text{MASE} = \frac{\text{MAE}}{\dfrac{1}{T-m}\displaystyle\sum_{t=m+1}^{T}|y_t - y_{t-m}|}.
+  \label{eq:mase13}
+\end{equation}
+Se usa $m = 1$ para la escala no estacional o el periodo pertinente para la
+estacional. Si el denominador es cero, el MASE no está definido: no se añade
+una constante arbitraria. Un MASE menor que uno significa que el MAE de prueba
+es inferior al error ingenuo medio dentro de la historia, no necesariamente que
+supere a la referencia en esa misma prueba; para eso se comparan los MAE
+directamente.
+
+\begin{definicion}{Protocolo común de la Parte III}{protocolo}
+La práctica genera 72 meses de demanda ficticia,
+\[
+  y_t = 80 + 0.55\,t + 9\sin(2\pi t/12) + \varepsilon_t, \qquad
+  t = 0, \dots, 71, \qquad \varepsilon_t \iid N(0, 4),
+\]
+con semilla 13. Los meses 1--48 se usan para entrenar, los 49--60 para validar
+hiperparámetros y los 61--72 para evaluar \emph{una sola vez}. Tras seleccionar
+los hiperparámetros, cada modelo se reajusta con los meses 1--60 y pronostica
+los doce meses de prueba simultáneamente, sin actualizarse con las
+observaciones de prueba.
+\end{definicion}
+
+En un servicio operativo de pronóstico mensual se podría evaluar en orígenes
+sucesivos, pero ese es un protocolo diferente (capítulo~34).
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:python13}
+
+Todos los métodos de la Parte~III están en
+\texttt{codigo/parte3/metodos\_clasicos.py}. La función de referencias es:
+
+\begin{codigo}[metodos\_clasicos.py]
+import numpy as np
+
+def referencias(x, h, m=12):
+    x = np.asarray(x)
+    return {"Media": np.repeat(x.mean(), h),
+            "Ingenuo": np.repeat(x[-1], h),
+            "Estacional": np.resize(x[-m:], h),
+            "Deriva": x[-1] + np.arange(1, h + 1) * (x[-1] - x[0]) / (len(x) - 1)}
+\end{codigo}
+
+La implementación supone $T \ge m$, $T > 1$ y ausencia de faltantes. La salida
+estacional se construye con el último ciclo en orden cronológico y se repite si
+$h > m$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap13/fig01_referencias}
+  \caption{Cuatro referencias en el horizonte de prueba. La línea vertical
+  separa la historia de los meses futuros.}
+  \label{fig:referencias}
+\end{figure}
+
+En esta simulación, los MAE de prueba de la media, el ingenuo, el estacional y
+la deriva son 18.444, 8.021, 4.788 y 7.717. Aquí la referencia estacional
+gana, porque la serie tiene un ciclo anual marcado; pero no siempre ocurre:
+con otra semilla, el desplazamiento de nivel y la fase en que cae el origen
+pueden cambiar el orden. La media es la peor porque ignora el crecimiento de
+$0.55 \times 12 \approx 6.6$ unidades por año.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej13}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué una referencia sencilla puede ser difícil de superar?
+  \item Explica la condición de optimalidad de la persistencia.
+  \item Distingue horizonte y origen de pronóstico.
+  \item ¿Por qué una estacionalidad semanal requiere fechas confiables?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula los pronósticos por media e ingenuo para
+  $(4, 6, 8, 10)$.
+  \item \nivel{Básico} Calcula la deriva y pronostica dos pasos para esa serie.
+  \item \nivel{Básico} Con $m = 2$ y $(4, 6, 8, 10)$, pronostica tres pasos con
+  el ingenuo estacional.
+  \item \nivel{Básico} Con errores $(2, -1, 3)$, calcula MAE y RMSE.
+  \item \nivel{Básico} Calcula la desviación estándar predictiva a cuatro pasos
+  para $\sigma = 2$ en una caminata.
+  \item \nivel{Básico} ¿Cuándo no está definido el MASE?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{13.1} 7 y 10. \textbf{13.2} Deriva 2; pronósticos 12 y 14.
+\textbf{13.3} 8, 10 y 8. \textbf{13.4} 2 y $\sqrt{14/3} \approx 2.160$.
+\textbf{13.5} 4. \textbf{13.6} Cuando la historia es constante con periodo
+$m$, pues el denominador vale cero.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula una serie constante con ruido y compara la media con el
+  ingenuo.
+  \item Repite el laboratorio con estacionalidad y sin tendencia.
+  \item Compara un horizonte fijo de doce pasos con doce pronósticos de un paso
+  emitidos sucesivamente.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy13}
+
+Elige una serie mensual con calendario íntegro. Registra la fuente, la fecha de
+corte y la unidad; construye las cuatro referencias y conserva las
+predicciones antes de revelar la prueba. Explica si las referencias son
+pertinentes para el uso y si algún horizonte concentra los errores.

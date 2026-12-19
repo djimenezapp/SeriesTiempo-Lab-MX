@@ -1,0 +1,228 @@
+% =====================================================================
+%  Capítulo 16. Suavizamiento exponencial simple
+% =====================================================================
+\chapter{Suavizamiento exponencial simple}
+\label{cap:ses}
+
+\begin{objetivos}
+Al terminar este capítulo podrás formular el suavizamiento exponencial simple
+como estimador de nivel y como predictor; deducir su corrección por
+innovaciones; seleccionar el parámetro de suavizado, y distinguir error de
+ajuste, validación y distribución predictiva.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo continúa la práctica~P4
+\emph{Suavizamiento de series de tiempo}. Su representación de espacio de
+estados conecta con el filtro de Kalman y la extracción de señales
+\prog{3.4.3} (capítulos~40 y~41).
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Un modelo de nivel}
+\label{sec:nivel16}
+
+El \textbf{suavizamiento exponencial simple} (SES) usa un estado $\ell_t$ para
+representar el nivel que cambia a través del tiempo. La predicción emitida
+antes de ver $y_t$ es $\hat y_{t\mid t-1} = \ell_{t-1}$; una vez observado el
+dato, se actualiza:
+\begin{equation}
+  \ell_t = \alpha y_t + (1 - \alpha)\ell_{t-1} .
+  \label{eq:ses}
+\end{equation}
+El pronóstico desde el origen $T$ es $\hat y_{T+h\mid T} = \ell_T$ para todo
+$h \ge 1$. Es apropiado cuando no hay tendencia ni estacionalidad que
+modelar explícitamente \cite{gardner1985,hyndman2021}. No exige que los
+valores observados sean iguales: el estado se adapta conforme llegan los datos.
+
+Con la innovación $e_t = y_t - \ell_{t-1}$, la actualización se escribe como
+una \textbf{corrección por el error}:
+\begin{equation}
+  \ell_t = \ell_{t-1} + \alpha e_t .
+  \label{eq:ses-error}
+\end{equation}
+Si el pronóstico fue demasiado bajo ($e_t > 0$), el nivel aumenta; si fue
+demasiado alto, disminuye. SES y EMA son algebraicamente iguales con la misma
+semilla y el mismo parámetro; la distinción entre capítulos es conceptual: en
+uno se estudia el filtro y en este la recursión como método de predicción.
+
+% ---------------------------------------------------------------------
+\section{Cálculo paso a paso}
+\label{sec:paso16}
+
+\begin{ejemplo}{SES a mano}{ses}
+Para $\bm y = (20, 23, 21, 25, 24)$, $\alpha = 0.4$ y $\ell_1 = 20$, calcula los
+pronósticos de un paso, las innovaciones y los niveles.
+
+\medskip\noindent\textbf{Solución.} El pronóstico del segundo periodo, antes de
+observarlo, es 20; su innovación vale 3 y el nivel actualizado es
+$20 + 0.4(3) = 21.2$.
+\begin{center}\small
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+$t$ & $y_t$ & $\hat y_{t\mid t-1}$ & $e_t$ & $\ell_t$\\
+\midrule
+1 & 20 & --      & --       & 20.0000\\
+2 & 23 & 20.0000 & 3.0000   & 21.2000\\
+3 & 21 & 21.2000 & $-0.2000$ & 21.1200\\
+4 & 25 & 21.1200 & 3.8800   & 22.6720\\
+5 & 24 & 22.6720 & 1.3280   & 23.2032\\
+\bottomrule
+\end{tabular}
+\end{center}
+Los pronósticos para los periodos 6 y 7 son ambos 23.2032. La suma de
+cuadrados de los cuatro errores de un paso es
+$9 + 0.04 + 15.0544 + 1.7636 \approx 25.858$. La primera observación se usa
+para inicializar y no se registra como si se hubiera predicho antes de
+conocerla.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Inicialización y selección del parámetro}
+\label{sec:seleccion16}
+
+La primera observación puede ser una semilla razonable si no es anómala;
+también se puede estimar el nivel inicial por optimización conjunta o usar un
+promedio inicial. En este último caso, los datos que forman el promedio no son
+pronósticos de un paso fuera de muestra.
+
+Para cada $\alpha$ y semilla, el error de ajuste es
+\[
+  S(\alpha, \ell_1) = \sum_{t=2}^{T}\big(y_t - \ell_{t-1}(\alpha, \ell_1)\big)^2 .
+\]
+Un enfoque habitual lo minimiza respecto de $\alpha$ (y del nivel inicial, si
+se estima). Sin embargo, minimizar los errores de un paso no garantiza
+optimizar los de doce pasos; es posible seleccionar por validación temporal con
+el horizonte real de operación.
+
+Una rejilla pequeña ayuda a entender el procedimiento sin algoritmos opacos:
+para cada candidato se recorre solo el entrenamiento, se pronostica el bloque de
+validación y se registra su MAE; se elige el de menor pérdida y se vuelve a
+ejecutar la recursión con entrenamiento y validación juntos. El bloque final no
+interviene en ninguna elección. Con muchos orígenes, se promedian las pérdidas
+para reducir la dependencia de un bloque particular.
+
+% ---------------------------------------------------------------------
+\section{De predictor a modelo probabilístico}
+\label{sec:espacio-estados16}
+
+El SES puede representarse como un \textbf{modelo de espacio de estados de
+innovaciones} con error aditivo:
+\begin{equation}
+  Y_t = \ell_{t-1} + \varepsilon_t, \qquad \ell_t = \ell_{t-1} + \alpha\varepsilon_t .
+  \label{eq:ets-ann}
+\end{equation}
+Hyndman et al.\ \cite{hyndman2002} desarrollan este marco, que vincula el
+suavizamiento con distribuciones predictivas. Con innovaciones independientes
+$N(0, \sigma^2)$ y parámetros y nivel actual conocidos,
+\[
+  Y_{T+h} = \ell_T + \alpha\sum_{j=1}^{h-1}\varepsilon_{T+j} + \varepsilon_{T+h},
+\]
+así que la media es $\ell_T$ y la varianza condicional es
+\begin{equation}
+  \sigma^2\big[1 + \alpha^2(h-1)\big].
+  \label{eq:var-ses}
+\end{equation}
+Para $\alpha = 1$ se recupera la varianza de una caminata aleatoria; para
+$\alpha$ pequeño la incertidumbre crece más lentamente, y $\alpha = 0$ produce
+un nivel constante que no se actualiza. Un intervalo gaussiano del 95\,\% usa
+$\ell_T \pm 1.96\,\sigma\sqrt{1 + \alpha^2(h-1)}$. Si se estiman $\alpha$,
+$\sigma$ o el estado, o si los residuos no son compatibles con innovaciones
+independientes, hay que reconsiderar la calibración.
+
+\begin{ejemplo}{Intervalo predictivo del SES}{ip16}
+Con $\ell_T = 23.2$, $\alpha = 0.4$, $\sigma = 2$ conocido y $h = 5$, calcula el
+intervalo del 95\,\%.
+
+\medskip\noindent\textbf{Solución.} La varianza es
+$4(1 + 0.16 \times 4) = 6.56$ y la desviación estándar, 2.561. El intervalo es
+$23.2 \pm 1.96(2.561)$, aproximadamente $(18.18,\ 28.22)$. El pronóstico
+puntual no cambia con $h$, pero el intervalo sí. No debe interpretarse como
+garantía de que toda la trayectoria futura permanecerá dentro de las bandas
+marginales.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:python16}
+
+El programa implementa la actualización como corrección por el error. La
+selección de $\alpha$ se hace por el MAE de doce pasos en validación, con los
+candidatos 0.1, 0.2, 0.4, 0.6, 0.8 y 1.
+
+\begin{codigo}[metodos\_clasicos.py]
+def ses(x, h, a):
+    nivel, errores = x[0], []
+    for valor in x[1:]:
+        errores.append(valor - nivel)
+        nivel += a * (valor - nivel)         # corrección por el error
+    return np.repeat(nivel, h)
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap16/fig01_ses}
+  \caption{Pronóstico SES constante en los doce meses futuros, con el
+  $\alpha$ elegido en validación, frente al EMA con $\alpha = 0.2$. El nivel se
+  actualiza hasta el mes 60, sin observar la prueba.}
+  \label{fig:ses}
+\end{figure}
+
+En esta simulación la validación elige $\alpha = 1$: el SES se convierte en el
+pronóstico ingenuo y en la prueba obtiene exactamente su MAE, 8.021 (RMSE
+10.188). La rejilla del EMA del capítulo~15 no incluía $\alpha = 1$ y eligió
+0.2 (MAE 7.948); con el mismo $\alpha$ y la misma semilla ambos coincidirían
+numéricamente, por lo que no deben contarse como evidencia independiente de dos
+métodos distintos. Que la validación prefiera $\alpha = 1$ es una señal: el
+nivel se mueve tanto (por la tendencia y el ciclo) que lo mejor que puede hacer
+un modelo de nivel es seguir la última observación.
+
+El mecanismo sintético contiene tendencia y estacionalidad. Errores positivos
+y negativos persistentes por fase sugieren que falta estructura; antes de
+cambiar de método, analiza la ACF residual y verifica que no haya un cambio de
+definición o de calendario.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej16}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la predicción de la actualización del nivel.
+  \item ¿Qué ocurre con el SES si $\alpha = 1$?
+  \item Explica el efecto de una inicialización muy distante.
+  \item ¿Por qué no se incluye el primer dato como error predicho?
+  \item ¿Por qué no se debe optimizar el parámetro con la prueba?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula los niveles para $(10, 12, 14)$ con
+  $\alpha = 0.5$.
+  \item \nivel{Básico} Pronostica dos pasos para el caso anterior.
+  \item \nivel{Básico} Con $\ell = 20$, $e = 5$ y $\alpha = 0.3$, actualiza el
+  nivel.
+  \item \nivel{Intermedio} Calcula la varianza en $h = 3$ para $\sigma^2 = 4$ y
+  $\alpha = 0.5$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{16.1} 10, 11 y 12.5. \textbf{16.2} 12.5 y 12.5.
+\textbf{16.3} 21.5. \textbf{16.4} 6.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Ajusta SES a una serie estacionaria con un salto de nivel.
+  \item Compara los parámetros elegidos por SSE de un paso y por MAE de
+  validación a doce pasos.
+  \item Comprueba empíricamente la cobertura marginal del intervalo en 1000
+  simulaciones compatibles con el modelo.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy16}
+
+Simula una variable con nivel cambiante. Diseña un esquema de actualización,
+registra las predicciones antes de observar sus valores y cuantifica el sesgo y
+la respuesta al salto. Evalúa el SES contra la media, el ingenuo y la deriva.

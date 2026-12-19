@@ -1,0 +1,166 @@
+\chapter*{Índice maestro de la obra}
+\addcontentsline{toc}{chapter}{Índice maestro de la obra}
+\markboth{Índice maestro de la obra}{Índice maestro de la obra}
+
+\newcommand{\partepl}[2]{\par\medskip\noindent{\sffamily\bfseries\color{azulosc}Parte #1.\ #2}\par\nopagebreak\vspace{-3pt}\noindent{\color{azul}\rule{\linewidth}{0.6pt}}\par\nopagebreak}
+\newcommand{\cappl}[3]{\par\smallskip\noindent\hangindent=2.4em\hangafter=1\makebox[1.8em][r]{\sffamily\bfseries\color{azul}#1}\hspace{0.6em}{\sffamily\bfseries #2}#3\par\nopagebreak}
+\newcommand{\secpl}[1]{{\small\par\raggedright\leftskip=2.4em\noindent #1\par}}
+\newcommand{\incluido}{\ \textsf{\footnotesize\color{aqua!70!black}(desarrollado en esta versión)}}
+
+\noindent Los capítulos 1 a 18 (Partes~I a~III) están desarrollados; los demás títulos corresponden al
+plan editorial completo. La numeración es estable y los capítulos pendientes
+no reciben páginas ficticias. Bajo cada título se listan los temas previstos.
+
+\begin{nota}
+\textbf{Temario oficial integrado.} Los contenidos marcados con una etiqueta,
+como \prog{1.2.4}, son los del programa de estudios de la unidad de
+aprendizaje \emph{Análisis de Series de Tiempo} de la Licenciatura en Ciencia
+de Datos (ESCOM-IPN), con su numeración y redacción originales. Los tres
+temarios quedan cubiertos así: Unidad~I en los capítulos 1--12, Unidad~II en
+los capítulos 19--25 y Unidad~III en los capítulos 25 y 35--41. La guía que
+sigue a este índice resume las horas y la ruta semanal.
+\end{nota}
+\partepl{I}{Fundamentos de las series de tiempo}
+\cappl{1}{Introducción e historia de las series de tiempo}{\incluido}
+\secpl{\prog{1.1}\,\textbf{Naturaleza de series de tiempo}; una pregunta antes de un modelo; breve historia y metodología Box--Jenkins; definición y notación; tipos de series y calidad temporal; componentes e interpretación; rezagos y diferencias; procesos estocásticos y estacionariedad (introducción); de la descripción al pronóstico; laboratorio; flujo de trabajo reproducible.}
+\cappl{2}{Fundamentos matemáticos}{\incluido}
+\secpl{sumatorias y series; ecuaciones en diferencia de primer y segundo orden; operadores de rezago $B$ y de diferencia $\nabla$; polinomios de retraso y sus raíces; números complejos y funciones trigonométricas; álgebra matricial básica.}
+\cappl{3}{Probabilidad y procesos estocásticos}{\incluido}
+\secpl{variables aleatorias y momentos; distribuciones conjuntas y condicionales; \prog{1.1.2}\,\textbf{Modelos estadísticos de series de tiempo}; proceso estocástico, realización y ergodicidad; estacionariedad estricta y débil; procesos gaussianos.}
+\cappl{4}{Estadística descriptiva temporal}{\incluido}
+\secpl{medidas de posición y dispersión por ventana; \prog{1.1.3}\,\textbf{Medidas de dependencia}: covarianza y correlación entre periodos; tasas de crecimiento; estadísticos por periodo estacional; enfoque descriptivo e inferencial.}
+\cappl{5}{Manipulación de datos temporales con Python}{\incluido}
+\secpl{fechas e índices en \texttt{pandas}; frecuencias y remuestreo; espaciamiento uniforme; datos faltantes e imputación; valores extremos; zonas horarias; fuentes abiertas de México (INEGI, Banxico, SIMAT, CDMX).}
+\cappl{6}{Visualización de series de tiempo}{\incluido}
+\secpl{\prog{1.1.1}\,\textbf{Visualización gráfica de una serie de tiempo}; gráficas estacionales y de subseries; diagramas de rezagos; mapas de calor calendario; buenas prácticas.}
+\partepl{II}{Análisis y transformación de series temporales}
+\cappl{7}{Componentes de una serie de tiempo}{\incluido}
+\secpl{nivel, tendencia, estacionalidad y ruido; descomposición clásica aditiva y multiplicativa; índices estacionales; STL y MSTL; desestacionalización.}
+\cappl{8}{Tendencia, ciclos y estacionalidad}{\incluido}
+\secpl{tendencias deterministas; ciclos y estacionalidades múltiples; regresores de Fourier; introducción al comportamiento cíclico y la periodicidad (ver cap.~35).}
+\cappl{9}{Transformaciones y normalización}{\incluido}
+\secpl{logaritmos y Box--Cox; diferenciación regular y estacional; escalamiento y normalización sin fuga de información.}
+\cappl{10}{Ruido blanco y caminata aleatoria}{\incluido}
+\secpl{\prog{1.1.4}\,\textbf{Series de tiempo estacionarias}; ruido blanco; caminata aleatoria con y sin deriva; tendencia determinista frente a estocástica; retornos.}
+\cappl{11}{Estacionariedad, raíces unitarias y pruebas de ruptura}{\incluido}
+\secpl{\prog{1.2}\,\textbf{Estacionariedad y sus pruebas estadísticas}; \prog{1.2.1}\,\textbf{Alcances de las pruebas estadísticas y estacionariedad como propiedad de escala}; \prog{1.2.2}\,\textbf{Estacionariedad de la media, homocedasticidad y estacionariedad en sentido amplio}; \prog{1.2.3}\,\textbf{Estacionariedad en sentido amplio: razones de su existencia e implicaciones}; \prog{1.2.4}\,\textbf{Pruebas de tendencia y ruptura en la media y para homocedasticidad y función de autocorrelación estacionaria}; pruebas Dickey--Fuller, ADF, Phillips--Perron y KPSS; pruebas de Chow y CUSUM.}
+\cappl{12}{Autocovarianza, ACF y PACF}{\incluido}
+\secpl{\prog{1.1.5}\,\textbf{Estimación de correlación}; autocovarianza y autocorrelación muestrales; bandas de significancia; prueba de Ljung--Box; PACF, ecuaciones de Yule--Walker y algoritmo de Durbin--Levinson; lectura de correlogramas.}
+\partepl{III}{Métodos clásicos de pronóstico}
+\cappl{13}{Métodos ingenuos de referencia}{\incluido}
+\secpl{ingenuo, ingenuo estacional, media y deriva; origen y horizonte; por qué toda comparación empieza aquí.}
+\cappl{14}{Regresión lineal temporal}{\incluido}
+\secpl{tendencia y variables indicadoras estacionales; errores autocorrelacionados; regresión espuria; Durbin--Watson; práctica de regresión lineal en contexto de series de tiempo.}
+\cappl{15}{Promedios móviles SMA y EMA}{\incluido}
+\secpl{promedios móviles simples, centrados y ponderados; promedio móvil exponencial; práctica de suavizamiento de series de tiempo.}
+\cappl{16}{Suavizamiento exponencial simple}{\incluido}
+\secpl{modelo, parámetro de suavizamiento y valor inicial; elección por error cuadrático; marco ETS.}
+\cappl{17}{Método de Holt}{\incluido}
+\secpl{nivel y tendencia; tendencia amortiguada; intervalos de predicción.}
+\cappl{18}{Método de Holt-Winters}{\incluido}
+\secpl{estacionalidad aditiva y multiplicativa; selección entre los nueve tipos de series; evaluación.}
+\partepl{IV}{Modelos estadísticos}
+\cappl{19}{Modelos autorregresivos AR}{}
+\secpl{\prog{2.1}\,\textbf{Tipos de series de tiempo y su parametrización}; \prog{2.1.1}\,\textbf{Procesos autorregresivos}: AR(1), AR(2) y AR($p$); condiciones de estacionariedad; ACF y PACF teóricas.}
+\cappl{20}{Modelos de medias móviles MA}{}
+\secpl{\prog{2.1.2}\,\textbf{Procesos de promedio móvil}: MA(1), MA(2) y MA($q$); invertibilidad; representaciones AR($\infty$) y MA($\infty$).}
+\cappl{21}{Modelos ARMA}{}
+\secpl{\prog{2.1.3}\,\textbf{Procesos de media móvil autorregresiva (ARMA)}; \prog{2.1.4}\,\textbf{Estimación de parámetros en modelos ARMA}; \prog{2.2}\,\textbf{Pronósticos con modelos ARMA}; varianza del error de pronóstico.}
+\cappl{22}{Modelos ARIMA}{}
+\secpl{\prog{2.4}\,\textbf{Evaluación de órdenes de integración: procesos ARIMA}; diferenciación e integración; constante y deriva; pronóstico.}
+\cappl{23}{Metodología Box-Jenkins}{}
+\secpl{identificación, estimación, validación y uso; búsqueda automática de órdenes; caso guiado.}
+\cappl{24}{Modelos SARIMA}{}
+\secpl{diferencia estacional; modelos multiplicativos; identificación estacional; afluencia del Metro.}
+\cappl{25}{Modelos ARMAX, ARIMAX, SARIMAX y regresión con retraso}{}
+\secpl{\prog{2.3}\,\textbf{Procesos dependientes de variables externas (ARMAX)}; función de transferencia y coeficientes de respuesta al impulso; \prog{3.4.2}\,\textbf{Modelos de regresión con retraso}; regresión con errores ARIMA; SARIMAX.}
+\cappl{26}{Modelos multivariados VAR y VARX}{}
+\secpl{especificación y orden; causalidad de Granger; impulso-respuesta; descomposición de varianza.}
+\cappl{27}{Modelos ARCH y GARCH}{}
+\secpl{hechos estilizados de rendimientos; ARCH($q$) y GARCH($p,q$); extensiones; tipo de cambio peso--dólar.}
+\partepl{V}{Estimación y diagnóstico estadístico}
+\cappl{28}{Método de mínimos cuadrados}{}
+\secpl{mínimos cuadrados ordinarios y condicionales; propiedades; aplicación a modelos AR.}
+\cappl{29}{Método de máxima verosimilitud}{}
+\secpl{verosimilitud exacta y condicional de modelos ARMA; optimización numérica; errores estándar.}
+\cappl{30}{Inferencia estadística y p-valores}{}
+\secpl{pruebas de hipótesis; errores tipo I y II; p-valores y su interpretación; alcance de las pruebas en series dependientes.}
+\cappl{31}{Análisis de residuos}{}
+\secpl{residuos frente a errores; normalidad; autocorrelación residual y Ljung--Box.}
+\cappl{32}{Homocedasticidad y heterocedasticidad}{}
+\secpl{diagnóstico gráfico; pruebas de Breusch--Pagan, White y ARCH-LM; transformaciones estabilizadoras.}
+\cappl{33}{Criterios de información AIC y BIC}{}
+\secpl{AIC, AICc y BIC; selección de órdenes; parsimonia.}
+\cappl{34}{Métricas de error y validación temporal}{}
+\secpl{MAE, RMSE, MAPE y MASE; validación con origen móvil; prueba de Diebold--Mariano; pronóstico probabilístico.}
+\partepl{VI}{Procesamiento digital de señales temporales}
+\cappl{35}{Introducción al procesamiento de señales}{}
+\secpl{\prog{3.1}\,\textbf{Comportamiento cíclico y periodicidad}; señales y sistemas; muestreo y \emph{aliasing}; \prog{3.4}\,\textbf{Filtrado}; \prog{3.4.1}\,\textbf{Filtros lineales}: convolución, filtros FIR e IIR.}
+\cappl{36}{Transformada de Fourier}{}
+\secpl{series de Fourier; \prog{3.1.2}\,\textbf{Periodograma y transformada de Fourier discreta}; FFT; resolución en frecuencia.}
+\cappl{37}{Transformada Z}{}
+\secpl{definición y propiedades; función de transferencia; polos, ceros y estabilidad; relación con los polinomios de retraso.}
+\cappl{38}{Densidad espectral de potencia y espectros cruzados}{}
+\secpl{\prog{3.1.1}\,\textbf{Densidad espectral}; \prog{3.2}\,\textbf{Estimación espectral}; \prog{3.2.2}\,\textbf{No paramétrica}: periodograma suavizado, ventanas, Bartlett y Welch; \prog{3.3}\,\textbf{Series múltiples y espectros cruzados}: coespectro, coherencia y fase.}
+\cappl{39}{Filtros espectrales paramétricos}{}
+\secpl{\prog{3.2.1}\,\textbf{Paramétrica}: espectro de modelos AR y ARMA; métodos de Yule--Walker y Burg; elección del orden.}
+\cappl{40}{Filtro de Wiener y extracción de señales}{}
+\secpl{\prog{3.4.3}\,\textbf{Extracción de señales y filtro óptimo}; criterios de óptimo (MSE, SNR); filtro de Wiener; suavizamiento.}
+\cappl{41}{Filtro de Kalman}{}
+\secpl{modelos de espacio de estados; predicción y actualización; suavizador; estimación de variables no observables.}
+\cappl{42}{Filtro Hodrick-Prescott}{}
+\secpl{separación de tendencia y ciclo; elección de $\lambda$; limitaciones en los extremos.}
+\cappl{43}{Transformada Wavelet}{}
+\secpl{análisis tiempo-frecuencia; transformadas continua y discreta; eliminación de ruido.}
+\partepl{VII}{Machine Learning para series de tiempo}
+\cappl{44}{Ingeniería de características temporales}{}
+\secpl{rezagos, ventanas y calendario; estrategias recursiva y directa; fuga de información.}
+\cappl{45}{Regresión y máquinas de soporte vectorial}{}
+\secpl{regresión regularizada; SVR; validación temporal.}
+\cappl{46}{Random Forest}{}
+\secpl{árboles de regresión; bosques aleatorios; importancia de variables.}
+\cappl{47}{XGBoost y LightGBM}{}
+\secpl{\emph{gradient boosting}; ajuste de hiperparámetros con validación temporal.}
+\cappl{48}{Prophet y modelos aditivos}{}
+\secpl{tendencia por tramos; estacionalidades de Fourier; días festivos de México.}
+\cappl{49}{Clustering de series de tiempo y DTW}{}
+\secpl{distancias entre series; \emph{dynamic time warping}; agrupamiento.}
+\cappl{50}{Detección de anomalías}{}
+\secpl{anomalías puntuales y contextuales; métodos estadísticos y basados en pronóstico; afluencia del Metro.}
+\partepl{VIII}{Deep Learning para series de tiempo}
+\cappl{51}{Redes neuronales artificiales}{}
+\secpl{perceptrón multicapa para series; entrenamiento; regularización.}
+\cappl{52}{Redes neuronales recurrentes RNN}{}
+\secpl{recurrencia; retropropagación en el tiempo; gradiente evanescente.}
+\cappl{53}{Redes LSTM}{}
+\secpl{compuertas y memoria; arquitecturas codificador-decodificador.}
+\cappl{54}{Redes GRU}{}
+\secpl{compuertas simplificadas; comparación con LSTM.}
+\cappl{55}{Redes convolucionales temporales}{}
+\secpl{convoluciones causales y dilatadas; TCN.}
+\cappl{56}{Mecanismos de atención y Transformers}{}
+\secpl{atención; \emph{transformers} para series; N-BEATS y N-HiTS.}
+\cappl{57}{Modelos fundacionales de series temporales}{}
+\secpl{modelos preentrenados; pronóstico sin entrenamiento; criterios de uso.}
+\partepl{IX}{Temas avanzados}
+\cappl{58}{Generación de series temporales sintéticas}{}
+\secpl{simulación de procesos; aumento de datos; modelos generativos.}
+\cappl{59}{Pronóstico probabilístico e incertidumbre}{}
+\secpl{intervalos de predicción; cuantiles; calibración.}
+\cappl{60}{Series de tiempo espaciotemporales}{}
+\secpl{matrices de pesos espaciales; índice de Moran; modelos STARIMA.}
+\cappl{61}{Series de tiempo y Big Data}{}
+\secpl{procesamiento distribuido; flujos en tiempo real.}
+\cappl{62}{Despliegue de modelos de pronóstico}{}
+\secpl{reentrenamiento; monitoreo; reproducibilidad.}
+\partepl{X}{Proyectos integradores}
+\cappl{63}{Pronóstico de afluencia del Metro}{}
+\secpl{proyecto final \emph{Ciudades inteligentes}.}
+\cappl{64}{Modelado epidemiológico SEIRD}{}
+\secpl{modelos compartimentales y series de casos.}
+\cappl{65}{Pronóstico de pacientes con COVID-19}{}
+\secpl{series por municipio; retrasos de notificación.}
+\cappl{66}{Análisis de contaminación atmosférica}{}
+\secpl{SIMAT; estacionalidad diaria y anual; espectro.}
+\cappl{67}{Análisis de series financieras}{}
+\secpl{retornos, volatilidad y tipo de cambio.}

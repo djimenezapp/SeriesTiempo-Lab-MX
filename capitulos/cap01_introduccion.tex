@@ -1,0 +1,1211 @@
+% =====================================================================
+%  Capítulo 1. Introducción e historia de las series de tiempo
+%  Versión 0.2: fusión de la v0.1 del autor con el borrador de diseño.
+% =====================================================================
+\chapter{Introducción e historia de las series de tiempo}
+\label{cap:introduccion}
+
+\begin{objetivos}
+Al terminar este capítulo podrás:
+\begin{enumerate}[label=\arabic*.,itemsep=1pt]
+  \item Distinguir una serie de tiempo de una colección transversal de datos y
+        clasificarla (univariada o multivariada, regular o irregular, de flujo
+        o de estado).
+  \item Identificar sus componentes (tendencia, estacionalidad, ciclo e
+        irregular) y elegir entre una representación aditiva o multiplicativa.
+  \item Expresar la dependencia temporal mediante rezagos, diferencias y tasas
+        de crecimiento.
+  \item Explicar la diferencia entre un proceso estocástico y una realización,
+        y entre ruido blanco y caminata aleatoria.
+  \item Formular un problema de pronóstico con origen y horizonte explícitos,
+        construir un modelo de referencia y evaluarlo con MAE, RMSE y MASE.
+  \item Reproducir un análisis básico en Python sin utilizar información
+        futura.
+\end{enumerate}
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla el tema \prog{1.1}
+\emph{Naturaleza de series de tiempo} de la Unidad~I y da una primera
+aproximación a \prog{1.1.1} visualización gráfica, \prog{1.1.2} modelos
+estadísticos y \prog{1.1.4} series estacionarias, que se completan en los
+capítulos~6, 3 y~10. Las etiquetas al inicio de cada sección indican el
+contenido del programa que trabaja.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una pregunta antes de un modelo}
+\label{sec:pregunta}
+\temario{\prog{1.1}}
+
+Supongamos que una estación meteorológica registra la temperatura de la Ciudad
+de México cada hora. Si se solicita estimar la temperatura de la próxima hora,
+no basta conocer el promedio de las mediciones: la hora del día, la temperatura
+reciente y la época del año contienen información relevante. En un registro
+hospitalario interesa saber cuántas consultas podrán recibirse en los próximos
+siete días. En el transporte público, el objetivo puede ser detectar cambios en
+la afluencia y distinguirlos de las variaciones habituales.
+
+En los tres casos existe un \textbf{orden que importa}. Una temperatura de
+18\,°C seguida de una de 22\,°C describe calentamiento; si se invierte el
+orden, describe enfriamiento. La media y la dispersión permanecen idénticas,
+pero el fenómeno temporal cambia. En un curso básico de estadística casi
+siempre se supone que las observaciones son \emph{independientes} y que su
+orden puede revolverse sin perder información; en una serie de tiempo ocurre
+justo lo contrario: si hoy la concentración de PM2.5 es alta, lo más probable
+es que mañana también lo sea.
+
+El análisis de series de tiempo comprende más que pronosticar. Permite
+describir patrones, estimar estados no observados, analizar la variabilidad y
+detectar cambios. También ayuda a plantear preguntas verificables: ¿hay
+variaciones recurrentes?, ¿la información del pasado mejora una predicción?,
+¿los residuos conservan estructura? Responderlas requiere herramientas de
+estadística, álgebra, probabilidad y computación.
+
+La idea de serie de tiempo se define de manera distinta según la
+disciplina. En \textbf{economía} se entiende como el registro metódico de la
+medición u observación numérica de una variable, efectuada a intervalos de
+tiempo fijos, que se recopila para la planeación y la toma de decisiones. En
+\textbf{matemáticas} se describe como un conjunto de observaciones tomadas
+secuencialmente en el tiempo o, en su versión idealizada, como una sucesión
+infinita y cronológica de valores de una variable. En \textbf{ingeniería} se
+habla de \emph{señales}. Los ejemplos son tan variados como el volumen de
+ventas de un producto, el precio de una acción en la Bolsa Mexicana de
+Valores, las señales eléctricas que genera el cuerpo (el electrocardiograma o
+la frecuencia respiratoria de un monitor de signos vitales) o los registros de
+los sismógrafos del Servicio Sismológico Nacional. Todos comparten la misma
+estructura y muchas de las mismas herramientas.
+
+% ---------------------------------------------------------------------
+\section{Breve historia de la disciplina}
+\label{sec:historia}
+
+El registro de fenómenos del clima, la población y el cielo precedió a la
+formalización estadística. El interés por identificar regularidades periódicas
+impulsó el desarrollo de métodos en los dominios temporal y espectral. Durante
+el siglo~XX, la teoría de procesos estocásticos permitió expresar
+explícitamente cómo se relacionan las variables aleatorias a través del
+tiempo.
+
+Una segunda etapa consolidó los modelos lineales dinámicos. En 1960, Kalman
+\cite{kalman1960} presentó un enfoque de estimación recursiva y predicción
+mediante estados, que permitió actualizar las estimaciones conforme llegaban
+nuevas observaciones. Paralelamente, la tradición de los modelos
+autorregresivos y de medias móviles se integró en la metodología de
+identificación, estimación y diagnóstico de modelos ARIMA conocida como
+Box--Jenkins \cite{box1970}; una exposición moderna se encuentra en
+\cite{box2015}. Su aporte no fue solo un conjunto de modelos, sino una
+\emph{estrategia} iterativa de construcción (figura~\ref{fig:box-jenkins}):
+en lugar de buscar el mejor ajuste de un modelo preconcebido, se identifica
+un modelo a partir de los datos, se estiman sus parámetros, se valida y solo
+entonces se usa; si la validación falla, se regresa a la identificación.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1.0cm]
+  \node[paso=2.4cm] (a) {\textbf{1. Identificación}\\ ¿qué modelo?};
+  \node[paso=2.4cm,right=of a] (b) {\textbf{2. Estimación}\\ de parámetros};
+  \node[paso=2.4cm,right=of b] (c) {\textbf{3. Validación}\\ ¿es adecuado?};
+  \node[paso=2.4cm,right=of c,fill=fondoaqua,draw=aqua] (d) {\textbf{4. Uso}\\ pronóstico};
+  \draw[flecha] (a) -- (b); \draw[flecha] (b) -- (c); \draw[flecha] (c) -- node[above,font=\sffamily\scriptsize,yshift=1pt]{sí} (d);
+  \draw[flecha,naranja] (c.south) -- ++(0,-0.45) -| node[pos=0.25,below,font=\sffamily\scriptsize,text=naranja]{no: volver a identificar} (a.south);
+\end{tikzpicture}
+\caption{Estrategia iterativa de construcción de modelos de Box y Jenkins.
+Se estudia a detalle en el capítulo~23.}
+\label{fig:box-jenkins}
+\end{figure}
+
+El crecimiento de la capacidad computacional favoreció los modelos
+multivariados, las técnicas no lineales, el aprendizaje automático y,
+posteriormente, las redes profundas. Hoy la elección abarca desde pronósticos
+ingenuos y modelos estadísticos hasta arquitecturas neuronales. La complejidad
+no elimina la necesidad de establecer referencias, estudiar los errores y
+evaluar la generalización \cite{hyndman2021,shumway2017}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Grandes enfoques del análisis de series de tiempo y la pregunta que
+caracteriza a cada uno.}
+\label{tab:enfoques}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Enfoque} & \textbf{Pregunta característica} & \textbf{Capítulos}\\
+\midrule
+Descripción y espectro & ¿Qué patrones y frecuencias aparecen? & 4--12, 35--43\\
+Modelos estocásticos   & ¿Cómo depende el presente del pasado? & 19--27\\
+Espacio de estados     & ¿Cómo estimar un estado latente y actualizarlo? & 41\\
+Machine Learning       & ¿Qué características predicen la variable objetivo? & 44--50\\
+Deep Learning          & ¿Qué representaciones temporales aprende una red? & 51--57\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La tabla~\ref{tab:enfoques} no constituye una cronología de reemplazos: los
+enfoques se complementan y siguen vigentes.
+
+% ---------------------------------------------------------------------
+\section{Definición y notación}
+\label{sec:definicion}
+\temario{\prog{1.1}\ \prog{1.1.2}}
+
+\begin{definicion}{Proceso estocástico, realización y serie de tiempo}{serie}
+Un \textbf{proceso estocástico} $\{Y_t : t \in \mathcal{T}\}$ es una familia
+de variables aleatorias indexadas por el tiempo. Una \textbf{serie de tiempo}
+observada $y_1, y_2, \dots, y_T$ es una \textbf{realización} finita de ese
+proceso. Si el fenómeno se mide en instantes igualmente espaciados, se toma
+$\mathcal{T} = \{1, 2, \dots, T\}$ y se escribe
+\[
+  \bm{y} = (y_1, y_2, \dots, y_T)^\top .
+\]
+La letra mayúscula denota la variable aleatoria y la minúscula su valor
+observado.
+\end{definicion}
+
+Por ejemplo, si $t=1$ corresponde al primer día de enero, $t=2$ al segundo y
+cada observación cuenta las consultas de un día, las unidades de $y_t$ son
+\emph{consultas por día}. La \textbf{frecuencia} está determinada por el
+calendario de medición, no por el número de observaciones.
+
+Si la variable tiene $d$ dimensiones, se representa mediante un vector
+$\bm{Y}_t = (Y_{1t}, \dots, Y_{dt})^\top$; un ejemplo es registrar
+temperatura y humedad de manera simultánea. Si se observan $M$ regiones,
+$Y_{i,t}$ puede denotar la medición de la región $i$ en el periodo $t$; esta
+estructura introduce dependencia territorial además de temporal, y es el punto
+de partida de las series espaciotemporales del capítulo~60.
+
+La tabla~\ref{tab:notacion} reúne la notación que usaremos en todo el libro.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Notación básica del libro.}
+\label{tab:notacion}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Símbolo} & \textbf{Interpretación}\\
+\midrule
+$t,\ T$ & Índice temporal y último periodo observado\\
+$Y_t,\ y_t$ & Variable aleatoria y observación\\
+$h$ & Horizonte de pronóstico\\
+$k$ & Rezago o separación entre observaciones\\
+$m$ & Periodo estacional (12 en datos mensuales, 7 en diarios, 24 en horarios)\\
+$\hat{y}_{T+h\mid T}$ & Pronóstico hecho en el origen $T$ para el periodo $T+h$\\
+$e_{T+h}$ & Error de pronóstico: $y_{T+h} - \hat{y}_{T+h\mid T}$\\
+$\mathcal{F}_T$ & Información disponible hasta el origen $T$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Tipos de series y calidad temporal}
+\label{sec:tipos}
+\temario{\prog{1.1}\ \prog{1.1.1}}
+
+Una serie \textbf{univariada} registra una variable por periodo; una
+\textbf{multivariada} registra varias. Una serie \textbf{regular} posee una
+frecuencia definida (horaria, diaria, mensual); una \textbf{irregular} contiene
+eventos en instantes no equidistantes, como las transacciones con tarjeta o
+los reportes ciudadanos de baches, que suelen agregarse en conteos por hora o
+por día. Un conjunto \textbf{transversal} compara unidades en un instante. Un
+\textbf{panel} repite observaciones de múltiples unidades en el tiempo.
+
+Es indispensable distinguir los \textbf{flujos} de los \textbf{estados} (o
+saldos). Las consultas de un hospital durante un día son un flujo: pueden
+sumarse para obtener consultas semanales. Las camas ocupadas a medianoche
+constituyen un estado: sumar siete observaciones no produce una ocupación
+semanal interpretable como número de camas. Según la pregunta, convendrá
+calcular un promedio, un máximo o el valor final.
+
+La figura~\ref{fig:ejemplos} muestra cuatro series que usaremos a lo largo del
+libro. Para que todos los ejemplos sean reproducibles sin conexión a internet,
+son \textbf{datos simulados} que imitan el comportamiento típico de cada
+fenómeno en la Ciudad de México; no son mediciones oficiales.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap01/fig01_ejemplos}
+  \caption{Cuatro series de tiempo con comportamientos distintos (datos
+  simulados). (a) Afluencia diaria del Metro: patrón semanal muy marcado.
+  (b) PM2.5 diario: estacionalidad anual con mucha variabilidad de corto plazo.
+  (c) Casos semanales de una enfermedad respiratoria: olas epidémicas de
+  distinta altura. (d) Índice de precios mensual: tendencia creciente.}
+  \label{fig:ejemplos}
+\end{figure}
+
+Cada panel ``cuenta una historia'' diferente. En (a) domina la repetición
+semanal: de lunes a viernes la afluencia ronda los 3.1~millones y cae los
+sábados y, sobre todo, los domingos. En (b) hay meses del año sistemáticamente
+peores para la calidad del aire, pero de un día a otro la serie sube y baja
+con fuerza. En (c) no hay un periodo fijo: las olas aparecen a intervalos
+irregulares y con tamaños distintos. En (d) casi todo es tendencia. Reconocer
+estos patrones a simple vista es el primer paso de cualquier análisis.
+
+En la práctica, los registros pueden presentar fechas duplicadas, periodos
+ausentes, cambios de zona horaria, unidades incompatibles o revisiones
+retrospectivas. \textbf{La ausencia de una fila no equivale a cero.} Si se
+registran cero consultas, la ausencia de actividad es un dato; si el sistema
+no reportó, el número real es desconocido. Completar el calendario permite
+hacer visible esta distinción, sin imputar automáticamente.
+
+\begin{nota}
+\textbf{Contrato de datos.} Antes de entrenar cualquier modelo, documenta la
+variable objetivo, la unidad, la frecuencia, la zona horaria cuando aplique,
+el identificador, el periodo observado, el tratamiento de duplicados y el
+significado de los valores ausentes. Anota también la fecha en que los datos
+se volvieron disponibles, además de la fecha a la que corresponden.
+\end{nota}
+
+\begin{enmexico}
+Algunas fuentes abiertas de series de tiempo en México que usaremos en el
+libro: el \textbf{Banco de Información Económica (BIE)} del INEGI
+(producción, empleo, precios); el \textbf{Sistema de Información Económica
+(SIE)} del Banco de México (tipo de cambio, tasas de interés, inflación); el
+\textbf{Sistema de Monitoreo Atmosférico (SIMAT)} de la Ciudad de México
+(contaminantes por hora y estación); el portal de \textbf{Datos Abiertos de la
+Ciudad de México} (afluencia del Metro y de otros sistemas de transporte); los
+\textbf{datos abiertos de la Secretaría de Salud} (vigilancia
+epidemiológica), y el \textbf{CENACE} (demanda de energía eléctrica). Todas
+publican series con revisiones posteriores, por lo que conviene guardar la
+versión descargada y su fecha.
+\end{enmexico}
+
+% ---------------------------------------------------------------------
+\section{¿Para qué analizamos series de tiempo?}
+\label{sec:objetivos}
+
+Desde la estadística, una serie puede abordarse con un \textbf{enfoque
+descriptivo}, que resume y describe en forma concisa su comportamiento con
+gráficas e indicadores, o con un \textbf{enfoque inferencial}, que usa los
+datos observados como muestra para hacer afirmaciones válidas sobre el
+proceso que los generó. Visto en relación con el tiempo, el análisis puede
+mirar al \emph{pasado} (describir), al \emph{presente} (explicar las
+relaciones de causa y efecto que producen el comportamiento) o al
+\emph{futuro} (predecir). En la práctica, el análisis persigue cuatro
+objetivos que con frecuencia se combinan en un mismo proyecto:
+
+\begin{enumerate}
+  \item \textbf{Describir.} Resumir el comportamiento de la serie: ¿crece?,
+        ¿tiene un patrón que se repite?, ¿hay valores atípicos o cambios
+        bruscos? (capítulos~4--12).
+  \item \textbf{Explicar.} Entender qué variables influyen en la serie y con
+        qué retraso. Por ejemplo, ¿cuántos días después de un episodio de alta
+        contaminación aumentan las consultas por enfermedades respiratorias?
+        (capítulos~14, 25 y~26).
+  \item \textbf{Pronosticar.} Estimar valores futuros a partir del pasado
+        con un horizonte $h$ definido y una medida de su incertidumbre.
+  \item \textbf{Monitorear.} Detectar a tiempo cuando la serie se aparta de lo
+        esperado: una falla en un sensor, una afluencia anómala en una
+        estación del Metro o un brote epidémico (capítulo~50).
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Componentes e interpretación}
+\label{sec:componentes}
+\temario{\prog{1.1}}
+
+Una forma inicial de representar una serie es la \textbf{descomposición
+aditiva}
+\begin{equation}
+  Y_t = T_t + S_t + R_t ,
+  \label{eq:aditivo}
+\end{equation}
+donde:
+\begin{itemize}
+  \item $T_t$ es la \textbf{tendencia}, el movimiento de largo plazo (puede
+        incluir un ciclo, y entonces se habla de \emph{tendencia-ciclo});
+  \item $S_t$ es la \textbf{variación estacional}, un patrón ligado al
+        calendario que se repite con un periodo fijo $m$; en una serie mensual
+        con estacionalidad anual ideal, $S_{t+12} = S_t$;
+  \item $R_t$ es la \textbf{componente irregular} o variación no explicada.
+\end{itemize}
+
+Un \textbf{ciclo}, en cambio, puede tener duración cambiante: no
+necesariamente se repite cada número fijo de periodos. Las olas de la
+figura~\ref{fig:ejemplos}(c) son cíclicas, no estacionales.
+
+Es útil distinguir los componentes \textbf{sistemáticos}, que tienen
+estructura y pueden modelarse ---el \emph{nivel} o valor promedio de la
+serie, la tendencia y la estacionalidad---, del componente \textbf{no
+sistemático}, el ruido, que no puede predecirse a partir de los demás. Al
+combinar la presencia o ausencia de tendencia y de estacionalidad con su
+forma aditiva o multiplicativa se obtiene una clasificación práctica de las
+series (tabla~\ref{tab:tipos-series}), que retomaremos al elegir entre los
+métodos de suavizamiento exponencial (capítulos~16--18).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Nueve tipos de series según su tendencia y su estacionalidad.}
+\label{tab:tipos-series}
+\begin{tabular}{@{}l >{\centering\arraybackslash}p{3.1cm} >{\centering\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{3.6cm}@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Estacionalidad}}\\
+\cmidrule(l){2-4}
+\textbf{Tendencia} & Sin efecto & Aditiva & Multiplicativa\\
+\midrule
+Sin efecto       & nivel constante & oscilación constante & oscilación proporcional al nivel\\
+Aditiva          & recta & recta + oscilación constante & recta + oscilación creciente\\
+Multiplicativa   & crecimiento exponencial & exponencial + oscilación constante & exponencial + oscilación creciente\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En la práctica estos componentes no se observan por separado y deben
+estimarse con restricciones (capítulos~7 y~8). En la figura~\ref{fig:componentes}
+sí los conocemos, porque la serie se construyó sumándolos: es la misma serie
+que usaremos en el laboratorio de la sección~\ref{sec:python}. La
+descomposición de datos reales no garantiza conocer la contribución causal de
+cada componente.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{cap01/fig02_componentes}
+  \caption{Serie mensual sintética (arriba, con su tendencia en línea
+  discontinua) y los tres componentes que la generan, conocidos por
+  construcción. En datos reales solo el panel superior es observable.}
+  \label{fig:componentes}
+\end{figure}
+
+\subsection{Modelos aditivo y multiplicativo}
+
+En un \textbf{modelo multiplicativo},
+\begin{equation}
+  Y_t = T_t \times S_t \times R_t ,
+  \label{eq:multiplicativo}
+\end{equation}
+los factores estacional e irregular se interpretan como proporciones
+alrededor de 1 (``en diciembre se vende 8\,\% más'') en lugar de cantidades
+en las unidades de la serie (``en diciembre se venden 8 mil piezas más''). Es
+la representación apropiada cuando la amplitud de la estacionalidad
+\emph{crece con el nivel} de una serie positiva, como en la
+figura~\ref{fig:adit-mult}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap01/fig03_aditivo_multiplicativo}
+  \caption{Misma tendencia (línea discontinua), dos formas de combinar la
+  estacionalidad. En el modelo multiplicativo las oscilaciones se agrandan
+  conforme crece el nivel de la serie (series simuladas).}
+  \label{fig:adit-mult}
+\end{figure}
+
+El logaritmo convierte un producto positivo en suma,
+\begin{equation}
+  \ln Y_t = \ln T_t + \ln S_t + \ln R_t ,
+  \label{eq:log-mult}
+\end{equation}
+pero no puede aplicarse directamente al cero ni a valores negativos, algo
+frecuente en conteos epidemiológicos (capítulo~9).
+
+\begin{ejemplo}{Construcción de series aditiva y multiplicativa}{adit-mult}
+Una empresa vende un producto con tendencia $T_t = 100 + 2t$ (miles de
+piezas), donde $t$ es el trimestre. Supón que no hay componente irregular
+($R_t=0$ en el aditivo, $R_t=1$ en el multiplicativo).
+\begin{itemize}[itemsep=0pt]
+  \item Estacionalidad aditiva por trimestre: $(-5,\ +3,\ +8,\ -6)$; suma
+        cero.
+  \item Factores multiplicativos: $(0.95,\ 1.03,\ 1.08,\ 0.94)$; promedian
+        uno.
+\end{itemize}
+Calcula $y_t$ en ambos modelos para el primer año ($t=1,\dots,4$) y para el
+sexto ($t=21,\dots,24$), y compara la amplitud estacional.
+
+\medskip\noindent\textbf{Solución.} La tendencia vale
+$T_1=102,\ T_2=104,\ T_3=106,\ T_4=108$ y $T_{21}=142,\ T_{22}=144,\
+T_{23}=146,\ T_{24}=148$.
+
+\begin{center}\small
+\begin{tabular}{@{}c c r r c c r r@{}}
+\toprule
+$t$ & $T_t$ & Aditivo & Multiplicativo & $t$ & $T_t$ & Aditivo & Multiplicativo\\
+\midrule
+1 & 102 & $102-5=97$  & $102(0.95)=96.90$  & 21 & 142 & $142-5=137$ & $142(0.95)=134.90$\\
+2 & 104 & $104+3=107$ & $104(1.03)=107.12$ & 22 & 144 & $144+3=147$ & $144(1.03)=148.32$\\
+3 & 106 & $106+8=114$ & $106(1.08)=114.48$ & 23 & 146 & $146+8=154$ & $146(1.08)=157.68$\\
+4 & 108 & $108-6=102$ & $108(0.94)=101.52$ & 24 & 148 & $148-6=142$ & $148(0.94)=139.12$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La amplitud (máximo menos mínimo dentro del año) en el modelo aditivo es
+$114-97=17$ el primer año y $154-137=17$ el sexto: \textbf{constante}. En el
+multiplicativo es $114.48-96.90=17.58$ y $157.68-134.90=22.78$:
+\textbf{crece} con la tendencia. Si al graficar una serie real las
+oscilaciones se abren como un ``embudo'', el modelo multiplicativo (o el
+logaritmo de la serie) es la elección natural.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Dependencia temporal: rezagos y diferencias}
+\label{sec:rezagos}
+
+El \textbf{rezago} $k$ de $y_t$ se escribe $y_{t-k}$. Define una
+característica observable en $t$ siempre que el valor anterior ya esté
+disponible. La \textbf{diferencia de primer orden}
+\begin{equation}
+  \Delta y_t = y_t - y_{t-1}
+  \label{eq:diferencia}
+\end{equation}
+mide el cambio absoluto y conserva las unidades de la serie. Si los valores
+representan precios u otras magnitudes positivas, el \textbf{retorno simple}
+y el \textbf{retorno logarítmico} son
+\begin{equation}
+  r_t = \frac{y_t - y_{t-1}}{y_{t-1}}, \qquad
+  g_t = \ln\!\left(\frac{y_t}{y_{t-1}}\right) = \ln y_t - \ln y_{t-1}.
+  \label{eq:retornos}
+\end{equation}
+Para cambios pequeños, $\ln(1+x) \approx x$, de modo que $g_t \approx r_t$.
+Los retornos logarítmicos tienen dos ventajas: son \emph{aditivos} en el tiempo
+(el cambio de un año es la suma de los doce cambios mensuales) y son
+simétricos (subir de 100 a 110 y bajar de 110 a 100 dan el mismo valor con
+signo contrario). No todos los fenómenos requieren retornos: en conteos
+epidemiológicos con ceros suelen ser más útiles las diferencias o modelos
+específicos de conteo.
+
+\begin{ejemplo}{Del nivel a la variación}{nivel-variacion}
+Consideremos ocho observaciones didácticas:
+$10,\ 12,\ 15,\ 18,\ 20,\ 22,\ 25,\ 28$.
+Calcula la media de los niveles, las diferencias, su media y los retornos del
+primer cambio.
+
+\medskip\noindent\textbf{Solución.}
+\begin{center}\small
+\begin{tabular}{@{}l *{8}{r}@{}}
+\toprule
+$t$          & 1  & 2  & 3  & 4  & 5  & 6  & 7  & 8 \\
+\midrule
+$y_t$        & 10 & 12 & 15 & 18 & 20 & 22 & 25 & 28\\
+$y_{t-1}$    & -- & 10 & 12 & 15 & 18 & 20 & 22 & 25\\
+$\Delta y_t$ & -- & 2  & 3  & 3  & 2  & 2  & 3  & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+La media de los niveles es $150/8 = 18.75$. El cambio total es $28-10=18$ y la
+media de las siete diferencias es $18/7 \approx 2.5714$. No es casualidad: la
+suma de diferencias es \emph{telescópica},
+\[
+  \sum_{t=2}^{T} (y_t - y_{t-1}) = y_T - y_1 ,
+\]
+porque los términos interiores se cancelan. En el primer cambio, el retorno
+simple es $2/10 = 0.20$ y el logarítmico es $\ln(1.2) \approx 0.1823$. La
+diferencia \emph{no} es un porcentaje; el retorno tampoco tiene las unidades de
+la variable.
+\end{ejemplo}
+
+\begin{ejemplo}{El orden importa}{orden}
+Comparemos $A=(1,2,3,4)$ y $B=(4,1,3,2)$. Ambas series tienen media 2.5 y los
+mismos valores, es decir, el mismo histograma. Sin embargo,
+$\Delta A = (1,1,1)$ y $\Delta B = (-3,2,-1)$. La media de las diferencias de
+$A$ es 1; la de $B$, $-2/3$. Una gráfica temporal distingue comportamientos
+que un histograma idéntico oculta.
+\end{ejemplo}
+
+\begin{ejemplo}{Inflación mensual y anualizada}{inflacion}
+Un índice de precios pasa de 150.0 en marzo a 150.9 en abril. Calcula la
+inflación mensual simple, la logarítmica y la tasa anualizada que resultaría
+si ese ritmo mensual se mantuviera doce meses.
+
+\medskip\noindent\textbf{Solución.}
+\[
+  100\,r = 100\,\frac{150.9-150.0}{150.0} = 0.600, \qquad
+  100\,g = 100\,\ln\!\Big(\frac{150.9}{150.0}\Big) = 0.598 .
+\]
+Las dos medidas, expresadas en por ciento, casi coinciden porque el cambio es
+pequeño. Para anualizar no basta multiplicar por 12 (lo que daría 7.2\,\%): el
+crecimiento se compone mes a mes,
+$100\big[(1.006)^{12} - 1\big] = 7.44$, es decir, 7.44\,\% anual.
+\end{ejemplo}
+
+\begin{enmexico}
+El INEGI publica cada quincena y cada mes el Índice Nacional de Precios al
+Consumidor (INPC). La cifra de inflación que se reporta en los medios es,
+normalmente, la \emph{tasa anual}: compara el índice del mes con el del mismo
+mes del año anterior, $100\,(y_t - y_{t-12})/y_{t-12}$. Esa comparación
+elimina de paso la estacionalidad, pues equivale aproximadamente a la
+diferencia de doce meses del logaritmo del índice.
+\end{enmexico}
+
+% ---------------------------------------------------------------------
+\section{Procesos estocásticos y estacionariedad}
+\label{sec:procesos}
+\temario{\prog{1.1.2}\ \prog{1.1.4}}
+
+La representación probabilística es necesaria porque las observaciones
+futuras no se conocen. Pero tiene una consecuencia incómoda: para estimar la
+media de $Y_t$ en el día $t$ necesitaríamos muchas observaciones \emph{del
+mismo día} ---muchas ``historias paralelas'' de la Ciudad de México--- y solo
+tenemos una realización. La salida es suponer que el proceso tiene cierta
+estabilidad en el tiempo, de modo que promediar a lo largo del tiempo
+sustituya a promediar entre historias.
+
+\begin{definicion}{Estacionariedad débil}{estacionariedad}
+Un proceso $\{Y_t\}$ es \textbf{débilmente estacionario} si tiene media
+constante, $\E(Y_t)=\mu$; varianza finita y constante,
+$\Var(Y_t)=\sigma^2<\infty$; y autocovarianza que depende del rezago $k$ y
+no del tiempo absoluto, $\Cov(Y_t, Y_{t-k}) = \gamma(k)$. Si la varianza es
+positiva, su \textbf{autocorrelación} poblacional es
+\[
+  \rho(k) = \frac{\Cov(Y_t, Y_{t-k})}{\Var(Y_t)} .
+\]
+\end{definicion}
+
+Una serie con tendencia no es estacionaria (su media cambia con $t$); tampoco
+lo es una con estacionalidad (la media de diciembre difiere de la de abril).
+El capítulo~11 desarrolla el concepto con detalle y el capítulo~12, los
+estimadores de la ACF y la PACF.
+
+\subsection{Ruido blanco y caminata aleatoria}
+
+\begin{definicion}{Ruido blanco}{ruido-blanco}
+Un proceso $\{\varepsilon_t\}$ es \textbf{ruido blanco},
+$\varepsilon_t \sim \RB(0,\sigma^2)$, si tiene media cero, varianza finita
+constante $\sigma^2$ y covarianza cero entre tiempos distintos. Esto no exige
+independencia, salvo hipótesis adicionales como la gaussianidad conjunta; si
+$\varepsilon_t \iid N(0,\sigma^2)$, hablamos de \textbf{ruido blanco
+gaussiano}.
+\end{definicion}
+
+El ruido blanco es el ejemplo de una serie \emph{sin memoria}: el pasado no
+ayuda a predecir el futuro. Cuando ajustemos un modelo querremos que sus
+residuos se parezcan a un ruido blanco; si conservan estructura, quedó
+información sin aprovechar.
+
+Una \textbf{caminata aleatoria} acumula ruido blanco:
+$Y_t = Y_{t-1} + \varepsilon_t$ con $Y_0 = 0$. Sustituyendo hacia atrás,
+\begin{equation}
+  Y_t = \sum_{j=1}^{t} \varepsilon_j, \qquad
+  \E(Y_t) = 0, \qquad \Var(Y_t) = t\,\sigma^2 .
+  \label{eq:var-caminata}
+\end{equation}
+La última igualdad resulta de la ausencia de covarianzas cruzadas entre los
+choques. Aunque las diferencias $\Delta Y_t = \varepsilon_t$ tienen varianza
+constante, los niveles acumulan incertidumbre: la caminata aleatoria es un
+proceso \textbf{no estacionario} en sentido débil y el modelo más sencillo de
+una \emph{tendencia estocástica} (figura~\ref{fig:ruido-caminata}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap01/fig04_ruido_caminata}
+  \caption{Ruido blanco gaussiano (a) y caminata aleatoria construida con los
+  mismos choques (b), $T=200$. El ruido oscila alrededor de cero; la caminata
+  ``deambula'' lejos de su punto de partida (series simuladas).}
+  \label{fig:ruido-caminata}
+\end{figure}
+
+\begin{ejemplo}{Una caminata aleatoria a mano}{caminata}
+Sea $y_0=10$ y supón que los choques observados son
+$\varepsilon_1=0.5,\ \varepsilon_2=-1.2,\ \varepsilon_3=0.8,\
+\varepsilon_4=1.5,\ \varepsilon_5=-0.3$. Calcula $y_1,\dots,y_5$ y verifica
+que la primera diferencia recupera los choques.
+
+\medskip\noindent\textbf{Solución.} Aplicando $y_t=y_{t-1}+\varepsilon_t$:
+$y_1 = 10.5$, $y_2 = 9.3$, $y_3 = 10.1$, $y_4 = 11.6$ y $y_5 = 11.3$. Las
+diferencias son $10.5-10=0.5$, $9.3-10.5=-1.2$, $10.1-9.3=0.8$,
+$11.6-10.1=1.5$ y $11.3-11.6=-0.3$: exactamente los choques.
+\emph{Diferenciar una caminata aleatoria la convierte en ruido blanco}; esta
+idea es el corazón de los modelos ARIMA (capítulo~22).
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{De la descripción al pronóstico}
+\label{sec:pronostico}
+
+Pronosticar requiere definir \emph{en qué instante} se dispone de la
+información. Para un horizonte $h \ge 1$ escribimos $\hat{y}_{T+h\mid T}$:
+el pronóstico se hace en el \textbf{origen} $T$ con la información
+$\mathcal{F}_T$. En términos probabilísticos, el pronóstico óptimo bajo
+pérdida cuadrática es
+\begin{equation}
+  \hat{y}_{T+h\mid T} = \E\big[Y_{T+h} \mid \mathcal{F}_T\big],
+  \label{eq:optimo}
+\end{equation}
+siempre que exista un segundo momento finito. La propiedad se obtiene al
+descomponer el riesgo cuadrático de cualquier predicción $c$:
+\[
+  \E\big[(Y_{T+h} - c)^2 \mid \mathcal{F}_T\big]
+  = \Var\big(Y_{T+h} \mid \mathcal{F}_T\big)
+  + \big(\E[Y_{T+h} \mid \mathcal{F}_T] - c\big)^2 ,
+\]
+cuyo segundo término se anula solo cuando $c$ es la media condicional. En
+cambio, una pérdida absoluta se minimiza con la \emph{mediana} condicional. La
+elección de la función de pérdida expresa qué tipo de error importa.
+
+Un pronóstico puntual no describe toda la incertidumbre: un
+\textbf{intervalo predictivo} intenta cubrir valores futuros con un nivel
+especificado, sujeto a los supuestos y la calibración del modelo
+(capítulo~59).
+
+\subsection{Pronósticos de referencia}
+
+Un método ingenuo establece un punto de comparación. El \textbf{ingenuo}
+repite la última observación,
+\begin{equation}
+  \hat{y}_{T+h\mid T} = y_T, \qquad h \ge 1,
+  \label{eq:ingenuo}
+\end{equation}
+y, si la periodicidad es $m$, el \textbf{ingenuo estacional} repite las
+últimas $m$ observaciones: para $1 \le h \le m$,
+$\hat{y}_{T+h\mid T} = y_{T+h-m}$; para horizontes mayores, el patrón se
+repite. Estos métodos son útiles aunque no estimen parámetros
+\cite{hyndman2021}, y una regla que repetiremos muchas veces es:
+\emph{antes de proponer un modelo sofisticado, compáralo contra un pronóstico
+ingenuo}.
+
+\subsection{Métricas de error}
+
+Si $e_1, \dots, e_H$ son los errores fuera de muestra,
+\begin{equation}
+  \text{MAE} = \frac{1}{H}\sum_{j=1}^{H} |e_j|, \qquad
+  \text{RMSE} = \sqrt{\frac{1}{H}\sum_{j=1}^{H} e_j^2}.
+  \label{eq:mae-rmse}
+\end{equation}
+Ambas se expresan en las unidades de la serie; el RMSE penaliza más los
+errores grandes. Para comparar series con escalas distintas, el
+\textbf{MASE} no estacional divide el MAE entre la escala del ingenuo a un
+paso \emph{dentro del entrenamiento} \cite{hyndman2006}:
+\begin{equation}
+  q = \frac{1}{n-1}\sum_{t=2}^{n} |y_t - y_{t-1}|, \qquad
+  \text{MASE} = \frac{\text{MAE}}{q},
+  \label{eq:mase}
+\end{equation}
+donde $n$ es el tamaño del entrenamiento. Si $q=0$, el MASE no está definido;
+no debe sustituirse por cero.
+
+\begin{ejemplo}{Evaluación fuera de muestra}{evaluacion}
+Retomemos la serie del ejemplo~\ref{ej:nivel-variacion}. Separamos los
+primeros seis valores como entrenamiento y reservamos $(25, 28)$ para prueba.
+Calcula el pronóstico ingenuo, el MAE, el RMSE y el MASE.
+
+\medskip\noindent\textbf{Solución.} En el origen $T=6$, el valor conocido más
+reciente es 22. El pronóstico ingenuo de origen fijo entrega $(22, 22)$; no
+se actualiza con el primer valor de prueba. Los errores son
+$(25-22,\ 28-22) = (3, 6)$, de donde
+\[
+  \text{MAE} = \frac{|3| + |6|}{2} = 4.5, \qquad
+  \text{RMSE} = \sqrt{\frac{3^2 + 6^2}{2}} = \sqrt{22.5} \approx 4.7434 .
+\]
+Para el MASE, las diferencias del entrenamiento $(10,12,15,18,20,22)$ son
+$2,3,3,2,2$:
+\[
+  q = \frac{2+3+3+2+2}{5} = 2.4, \qquad
+  \text{MASE} = \frac{4.5}{2.4} = 1.875 .
+\]
+Un MASE mayor que 1 indica que el error medio en el horizonte evaluado supera
+la escala ingenua del entrenamiento. No implica necesariamente que otro
+pronóstico sea mejor en la prueba.
+\end{ejemplo}
+
+\begin{cuidado}
+\textbf{Evita la fuga de información.} No mezcles los periodos de prueba con
+los de entrenamiento. Una normalización, interpolación, selección de
+características o ajuste de parámetros que utilice observaciones futuras
+cambia artificialmente las condiciones de evaluación. El caso más común es
+dividir los datos en entrenamiento y prueba \emph{al azar}: si el modelo ve el
+15 de marzo al entrenar y se evalúa con el 14 y el 16 de marzo, el error será
+engañosamente bajo. La partición siempre respeta el orden (capítulo~34).
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio en Python}
+\label{sec:python}
+
+Los listados son autocontenidos y se ejecutan con Python~3.11 o superior,
+\texttt{numpy}, \texttt{pandas} y \texttt{matplotlib}. El código completo está
+en \texttt{codigo/cap01/} y los datos en \texttt{datos/}; se emplean semillas
+fijas para facilitar la reproducción. Antes de empezar, genera los datos y las
+figuras:
+\begin{terminal}
+cd codigo/cap01
+python generar_datos.py
+python generar_figuras.py
+python cap01_ejemplos.py
+\end{terminal}
+
+\subsection{Cálculo numérico desde cero}
+
+El primer listado usa únicamente la biblioteca estándar para transparentar
+las operaciones del ejemplo~\ref{ej:evaluacion}.
+
+\begin{codigo}[cap01\_ejemplos.py]
+import math
+y = [10, 12, 15, 18, 20, 22, 25, 28]
+entrena, prueba = y[:6], y[6:]
+pronostico = [entrena[-1]] * len(prueba)       # ingenuo desde el origen T = 6
+errores = [a - p for a, p in zip(prueba, pronostico)]
+mae = sum(abs(e) for e in errores) / len(errores)
+rmse = math.sqrt(sum(e * e for e in errores) / len(errores))
+dif_entrena = [b - a for a, b in zip(entrena[:-1], entrena[1:])]
+q = sum(abs(d) for d in dif_entrena) / len(dif_entrena)   # escala ingenua
+mase = mae / q if q > 0 else float("nan")                  # nunca cero
+print("errores:", errores, "| MAE:", mae, "| RMSE:", round(rmse, 4),
+      "| q:", q, "| MASE:", mase)
+\end{codigo}
+\begin{salida}
+errores: [3, 6] | MAE: 4.5 | RMSE: 4.7434 | q: 2.4 | MASE: 1.875
+\end{salida}
+
+\subsection{Cargar una serie y completar el calendario}
+
+En \texttt{pandas}, una serie de tiempo es un \texttt{DataFrame} o una
+\texttt{Series} cuyo índice son fechas (\texttt{DatetimeIndex}). Conviene
+verificar que el índice no tenga duplicados y esté ordenado, y después
+completar el calendario con \texttt{asfreq}: si faltan fechas, aparecen como
+\texttt{NaN}, es decir, como \emph{desconocidas}, no como ceros.
+
+\begin{codigo}[cap01\_ejemplos.py]
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+DATOS = Path("../../datos")
+metro = pd.read_csv(DATOS / "metro_afluencia_simulada.csv",
+                    parse_dates=["fecha"], index_col="fecha")
+assert metro.index.is_unique and metro.index.is_monotonic_increasing
+metro = metro.asfreq("D")          # calendario diario completo
+print(metro.head(4))
+print("Observaciones:", len(metro), "| faltantes:", int(metro.isna().sum().iloc[0]))
+print("Periodo:", metro.index.min().date(), "a", metro.index.max().date())
+
+dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+por_dia = metro.groupby(metro.index.dayofweek)["afluencia_mill"].mean()
+por_dia.index = dias
+print(por_dia.round(2).to_dict())
+\end{codigo}
+\begin{salida}
+            afluencia_mill
+fecha
+2024-01-01           3.037
+2024-01-02           3.119
+2024-01-03           2.949
+2024-01-04           3.212
+Observaciones: 731 | faltantes: 0
+Periodo: 2024-01-01 a 2025-12-31
+{'Lun': 3.12, 'Mar': 3.11, 'Mié': 3.12, 'Jue': 3.13, 'Vie': 3.14, 'Sáb': 2.37, 'Dom': 1.87}
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{cap01/fig06_metro_semana}
+  \caption{Afluencia promedio por día de la semana (datos simulados,
+  2024--2025). Los domingos la afluencia es cerca de 40\,\% menor que en un
+  día hábil: una estacionalidad de periodo $m=7$.}
+  \label{fig:metro-semana}
+\end{figure}
+
+\subsection{Construcción de una serie mensual con pandas}
+
+Definimos la variable mensual simulada de la figura~\ref{fig:componentes}: 60
+meses con tendencia de 0.45 unidades por mes, amplitud estacional 8 y ruido
+gaussiano de desviación estándar 2. La frecuencia \texttt{"MS"} representa el
+comienzo de cada mes. Los parámetros son didácticos, no una estimación
+empírica.
+
+\begin{codigo}[cap01\_ejemplos.py]
+rng = np.random.default_rng(42)
+t = np.arange(60)
+fechas = pd.date_range("2021-01-01", periods=60, freq="MS")
+tendencia = 40 + 0.45 * t
+estacion = 8 * np.sin(2 * np.pi * t / 12)
+ruido = rng.normal(0, 2, len(t))
+s = pd.Series(tendencia + estacion + ruido, index=fechas, name="valor")
+print(s.head(3).round(3))
+\end{codigo}
+\begin{salida}
+2021-01-01    40.609
+2021-02-01    42.370
+2021-03-01    49.329
+Freq: MS, Name: valor, dtype: float64
+\end{salida}
+
+\subsection{Evaluación cronológica de dos referencias}
+
+Reservamos los últimos 12 meses como prueba y construimos ambos pronósticos
+en el mismo origen (figura~\ref{fig:evaluacion}).
+
+\begin{codigo}[cap01\_ejemplos.py]
+tr, te = s.iloc[:-12], s.iloc[-12:]
+ingenuo = np.repeat(tr.iloc[-1], len(te))
+estacional = tr.iloc[-12:].to_numpy()
+real = te.to_numpy()
+for nombre, pron in [("Ingenuo", ingenuo), ("Ingenuo estacional", estacional)]:
+    e = real - pron
+    print(f"{nombre:19s} MAE={np.abs(e).mean():.2f}  RMSE={np.sqrt((e**2).mean()):.2f}")
+\end{codigo}
+\begin{salida}
+Ingenuo             MAE=6.52  RMSE=7.92
+Ingenuo estacional  MAE=5.22  RMSE=5.66
+\end{salida}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap01/fig07_evaluacion}
+  \caption{División cronológica: 48 meses de entrenamiento y 12 de prueba.
+  Ambos pronósticos se construyen en el mismo origen $T$ (serie simulada).}
+  \label{fig:evaluacion}
+\end{figure}
+
+El ingenuo estacional es mejor en esta realización y horizonte concretos,
+porque captura el patrón anual de la simulación; no reproduce, en cambio, la
+tendencia creciente. Tampoco podemos generalizar su superioridad a todas las
+series: una evaluación con múltiples orígenes y horizontes complementará este
+experimento en el capítulo~34.
+
+\subsection{Ruido blanco frente a caminata aleatoria}
+
+Comprobamos empíricamente la ecuación~\eqref{eq:var-caminata}: la varianza de
+una caminata aleatoria crece con el tiempo, mientras que la del ruido blanco
+se mantiene.
+
+\begin{codigo}[cap01\_ejemplos.py]
+rng = np.random.default_rng(42)
+eps = rng.normal(0, 1, 1000)          # ruido blanco gaussiano
+caminata = np.cumsum(eps)             # caminata aleatoria con Y0 = 0
+for nombre, x in [("ruido blanco", eps), ("caminata", caminata)]:
+    a, b = x[:500], x[500:]
+    print(f"{nombre:13s} media 1a mitad={a.mean():6.2f}  2a mitad={b.mean():6.2f}"
+          f"  var 1a={a.var():6.2f}  var 2a={b.var():6.2f}")
+\end{codigo}
+\begin{salida}
+ruido blanco  media 1a mitad= -0.01  2a mitad= -0.04  var 1a=  0.92  var 2a=  1.04
+caminata      media 1a mitad= -5.19  2a mitad=-23.73  var 1a= 20.67  var 2a= 92.00
+\end{salida}
+
+\subsection{Tasas de crecimiento de un índice de precios}
+
+\begin{codigo}[cap01\_ejemplos.py]
+ipc = pd.read_csv(DATOS / "indice_precios_simulado.csv",
+                  parse_dates=["fecha"], index_col="fecha").asfreq("MS")
+ipc["infl_mensual_%"] = 100 * ipc["indice"].pct_change()
+ipc["infl_anual_%"]   = 100 * ipc["indice"].pct_change(12)
+ipc["dlog_x100"]      = 100 * np.log(ipc["indice"]).diff()
+print(ipc.loc["2025-01":"2025-04"].round(3))
+\end{codigo}
+\begin{salida}
+             indice  infl_mensual_%  infl_anual_%  dlog_x100
+fecha
+2025-01-01  159.258           0.584         4.121      0.583
+2025-02-01  159.768           0.320         4.064      0.320
+2025-03-01  160.565           0.499         3.891      0.498
+2025-04-01  161.251           0.427         3.799      0.426
+\end{salida}
+
+Como en el ejemplo~\ref{ej:inflacion}, la inflación mensual simple y la
+diferencia logarítmica casi coinciden; \texttt{pct\_change(12)} calcula la
+tasa anual.
+
+% ---------------------------------------------------------------------
+\section{Aplicaciones y flujo de trabajo reproducible}
+\label{sec:flujo}
+\temario{\prog{1.1}}
+
+El mismo esquema se aplica a situaciones variadas: una serie de contaminantes
+requiere revisar la unidad y los cambios de instrumento; un registro de
+afluencia de transporte debe distinguir días festivos y cierres; una serie de
+consultas médicas debe separar fechas de ocurrencia de fechas de
+notificación. En economía, los indicadores pueden revisarse después de su
+publicación, lo que hace importante conservar versiones históricas de los
+datos.
+
+La figura~\ref{fig:pipeline} resume las etapas de un análisis de series de
+tiempo, desde la necesidad que lo origina hasta la caracterización de la
+serie que guiará la elección del modelo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.4cm]
+  \node[paso=2.6cm] (a) {\textbf{1. Caso de negocio}};
+  \node[paso=2.6cm,right=of a] (b) {\textbf{2. Objetivo del análisis}};
+  \node[paso=2.6cm,right=of b] (c) {\textbf{3. Recolección de los datos}};
+  \node[paso=2.6cm,right=of c] (d) {\textbf{4. Análisis exploratorio}};
+  \node[paso=2.6cm,right=of d,fill=fondoaqua,draw=aqua] (e) {\textbf{5. Características de la serie}};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[flecha] (\x) -- (\y);
+  \tikzset{det/.style={below=0.18cm,font=\sffamily\scriptsize,text width=2.6cm,align=left}}
+  \node[det] at (a.south) {necesidades\\ hipótesis\\ problemática\\ modelo propuesto};
+  \node[det] at (b.south) {picos y valles\\ causas de cambios\\ datos para predecir};
+  \node[det] at (c.south) {frecuencia temporal\\ granularidad\\ faltantes y extremos};
+  \node[det] at (d.south) {observaciones vs.\ tiempo\\ periodicidad\\ frecuencia};
+  \node[det] at (e.south) {\textit{sistemáticos:} nivel, tendencia, estacionalidad\\ \textit{no sistemático:} ruido};
+\end{tikzpicture}
+\caption{Etapas del análisis de una serie de tiempo.}
+\label{fig:pipeline}
+\end{figure}
+
+Durante la recolección conviene tomar cinco decisiones explícitas y
+documentarlas: cómo tratar los \textbf{datos faltantes} (imputación o
+eliminación, nunca ceros por omisión); cómo garantizar un \textbf{espaciamiento
+temporal uniforme}; si se \textbf{preservan los valores extremos} (máximos y
+mínimos) o se tratan como atípicos; qué \textbf{horizonte} de pronóstico se
+necesita, y cómo se hará la \textbf{partición} cronológica de los datos en
+entrenamiento y prueba. El flujo completo de trabajo queda así:
+
+\begin{enumerate}[itemsep=1pt]
+  \item Definir el fenómeno, la variable objetivo, la frecuencia, el horizonte
+        y el propósito.
+  \item Auditar la adquisición: calendario, valores ausentes, duplicados y
+        procedencia.
+  \item Explorar únicamente la información disponible en el momento del
+        ajuste.
+  \item Reservar una prueba cronológica y fijar una referencia simple.
+  \item Ajustar métodos alternativos y seleccionar parámetros mediante
+        validación temporal.
+  \item Comparar modelos con las mismas ventanas, horizonte y métricas.
+  \item Documentar parámetros, versiones de datos, incertidumbre, fecha de
+        corte y limitaciones.
+\end{enumerate}
+
+En aplicaciones epidemiológicas mexicanas se propone construir series
+agregadas por fecha y municipio. Los registros individuales requieren reglas
+de deduplicación y un diccionario de variables, además de medidas de
+confidencialidad. Una serie de casos \emph{notificados} no es necesariamente
+una serie de infecciones \emph{ocurridas}: el retraso de notificación puede
+afectar la interpretación. En los capítulos de SEIRD y análisis
+espaciotemporal (60 y 64) se aborda el vínculo entre modelos de simulación y
+observación; ningún resultado de una simulación debe confundirse con
+validación clínica.
+
+% ---------------------------------------------------------------------
+\section{Errores frecuentes}
+\label{sec:errores}
+
+\begin{cuidado}
+\begin{itemize}[itemsep=1pt,leftmargin=1.2em]
+  \item Ordenar por valor en vez de por fecha, perdiendo la trayectoria.
+  \item Tratar como equivalentes una ausencia de registro y un cero.
+  \item Interpretar como estacional cualquier oscilación sin examinar su
+        periodicidad.
+  \item Usar una media móvil \emph{centrada} para pronosticar, como si fuera
+        causal: utiliza valores posteriores.
+  \item Dividir entrenamiento y prueba al azar, o normalizar con estadísticas
+        de toda la serie.
+  \item Elegir el modelo que mejor explica el entrenamiento sin comprobar su
+        desempeño futuro.
+  \item Afirmar causalidad o certeza a partir de una correlación o de una
+        predicción puntual.
+  \item Comparar modelos con horizontes, unidades o conjuntos de prueba
+        diferentes.
+\end{itemize}
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Resumen y glosario}
+\label{sec:resumen}
+
+\begin{resumen}
+\begin{itemize}[itemsep=2pt]
+  \item El orden, el calendario y la disponibilidad efectiva de los datos
+        determinan el problema temporal. Dos series con el mismo histograma
+        pueden describir fenómenos distintos.
+  \item Una serie observada es una realización finita de un proceso
+        estocástico. Conviene distinguir series univariadas y multivariadas,
+        regulares e irregulares, de flujo y de estado.
+  \item La tendencia, la estacionalidad (periodo fijo), el ciclo (duración
+        variable) y la componente irregular se combinan de forma aditiva o
+        multiplicativa; el logaritmo convierte la segunda en la primera para
+        series positivas.
+  \item Los rezagos, las diferencias y los retornos describen la relación
+        entre observaciones; la suma de diferencias es telescópica.
+  \item La estacionariedad débil exige media y varianza constantes y
+        autocovarianzas que dependan solo del rezago. El ruido blanco la
+        cumple; la caminata aleatoria no, porque $\Var(Y_t) = t\sigma^2$.
+  \item El pronóstico óptimo bajo pérdida cuadrática es la media condicional.
+        Los métodos ingenuos establecen el comparador mínimo.
+  \item La evaluación fuera de muestra, cronológica y sin fuga de información
+        es una condición necesaria, aunque no suficiente, para inferir que un
+        modelo generaliza.
+\end{itemize}
+\end{resumen}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
+\toprule
+\multicolumn{2}{@{}l}{\normalfont\sffamily\bfseries\color{azulosc} Glosario}\\
+\midrule
+Origen & Último momento con información disponible para pronosticar.\\
+Horizonte & Distancia entre el origen y el objetivo futuro.\\
+Rezago & Valor observado en un periodo anterior.\\
+Flujo / estado & Magnitud acumulada en el periodo / medida en un instante.\\
+Estacionalidad & Patrón asociado a una periodicidad estable del calendario.\\
+Ciclo & Oscilación de duración variable.\\
+Estacionariedad & Invariancia de ciertas propiedades del proceso en el tiempo.\\
+Ruido blanco & Proceso de media cero, varianza constante y sin correlación serial.\\
+Caminata aleatoria & Acumulación de ruido blanco; su varianza crece con $t$.\\
+Residuo & Diferencia entre observación y ajuste dentro de muestra; no equivale
+necesariamente a un error fuera de muestra.\\
+Fuga de información & Uso, directo o indirecto, de información no disponible
+en el escenario que se evalúa.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Preguntas de evaluación}
+\label{sec:preguntas}
+
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué dos series con el mismo histograma pueden describir
+        fenómenos diferentes?
+  \item ¿Qué diferencia existe entre una realización y un proceso
+        estocástico?
+  \item ¿En qué se distinguen frecuencia, rezago y horizonte?
+  \item ¿Cómo diferenciar una variable de flujo de una de estado?
+  \item ¿Por qué una ausencia de registro no es necesariamente cero?
+  \item ¿Qué diferencia una estacionalidad de un ciclo irregular?
+  \item ¿Cuándo conviene un modelo multiplicativo en lugar de uno aditivo?
+  \item ¿Por qué la caminata aleatoria no es débilmente estacionaria?
+  \item ¿Cuál es la utilidad de un pronóstico ingenuo?
+  \item ¿Por qué se deben separar cronológicamente entrenamiento y prueba?
+  \item ¿Qué información aporta un intervalo predictivo que no proporciona un
+        pronóstico puntual?
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Ejercicios matemáticos}
+\label{sec:ej-mate}
+
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la media y las diferencias de
+  $(8, 11, 10, 14, 17)$.
+  \item \nivel{Básico} Demuestra la propiedad telescópica de las diferencias
+  para cualquier $T$.
+  \item \nivel{Básico} Calcula el retorno simple y el logarítmico al pasar de
+  80 a 92.
+  \item \nivel{Básico} Para $T_t = 20 + 2t$, $S_t = 3\sin(\pi t/2)$ y $R_t=0$,
+  obtén $y_1, \dots, y_4$.
+  \item \nivel{Básico} Para cada variable indica si es de flujo o de estado,
+  su frecuencia más natural y si esperas estacionalidad (y de qué periodo):
+  (a) consumo de energía eléctrica por hora en la CDMX; (b) saldo de la
+  cuenta de nómina al final de cada quincena; (c) nacimientos registrados por
+  mes; (d) pasajeros por día en el Aeropuerto Internacional de la Ciudad de
+  México.
+  \item \nivel{Intermedio} Una serie mensual tiene tendencia $T_t = 200 + 5t$
+  y factores estacionales multiplicativos $S=1.10$ en diciembre y $S=0.92$ en
+  febrero. Sin componente irregular, calcula ambos valores cuando $t=12$ y
+  cuando $t=60$ (usa el mismo $t$ para ambos meses, como simplificación).
+  ¿Cuánto vale la diferencia diciembre-febrero en cada caso?
+  \item \nivel{Intermedio} Un ruido blanco tiene varianza 4. Calcula la
+  varianza de una caminata aleatoria en $t=5$ con inicio fijo cero.
+  \item \nivel{Intermedio} Con el ruido del ejercicio anterior, calcula
+  $\Var(Y_{25})$ y $\Cov(Y_{10}, Y_{25})$. \emph{Sugerencia:} escribe
+  $Y_{25} = Y_{10} + \sum_{j=11}^{25}\varepsilon_j$.
+  \item \nivel{Intermedio} Usa $(12, 13, 15, 14, 16)$ y reserva los dos
+  últimos valores. Calcula el pronóstico ingenuo y el MAE.
+  \item \nivel{Intermedio} Para errores $(-2, 0, 4)$, calcula MAE y RMSE.
+  Explica la diferencia.
+  \item \nivel{Intermedio} Si el MAE de prueba es 6 y el factor de escala
+  ingenuo de entrenamiento es 3, calcula el MASE.
+  \item \nivel{Intermedio} Para una serie trimestral
+  $(10, 13, 18, 12, 11, 15, 19, 14)$, pronostica cuatro trimestres más
+  mediante el ingenuo estacional.
+  \item \nivel{Intermedio} Un índice de precios vale 120.0 en enero de 2025 y
+  124.5 en enero de 2026. Calcula la inflación anual simple y la logarítmica.
+  ¿Qué inflación mensual constante (compuesta) produce ese resultado?
+  \item \nivel{Avanzado} Construye dos permutaciones de $(2, 4, 6, 8)$ con
+  diferente signo en su cambio total y demuestra que mantienen la media.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small
+\textbf{1.1} Media 12; diferencias $(3,-1,4,3)$.
+\textbf{1.2} Se cancelan los términos interiores.
+\textbf{1.3} $0.15$ y $\ln(1.15) \approx 0.1398$.
+\textbf{1.4} $(25, 24, 23, 28)$.
+\textbf{1.5} (a) flujo, horaria, $m=24$ y patrón semanal; (b) estado,
+quincenal, sin estacionalidad marcada; (c) flujo, mensual, $m=12$;
+(d) flujo, diaria, $m=7$ y patrón anual de vacaciones.
+\textbf{1.6} $t=12$: $T=260$, diciembre 286, febrero 239.2, diferencia 46.8;
+$t=60$: $T=500$, diciembre 550, febrero 460, diferencia 90.
+\textbf{1.7} 20.
+\textbf{1.8} $\Var(Y_{25}) = 100$; $\Cov(Y_{10},Y_{25}) = \Var(Y_{10}) = 40$.
+\textbf{1.9} $(15, 15)$; MAE 1.
+\textbf{1.10} MAE 2 y RMSE $\sqrt{20/3} \approx 2.582$; el RMSE pesa más el
+error de 4.
+\textbf{1.11} 2.
+\textbf{1.12} $(11, 15, 19, 14)$.
+\textbf{1.13} 3.75\,\% y 3.68\,\%; mensual $100[(1.0375)^{1/12}-1] \approx
+0.307$\,\%.
+\textbf{1.14} Por ejemplo, ascendente y descendente: media 5, cambios totales
+6 y $-6$.\par}
+
+% ---------------------------------------------------------------------
+\section{Ejercicios de programación}
+\label{sec:ej-prog}
+
+\begin{ejercicios}[resume]
+  \item Crea una serie diaria de 30 observaciones sintéticas con una fecha
+  ausente. Reindexa al calendario completo y conserva el faltante como
+  desconocido.
+  \item Implementa manualmente MAE, RMSE y MASE. Verifica los valores del
+  ejemplo~\ref{ej:evaluacion} y maneja un denominador nulo.
+  \item Simula ruido blanco y caminata aleatoria con la misma semilla; compara
+  gráficas de niveles y de diferencias.
+  \item Simula 500 trayectorias de una caminata aleatoria de longitud 100 con
+  $\sigma=1$. Para cada $t$ calcula la varianza \emph{entre trayectorias} y
+  grafícala contra $t$, junto con la recta teórica $t\sigma^2$ de
+  \eqref{eq:var-caminata}.
+  \item Modifica la amplitud estacional y el ruido del laboratorio; compara
+  ambos modelos de referencia sobre una prueba fija.
+  \item Genera una tabla con rezagos 1, 2 y 12 y diferencias de la serie
+  mensual; identifica las primeras filas sin historial suficiente. No
+  rellenes con valores futuros.
+  \item Con el índice de precios simulado, calcula la inflación anual y la suma
+  de las doce diferencias logarítmicas mensuales más recientes
+  (\texttt{rolling(12).sum()}). Grafica ambas y explica por qué casi
+  coinciden.
+  \item Elimina al azar el 3\,\% de las filas del archivo del Metro, vuelve a
+  leerlo y usa \texttt{asfreq("D")} para identificar las fechas faltantes.
+  Rellénalas con \texttt{interpolate()} y con el valor del mismo día de la
+  semana anterior (\texttt{fillna(serie.shift(7))}). ¿Cuál método es más
+  adecuado para esta serie y por qué? ¿Alguno usa información futura?
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador: un primer pronóstico}
+\label{sec:proyecto}
+
+Construye un informe y un notebook reproducible para una serie mensual
+sintética de cinco años o para datos abiertos cuya procedencia puedas citar;
+la afluencia del Metro del portal de Datos Abiertos de la Ciudad de México es
+una buena opción. Define las unidades, explica el contexto y muestra una
+exploración temporal. Reserva doce meses, compara los métodos ingenuos y
+documenta el MAE, el RMSE y las limitaciones. Si utilizas MASE, especifica si
+el denominador es estacional o no estacional. No uses el conjunto de prueba
+para seleccionar parámetros.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio de evaluación} & \textbf{Puntos}\\
+\midrule
+Pregunta, procedencia y calendario & 20\\
+Exploración e interpretación & 20\\
+Separación temporal y referencias & 25\\
+Métricas, resultados y limitaciones & 25\\
+Reproducibilidad, código e informe & 10\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Entregables:} informe breve, código, datos permitidos o
+generador sintético, instrucciones de ejecución y bibliografía. Como
+extensión, plantea una hipótesis que explique un patrón y describe cómo
+podrías contrastarla sin utilizar datos futuros.
+
+% ---------------------------------------------------------------------
+\section*{Lecturas recomendadas}
+\addcontentsline{toc}{section}{Lecturas recomendadas}
+
+\begin{itemize}[itemsep=3pt]
+  \item Hyndman y Athanasopoulos \cite{hyndman2021}, capítulos 1--2 y 5: una
+        introducción accesible, con énfasis en el pronóstico y su
+        evaluación. Disponible gratis en línea.
+  \item Shumway y Stoffer \cite{shumway2017}, capítulo 1: procesos
+        estocásticos, autocorrelación y estacionariedad con más rigor.
+  \item Box, Jenkins, Reinsel y Ljung \cite{box2015}, capítulo 1: el texto
+        clásico de la metodología que da nombre al capítulo~23.
+  \item Hyndman y Koehler \cite{hyndman2006}: el artículo que propone el MASE
+        y discute los problemas de otras métricas.
+  \item Nielsen \cite{nielsen2019}: un enfoque práctico, con Python, para el
+        manejo de datos temporales.
+\end{itemize}

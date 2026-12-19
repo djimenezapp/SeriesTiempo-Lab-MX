@@ -1,0 +1,247 @@
+% =====================================================================
+%  Capítulo 14. Regresión lineal temporal
+% =====================================================================
+\chapter{Regresión lineal temporal}
+\label{cap:regresion}
+
+\begin{objetivos}
+Al terminar este capítulo podrás estimar rectas temporales por mínimos
+cuadrados, extenderlas con variables de calendario, distinguir predicción e
+inferencia, calcular intervalos bajo supuestos explícitos y analizar los
+riesgos de la extrapolación.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo es la base de la práctica~P3
+\emph{Regresión lineal en el contexto de series de tiempo}. Las pruebas de
+tendencia \prog{1.2.4} y los modelos de regresión con retraso \prog{3.4.2}
+(capítulo~25) parten de esta formulación.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Una tendencia determinista}
+\label{sec:tendencia14}
+
+Una recta temporal representa un nivel inicial más un cambio constante por
+periodo:
+\begin{equation}
+  Y_t = \beta_0 + \beta_1 t + \varepsilon_t .
+  \label{eq:recta14}
+\end{equation}
+El índice puede ser el número de meses transcurridos desde una fecha de
+referencia. El coeficiente $\beta_1$ tiene unidades de la variable por unidad
+de tiempo: cambiar de meses a años multiplica su valor numérico por doce, pero
+el fenómeno no cambia. La interpretación del intercepto depende del origen y
+puede carecer de significado fuera del intervalo observado.
+
+La hipótesis de tendencia determinista no equivale a la caminata con deriva del
+capítulo anterior. En la recta, una perturbación transitoria no desplaza
+permanentemente el nivel esperado si los errores son estacionarios; en la
+caminata, un choque queda incorporado en la trayectoria. Esta diferencia
+influye en el crecimiento de la incertidumbre y en la respuesta del predictor.
+
+% ---------------------------------------------------------------------
+\section{Derivación de mínimos cuadrados}
+\label{sec:mco14}
+
+Se minimiza $S(b_0, b_1) = \sum_{t=1}^{T}(y_t - b_0 - b_1 t)^2$. Al igualar a
+cero las derivadas respecto de ambos coeficientes se obtienen las ecuaciones
+normales
+\[
+  T b_0 + b_1\sum t = \sum y_t, \qquad b_0\sum t + b_1\sum t^2 = \sum t\,y_t .
+\]
+Si los tiempos no son todos iguales, la solución es única:
+\begin{equation}
+  \hat\beta_1 = \frac{\sum(t - \bar t)(y_t - \bar y)}{\sum(t - \bar t)^2}, \qquad
+  \hat\beta_0 = \bar y - \hat\beta_1\bar t .
+  \label{eq:mco14}
+\end{equation}
+La predicción en $t^* = T + h$ es $\hat\beta_0 + \hat\beta_1 t^*$. La pendiente
+aprovecha todos los puntos, a diferencia de la deriva basada en los extremos.
+
+\begin{ejemplo}{Recta temporal a mano}{recta14}
+Para los tiempos 1 a 4 y las observaciones $(10, 12, 13, 17)$, ajusta la recta y
+pronostica $t = 5$ y $t = 6$.
+
+\medskip\noindent\textbf{Solución.} $\bar t = 2.5$, $\bar y = 13$,
+$\sum(t-\bar t)^2 = 5$ y
+$\sum(t-\bar t)(y_t - \bar y) = (-1.5)(-3) + (-0.5)(-1) + 0.5(0) + 1.5(4) = 11$.
+La pendiente es $11/5 = 2.2$ y el intercepto $13 - 2.2(2.5) = 7.5$.
+\begin{center}\small
+\begin{tabular}{@{}c r r r@{}}
+\toprule
+$t$ & $y_t$ & $\hat y_t$ & $e_t$\\
+\midrule
+1 & 10 & 9.7 & 0.3\\
+2 & 12 & 11.9 & 0.1\\
+3 & 13 & 14.1 & $-1.1$\\
+4 & 17 & 16.3 & 0.7\\
+\bottomrule
+\end{tabular}
+\end{center}
+Para $t = 5$ la predicción es 18.5; para $t = 6$, 20.7. La suma de residuos es
+cero por el intercepto y la suma de cuadrados es 1.8. Estas propiedades
+algebraicas no demuestran la independencia de los errores ni la validez fuera
+de muestra.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Incertidumbre bajo errores independientes}
+\label{sec:incertidumbre14}
+
+Supongamos errores independientes, normales, homocedásticos y de media cero,
+con diseño temporal fijo. Sea $S_{tt} = \sum(t - \bar t)^2$ y
+$s^2 = \sum e_t^2/(T-2)$. El error estándar de la \emph{media} ajustada en $t^*$
+y el de una \emph{nueva observación} son
+\begin{equation}
+  s\sqrt{\frac{1}{T} + \frac{(t^* - \bar t)^2}{S_{tt}}}, \qquad
+  s\sqrt{1 + \frac{1}{T} + \frac{(t^* - \bar t)^2}{S_{tt}}} .
+  \label{eq:se14}
+\end{equation}
+Un intervalo predictivo bilateral de nivel $1 - \alpha$ se construye alrededor
+de la predicción con el segundo error estándar y el cuantil
+$t_{T-2,\,1-\alpha/2}$. El primero corresponde a la incertidumbre sobre la
+media, no sobre la observación futura.
+
+\begin{ejemplo}{Intervalo predictivo de la recta}{ip14}
+Con los datos del ejemplo anterior, construye el intervalo predictivo del
+95\,\% para $t^* = 5$.
+
+\medskip\noindent\textbf{Solución.} $s^2 = 1.8/2 = 0.9$. El error estándar
+predictivo es
+\[
+  \sqrt{0.9\Big(1 + \tfrac14 + \tfrac{(5-2.5)^2}{5}\Big)}
+  = \sqrt{0.9 \times 2.5} = \sqrt{2.25} = 1.5 .
+\]
+Con dos grados de libertad, el cuantil es 4.303 y el intervalo es
+$18.5 \pm 4.303(1.5)$, aproximadamente $(12.05,\ 24.95)$. La amplitud revela la
+escasez de observaciones.
+\end{ejemplo}
+
+\begin{cuidado}
+Si persiste la autocorrelación en los errores, estas fórmulas dejan de tener la
+cobertura nominal: hay que modelar la dependencia o calibrar la incertidumbre
+con un procedimiento temporal pertinente. Una regresión entre dos series no
+estacionarias puede, además, ser \emph{espuria} (capítulo~10).
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Regresión con calendario}
+\label{sec:calendario14}
+
+Un cambio lineal no explica un patrón anual recurrente. Podemos agregar
+indicadoras mensuales, omitiendo una como categoría de referencia si hay
+intercepto, o términos armónicos (capítulo~8):
+\begin{equation}
+  y_t = \beta_0 + \beta_1 t + a\sin(2\pi t/m) + b\cos(2\pi t/m) + \varepsilon_t ,
+  \label{eq:armonica14}
+\end{equation}
+con amplitud $\sqrt{a^2 + b^2}$; la combinación sinusoidal admite una fase
+arbitraria. Con más armónicos se representan patrones más complejos, a costa de
+grados de libertad. El periodo corresponde al conocimiento del calendario y se
+valida sin explorar los resultados de prueba.
+
+En notación matricial, $\bm y = \bm X\bm\beta + \bm\varepsilon$; si $\bm X$
+tiene rango completo, las ecuaciones normales son
+$\bm X^\top\bm X\hat{\bm\beta} = \bm X^\top\bm y$ (capítulo~2). Numéricamente
+se prefiere un solucionador de mínimos cuadrados a invertir explícitamente
+$\bm X^\top\bm X$, porque las ecuaciones normales empeoran el
+condicionamiento.
+
+% ---------------------------------------------------------------------
+\section{Variables externas y rupturas}
+\label{sec:externas14}
+
+Un modelo temporal puede incorporar días laborables, vacaciones o indicadores
+de intervención. Si la variable es de calendario, sus valores futuros se
+conocen en el origen; si es una temperatura futura desconocida, se necesitan
+escenarios o una predicción de esa variable, porque usar sus realizaciones
+posteriores daría una evaluación optimista.
+
+Un cambio de nivel en un tiempo conocido $c$ se representa con
+$\mathbb{1}(t \ge c)$, y un cambio de pendiente con $(t - c)_+ = \max(0, t-c)$.
+Detectar $c$ mirando toda la serie antes de dividirla es fuga de información.
+La regresión no convierte las asociaciones en efectos causales: una
+intervención puede coincidir con la estacionalidad, con cambios de medición o
+con otros sucesos.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:python14}
+
+Comparamos dos diseños fijos sobre la serie común del capítulo~13, entrenando
+con los primeros 60 meses para generar doce predicciones; ningún coeficiente se
+estima con la prueba.
+
+\begin{codigo}[metodos\_clasicos.py]
+def regresion(x, h, estacional=False):
+    def diseno(t):
+        cols = [np.ones(len(t)), t]
+        if estacional:
+            cols += [np.sin(2 * np.pi * t / 12), np.cos(2 * np.pi * t / 12)]
+        return np.column_stack(cols)
+    X = diseno(np.arange(len(x)))
+    b = np.linalg.lstsq(X, x, rcond=None)[0]
+    return diseno(np.arange(len(x), len(x) + h)) @ b
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap14/fig01_regresion}
+  \caption{Regresión de tendencia lineal y extensión armónica. La serie tiene
+  un mecanismo generador compatible con la segunda especificación.}
+  \label{fig:regresion14}
+\end{figure}
+
+La recta obtiene MAE 6.945 y RMSE 7.579; el modelo armónico, 2.151 y 2.552. No
+es evidencia de superioridad general: la serie se simuló con tendencia lineal y
+una onda anual. Los datos reales pueden presentar curvaturas, estacionalidad
+asimétrica, heterocedasticidad y dependencia residual. En las aplicaciones,
+inspecciona los residuos, su ACF y los errores por horizonte \cite{hyndman2021}.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej14}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue tendencia determinista y deriva estocástica.
+  \item Interpreta una pendiente de $-2$ casos por mes.
+  \item ¿Por qué se omite una indicadora mensual cuando hay intercepto?
+  \item Distingue el intervalo para la media del intervalo predictivo.
+  \item Explica por qué usar la temperatura observada futura produce fuga de
+        información.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Ajusta una recta a $(t, y) = (1, 4), (2, 6), (3, 8)$.
+  \item \nivel{Básico} Pronostica $t = 5$ con la recta anterior.
+  \item \nivel{Básico} Calcula la amplitud con $a = 3$ y $b = 4$.
+  \item \nivel{Básico} Calcula la suma de cuadrados de los residuos
+  $(1, -2, 1)$.
+  \item \nivel{Intermedio} ¿Qué problema implica una matriz $\bm X$ de rango
+  deficiente?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{14.1} Intercepto 2 y pendiente 2. \textbf{14.2} 12.
+\textbf{14.3} 5. \textbf{14.4} 6. \textbf{14.5} Los coeficientes no son
+identificables de manera única.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara la recta con un modelo con cambio de nivel en una serie
+  simulada con ruptura.
+  \item Grafica la ACF de los residuos de los dos modelos del laboratorio.
+  \item Agrega un segundo armónico y compáralo en validación, no en prueba.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy14}
+
+Construye una regresión para la demanda de un servicio con variables de
+calendario. Documenta cuáles se conocen en el momento de emitir el pronóstico.
+Compara con las referencias del capítulo~13, grafica los residuos y describe las
+limitaciones de extrapolar.

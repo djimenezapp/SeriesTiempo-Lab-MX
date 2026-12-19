@@ -1,0 +1,226 @@
+% =====================================================================
+%  Capítulo 15. Promedios móviles SMA y EMA
+% =====================================================================
+\chapter{Promedios móviles SMA y EMA}
+\label{cap:sma-ema}
+
+\begin{objetivos}
+Al terminar este capítulo podrás construir promedios móviles causales y
+exponenciales, analizar sus pesos y su retardo, distinguir suavizado de
+pronóstico, elegir una ventana con validación y reconocer la diferencia con los
+modelos estocásticos MA.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo corresponde a la práctica~P4
+\emph{Suavizamiento de series de tiempo}. El análisis del promedio móvil como
+filtro, con su respuesta en frecuencia, anticipa \prog{3.4.1} \emph{Filtros
+lineales}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El promedio como filtro causal}
+\label{sec:sma}
+
+\begin{definicion}{Promedio móvil simple}{sma}
+El \textbf{promedio móvil simple} (SMA, por sus siglas en inglés) de longitud
+$w$ es
+\[
+  M_t = \frac{1}{w}\sum_{j=0}^{w-1} y_{t-j}, \qquad t \ge w .
+\]
+\end{definicion}
+
+Es una operación local que reduce las fluctuaciones rápidas. A diferencia del
+promedio centrado del capítulo~7, solo usa el pasado y el valor actual. El
+estado $M_t$ está disponible después de observar $y_t$, de modo que puede
+usarse como predicción de $y_{t+1}$, no de $y_t$.
+
+Si $Y_t = \mu + \varepsilon_t$ con ruido independiente de varianza $\sigma^2$,
+entonces $\E(M_t) = \mu$ y $\Var(M_t) = \sigma^2/w$. La reducción de varianza se
+refiere al estimador del nivel; para predecir una nueva observación
+independiente se agrega su propia varianza:
+$\Var(Y_{t+1} - M_t) = \sigma^2(1 + 1/w)$. Con correlación serial aparecen
+términos de covarianza y esta reducción no se cumple en general.
+
+% ---------------------------------------------------------------------
+\section{Retardo y tendencia}
+\label{sec:retardo}
+
+Si $y_t = a + bt$, al sustituir en la definición se obtiene
+\[
+  M_t = a + bt - b\,\frac{w-1}{2}.
+\]
+El filtro queda retrasado $(w-1)/2$ periodos respecto de una recta, y para una
+predicción de un paso con $M_t$ el sesgo (observado menos predicho) es
+$b(w+1)/2$. Una ventana grande elimina ruido, pero tarda en reaccionar a los
+cambios de nivel o de tendencia: la elección no debe descansar solo en la
+apariencia suave de la gráfica.
+
+En frecuencia angular $\omega$, el filtro causal tiene respuesta
+\begin{equation}
+  H(\omega) = \frac{1}{w}\sum_{j=0}^{w-1} e^{-i\omega j}
+  = \frac{e^{-i\omega(w-1)/2}}{w}\,\frac{\sin(w\omega/2)}{\sin(\omega/2)},
+  \qquad \omega \ne 2\pi k,
+  \label{eq:respuesta-sma}
+\end{equation}
+donde la segunda forma es la suma geométrica. El módulo describe la
+atenuación, y $H(0) = 1$ por continuidad. Si $w = m$, el filtro elimina una
+onda sinusoidal de periodo $m$ en las posiciones con ventana completa; esa
+propiedad no significa que pronostique correctamente los picos futuros.
+
+\begin{ejemplo}{SMA recursivo y pronóstico de varios pasos}{sma3}
+Con $(8, 10, 12, 16, 18)$ y $w = 3$, calcula los promedios y pronostica los
+periodos 6 y 7.
+
+\medskip\noindent\textbf{Solución.} Los promedios en $t = 3, 4, 5$ son 10,
+12.667 y 15.333. Se pueden actualizar en tiempo constante con
+$M_t = M_{t-1} + (y_t - y_{t-w})/w$; en el último paso,
+$12.667 + (18 - 10)/3 = 15.333$. El algoritmo necesita conservar el valor que
+sale de la ventana además del promedio previo.
+
+Para pronosticar varios pasos hay que fijar una convención. Si se agrega la
+predicción a la historia y se recalcula la ventana, $\hat y_6 = 15.333$ y
+$\hat y_7 = (16 + 18 + 15.333)/3 = 16.444$. Otra convención mantiene constante
+el promedio final; al comparar métodos debe declararse cuál se usa.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Promedio móvil exponencial}
+\label{sec:ema}
+
+\begin{definicion}{Promedio móvil exponencial}{ema}
+El \textbf{promedio móvil exponencial} (EMA) asigna más peso a las
+observaciones recientes:
+\[
+  E_t = \alpha y_t + (1 - \alpha)E_{t-1}, \qquad 0 < \alpha \le 1 .
+\]
+\end{definicion}
+
+Con semilla $E_1 = y_1$ y $t \ge 2$, la recursión se expande como
+\[
+  E_t = \alpha\sum_{j=0}^{t-2}(1-\alpha)^j y_{t-j} + (1-\alpha)^{t-1}y_1 ,
+\]
+y los pesos suman uno. A medida que $t$ crece, la influencia de la
+inicialización disminuye, salvo que $\alpha$ sea muy pequeño. Con $\alpha = 1$
+el filtro coincide con la última observación; un $\alpha$ cercano a cero
+produce una memoria más extensa \cite{gardner1985}.
+
+Para $0 < \alpha < 1$, la \textbf{semivida} de los pesos no iniciales es
+$k_{1/2} = \ln 0.5/\ln(1-\alpha)$; con $\alpha = 0.2$ es aproximadamente 3.106
+periodos. En régimen permanente, la edad media de los pesos es
+$(1-\alpha)/\alpha$; igualándola a la del SMA, $(w-1)/2$, se obtiene la
+convención $\alpha = 2/(w+1)$. Esto no implica que ambos filtros tengan
+idéntica respuesta ni idénticas predicciones.
+
+\begin{ejemplo}{EMA a mano}{ema}
+Para $(8, 10, 12, 16, 18)$, con $\alpha = 0.5$ y $E_1 = 8$, calcula la
+recursión.
+
+\medskip\noindent\textbf{Solución.} $E_2 = 0.5(10) + 0.5(8) = 9$,
+$E_3 = 10.5$, $E_4 = 13.25$ y $E_5 = 15.625$. La última medición es 18, pero el
+estimador del nivel es 15.625; en nuestro predictor EMA de nivel, esa estimación
+se mantiene para todo el horizonte sin observaciones nuevas.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Variabilidad, faltantes y terminología}
+\label{sec:terminologia15}
+
+Para ruido blanco independiente y en régimen permanente,
+$\Var(E_t) = \sigma^2\,\alpha/(2-\alpha)$, por la suma geométrica de los pesos
+al cuadrado: al aumentar $\alpha$ crece la variabilidad. En una recta, el
+retraso asintótico es $(1-\alpha)/\alpha$ periodos.
+
+Si hay mediciones faltantes, contar las últimas $w$ filas puede confundir una
+ventana de $w$ observaciones con una ventana de duración fija: primero se
+regulariza o documenta el calendario y se decide cómo tratar los faltantes. Los
+promedios centrados, que usan observaciones futuras, sirven para la
+descripción retrospectiva, no para una evaluación causal.
+
+\begin{cuidado}
+SMA y EMA son \emph{filtros aplicados a observaciones}. El modelo estadístico
+MA($q$), que se estudia en el capítulo~20, expresa un proceso como combinación
+de innovaciones presentes y pasadas. No son conceptos intercambiables, aunque
+compartan el nombre.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:python15}
+
+Se comparan ventanas de 2, 3, 6 y 12 meses y valores de $\alpha$ de 0.1 a 0.8.
+Cada candidato se evalúa en el bloque de validación; el elegido se vuelve a
+ejecutar sobre los 60 meses de historia.
+
+\begin{codigo}[metodos\_clasicos.py]
+def sma(x, h, w):
+    historia = list(x)
+    for _ in range(h):                       # convención recursiva
+        historia.append(float(np.mean(historia[-w:])))
+    return np.array(historia[-h:])
+
+def ema(x, h, a):
+    nivel = x[0]
+    for valor in x[1:]:
+        nivel = a * valor + (1 - a) * nivel
+    return np.repeat(nivel, h)
+\end{codigo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap15/fig01_sma_ema}
+  \caption{SMA recursivo con la ventana elegida en validación (12 meses) y EMA
+  con $\alpha = 0.2$.}
+  \label{fig:sma-ema}
+\end{figure}
+
+La validación elige $w = 12$ y $\alpha = 0.2$. En la prueba, el SMA obtiene MAE
+6.537 y RMSE 8.476; el EMA, 7.948 y 10.103. Ninguno se acerca a la referencia
+estacional del capítulo~13 (MAE 4.788): no incorporan un estado de pendiente ni
+uno de ciclo anual, y por eso se quedan rezagados cuando la demanda crece y
+oscila.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej15}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un promedio causal de uno centrado.
+  \item ¿Por qué $M_t$ no es un pronóstico de $y_t$?
+  \item Explica el compromiso entre suavizado y respuesta.
+  \item Diferencia SMA y MA($q$).
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el SMA de orden 2 para $(3, 5, 7, 9)$.
+  \item \nivel{Básico} Para un SMA de orden 5, calcula el retardo en una recta.
+  \item \nivel{Básico} Calcula el EMA con $\alpha = 0.5$ para $(2, 4, 6)$.
+  \item \nivel{Básico} Obtén el $\alpha$ equivalente por edad media a $w = 9$.
+  \item \nivel{Básico} Calcula la semivida con $\alpha = 0.5$.
+  \item \nivel{Básico} Si $\sigma^2 = 9$, calcula la varianza del SMA(3) bajo
+  ruido independiente.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{15.1} 4, 6 y 8. \textbf{15.2} 2 periodos. \textbf{15.3} 2, 3 y
+4.5. \textbf{15.4} 0.2. \textbf{15.5} 1. \textbf{15.6} 3.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un salto de nivel y compara los retardos de los filtros.
+  \item Repite el pronóstico de varios pasos manteniendo constante el SMA
+  final.
+  \item Estudia cómo cambia la ventana elegida con horizonte 1 y con horizonte
+  12.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy15}
+
+Diseña un indicador causal semanal de demanda o de contaminación. Compara su
+suavizado y su error de predicción para distintas ventanas. Conserva la
+frecuencia original, presenta un ejemplo de retraso y explica qué
+configuración sería adecuada según el horizonte de uso.

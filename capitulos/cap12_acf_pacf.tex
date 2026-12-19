@@ -1,0 +1,375 @@
+% =====================================================================
+%  Capítulo 12. Autocovarianza, ACF y PACF
+% =====================================================================
+\chapter{Autocovarianza, ACF y PACF}
+\label{cap:acf}
+
+\begin{objetivos}
+Al terminar este capítulo podrás deducir la autocovarianza y la
+autocorrelación; distinguir la ACF de la PACF; construir correlogramas con
+estimadores explícitos; reconocer los patrones teóricos de los procesos AR y
+MA, y usar Ljung--Box como diagnóstico sin seleccionar modelos exclusivamente
+por inspección gráfica.
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{1.1.5}
+\emph{Estimación de correlación} y completa \prog{1.1.3} \emph{Medidas de
+dependencia}. La prueba de Ljung--Box cubre la parte de \prog{1.2.4} referida a
+la función de autocorrelación estacionaria. Los patrones AR y MA preparan la
+Unidad~II (\prog{2.1}).
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Autocovarianza poblacional}
+\label{sec:autocov}
+\temario{\prog{1.1.3}}
+
+\begin{definicion}{Autocovarianza y autocorrelación}{autocov12}
+Sea un proceso débilmente estacionario de media $\mu$ y varianza positiva. Su
+\textbf{autocovarianza} en el rezago $k$ es
+\[
+  \gamma(k) = \E\big[(Y_t - \mu)(Y_{t-k} - \mu)\big],
+\]
+y su \textbf{función de autocorrelación} (ACF) es
+$\rho(k) = \gamma(k)/\gamma(0)$, con $\rho(0) = 1$ y $-1 \le \rho(k) \le 1$.
+\end{definicion}
+
+La estacionariedad débil permite escribir la autocovarianza como función de
+$k$ exclusivamente. Es simétrica, $\gamma(-k) = \gamma(k)$, y
+$\gamma(0) = \Var(Y_t)$. La matriz de covarianzas de $n$ observaciones
+consecutivas tiene estructura de \textbf{Toeplitz}, con elementos
+$\gamma(i-j)$, y debe ser semidefinida positiva. Por eso no cualquier colección
+arbitraria de valores entre $-1$ y 1 puede ser una ACF válida.
+
+% ---------------------------------------------------------------------
+\section{Estimación de la ACF}
+\label{sec:est-acf}
+\temario{\prog{1.1.5}}
+
+Una convención muestral, la misma del capítulo~4, es
+\begin{equation}
+  \hat\rho(k) = \frac{\sum_{t=k+1}^{T}(y_t - \bar y)(y_{t-k} - \bar y)}
+                     {\sum_{t=1}^{T}(y_t - \bar y)^2}.
+  \label{eq:acf12}
+\end{equation}
+Equivale a dividir dos autocovarianzas con denominador $T$. Para $k=0$ se
+obtiene uno, salvo que la serie sea constante (entonces es indefinida). Al
+crecer el rezago quedan menos pares y aumenta la incertidumbre. Evita calcular
+la ACF de series con faltantes como si las observaciones fueran contiguas: la
+distancia temporal debe preservarse.
+
+\begin{ejemplo}{ACF de la secuencia de ocho niveles}{acf8}
+Para $(10, 12, 15, 18, 20, 22, 25, 28)$ calcula $\hat\rho(1)$ y $\hat\rho(2)$.
+
+\medskip\noindent\textbf{Solución.} La media es 18.75 y la suma de cuadrados
+centrados, 273.5 (tabla~\ref{tab:desviaciones}). Con $d_t = y_t - 18.75$:
+\begin{center}\small
+\begin{tabular}{@{}c r r r@{}}
+\toprule
+$t$ & $d_t$ & $d_t\,d_{t-1}$ & $d_t\,d_{t-2}$\\
+\midrule
+1 & $-8.75$ & --- & ---\\
+2 & $-6.75$ & 59.0625 & ---\\
+3 & $-3.75$ & 25.3125 & 32.8125\\
+4 & $-0.75$ & 2.8125 & 5.0625\\
+5 & 1.25 & $-0.9375$ & $-4.6875$\\
+6 & 3.25 & 4.0625 & $-2.4375$\\
+7 & 6.25 & 20.3125 & 7.8125\\
+8 & 9.25 & 57.8125 & 30.0625\\
+\midrule
+\multicolumn{2}{r}{\textbf{Total}} & \textbf{168.4375} & \textbf{68.6250}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Por lo tanto $\hat\rho(1) = 168.4375/273.5 \approx 0.615859$ y
+$\hat\rho(2) = 68.625/273.5 \approx 0.250914$. Estos valores describen una
+serie con crecimiento; no prueban que exista un AR estacionario.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Autocorrelación parcial}
+\label{sec:pacf}
+
+La \textbf{autocorrelación parcial} (PACF) mide la asociación lineal residual
+entre $Y_t$ y $Y_{t-k}$ después de controlar linealmente los valores
+intermedios. Equivale al coeficiente del último rezago en la mejor proyección
+lineal de orden $k$ de un proceso estacionario, cuando las matrices
+correspondientes son invertibles. La PACF de rezago uno coincide con la ACF.
+
+Sea $\bm\phi_k = (\phi_{k1}, \dots, \phi_{kk})^\top$ el vector de coeficientes
+de proyección. Las \textbf{ecuaciones de Yule--Walker} normalizadas son
+\begin{equation}
+  \bm R_k\,\bm\phi_k = \bm r_k, \qquad (\bm R_k)_{ij} = \rho(|i-j|), \qquad
+  \bm r_k = (\rho(1), \dots, \rho(k))^\top ,
+  \label{eq:yule-walker}
+\end{equation}
+y la autocorrelación parcial de orden $k$ es $\phi_{kk}$. Para orden dos,
+\[
+  \begin{pmatrix} 1 & \rho(1)\\ \rho(1) & 1\end{pmatrix}
+  \begin{pmatrix}\phi_{21}\\ \phi_{22}\end{pmatrix}
+  = \begin{pmatrix}\rho(1)\\ \rho(2)\end{pmatrix}
+  \quad\Longrightarrow\quad
+  \phi_{22} = \frac{\rho(2) - \rho(1)^2}{1 - \rho(1)^2}.
+\]
+
+Con los valores muestrales del ejemplo~\ref{ej:acf8},
+\[
+  \hat\phi_{22} = \frac{0.250914 - 0.615859^2}{1 - 0.615859^2}
+  = \frac{0.250914 - 0.379282}{0.620718} \approx -0.206807 .
+\]
+No significa que la autocorrelación simple de orden dos sea negativa: después
+de controlar linealmente el rezago uno, el coeficiente restante cambia de
+signo. La muestra es pequeña y tiene tendencia; esta interpretación es
+algebraica, no una inferencia sobre un proceso estacionario.
+
+% ---------------------------------------------------------------------
+\section{Patrones teóricos de los procesos AR y MA}
+\label{sec:patrones}
+\temario{\prog{2.1} (anticipo)}
+
+Para el AR(1) estacionario de coeficiente $\phi$, $\rho(k) = \phi^k$ y la PACF
+poblacional se anula más allá del primer rezago. En un AR($p$) causal, de orden
+exacto y no degenerado, la PACF poblacional se anula después de $p$; la ACF
+puede decaer exponencialmente u oscilar de forma amortiguada.
+
+Para un MA(1) con convención de signo positivo, $Y_t = \varepsilon_t +
+\theta\varepsilon_{t-1}$, con innovaciones no correlacionadas de varianza
+$\sigma^2$, se deduce
+\begin{equation}
+  \gamma(0) = (1 + \theta^2)\sigma^2, \qquad \gamma(1) = \theta\sigma^2,
+  \qquad \gamma(k) = 0 \ \ (k \ge 2),
+  \label{eq:ma1-acf}
+\end{equation}
+de modo que $\rho(1) = \theta/(1+\theta^2)$ y la ACF se \emph{corta} después del
+primer rezago. En un MA($q$) la autocovarianza se anula más allá de $q$ y la
+PACF suele decaer. En un ARMA general, ambas funciones tienden a decaer.
+
+\begin{ejemplo}{ACF y PACF de un MA(1)}{ma1}
+Para $\theta = 0.7$ y $\sigma^2 = 1$, calcula $\gamma(0)$, $\gamma(1)$,
+$\rho(1)$ y la PACF de orden dos.
+
+\medskip\noindent\textbf{Solución.} $\gamma(0) = 1.49$, $\gamma(1) = 0.7$ y
+$\rho(1) = 0.7/1.49 \approx 0.4698$. Como $\rho(2) = 0$,
+\[
+  \phi_{22} = \frac{-\rho(1)^2}{1 - \rho(1)^2}
+  = \frac{-0.22071}{0.77929} \approx -0.2832 .
+\]
+Aunque la ACF de orden dos es cero, la PACF de ese orden es distinta de cero.
+\end{ejemplo}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Patrones poblacionales de la ACF y la PACF.}
+\label{tab:patrones}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Proceso} & \textbf{ACF poblacional} & \textbf{PACF poblacional}\\
+\midrule
+Ruido blanco & Cero desde el rezago 1 & Cero desde el rezago 1\\
+AR($p$)      & Decaimiento            & Corte después de $p$\\
+MA($q$)      & Corte después de $q$   & Decaimiento habitual\\
+ARMA         & Decaimiento            & Decaimiento habitual\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Son patrones de población bajo supuestos de identificación y estabilidad; una
+muestra finita presenta fluctuaciones. Los modelos con cancelaciones o con
+parámetros cercanos a cero dificultan la identificación visual.
+
+% ---------------------------------------------------------------------
+\section{Correlogramas y bandas de referencia}
+\label{sec:correlogramas}
+
+Un correlograma muestra las correlaciones por rezago y permite localizar
+persistencia, periodicidad o estructura residual. Las bandas
+$\pm 1.96/\sqrt T$ son referencias puntuales aproximadas para la ACF de un
+ruido blanco i.i.d.\ bajo condiciones usuales. No deben interpretarse como una
+prueba simultánea; la incertidumbre cambia bajo las alternativas y al usar
+residuos estimados. Para la PACF se usan referencias asintóticas semejantes,
+con sus propias condiciones.
+
+Una serie con raíz unitaria suele tener autocorrelaciones muestrales altas y
+de decaimiento lento en los primeros rezagos; una estacional puede producir
+picos en múltiplos del periodo. Antes de elegir $p$ y $q$, examina la
+estacionariedad de la serie que realmente modelarás, las transformaciones, el
+calendario y el tamaño de muestra.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap12/fig01_correlogramas}
+  \caption{Correlogramas muestrales de un AR(1) y de un MA(1), ambos con
+  coeficiente 0.7 y simulados. La ACF del AR decae y su PACF se corta tras el
+  rezago 1; en el MA ocurre lo contrario. Las bandas son referencias
+  aproximadas de ruido blanco, no intervalos simultáneos.}
+  \label{fig:correlogramas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Cálculo manual en Python}
+\label{sec:python12}
+
+La práctica implementa la ACF con denominador común y la PACF por
+Yule--Walker, construyendo la matriz de Toeplitz simétrica.
+
+\begin{codigo}[cap12\_ejemplos.py]
+import numpy as np
+from scipy.linalg import toeplitz
+
+def acf(y, K):
+    z = np.asarray(y, dtype=float) - np.mean(y)
+    return np.array([z[k:] @ z[:len(z) - k] / (z @ z) for k in range(K + 1)])
+
+def pacf_yw(y, K):
+    r = acf(y, K)
+    return np.r_[1., [np.linalg.solve(toeplitz(r[:k]), r[1:k + 1])[-1]
+                      for k in range(1, K + 1)]]
+
+y = [10, 12, 15, 18, 20, 22, 25, 28]
+print("ACF:", acf(y, 2).round(6))
+print("PACF:", pacf_yw(y, 2).round(6))
+\end{codigo}
+\begin{salida}
+ACF: [1.       0.615859 0.250914]
+PACF: [ 1.        0.615859 -0.206807]
+\end{salida}
+
+La función supone valores completos, varianza positiva y matrices bien
+condicionadas; no debe usarse a ciegas con una serie constante o con rezagos
+demasiado grandes. Existen otros estimadores de la PACF, como regresiones de
+mínimos cuadrados o el método de Burg; las diferencias en muestras finitas
+deben documentarse.
+
+% ---------------------------------------------------------------------
+\section{Contraste de Ljung--Box}
+\label{sec:ljungbox}
+\temario{\prog{1.2.4}}
+
+\begin{definicion}{Estadístico de Ljung--Box}{ljungbox}
+El contraste de Ljung--Box examina conjuntamente las autocorrelaciones de los
+primeros $K$ rezagos \cite{ljung1978}:
+\[
+  Q = T(T+2)\sum_{k=1}^{K}\frac{\hat\rho(k)^2}{T-k}.
+\]
+Para ruido blanco, bajo condiciones asintóticas apropiadas, $Q$ se aproxima a
+una ji cuadrada con $K$ grados de libertad.
+\end{definicion}
+
+Para residuos de un ARMA ajustado es habitual descontar el número de
+coeficientes dinámicos estimados, $p+q$, y exigir $K > p+q$. En modelos
+estacionales o más complejos, la corrección efectiva debe justificarse; no
+basta aplicar el mismo número de grados de libertad a cualquier modelo.
+
+\begin{ejemplo}{Ljung--Box a mano}{lb}
+Para $T = 100$, $K = 2$, $\hat\rho(1) = 0.20$ y $\hat\rho(2) = 0.10$, calcula $Q$
+y su valor $p$.
+
+\medskip\noindent\textbf{Solución.}
+\[
+  Q = 100(102)\Big(\frac{0.04}{99} + \frac{0.01}{98}\Big)
+  = 10200\,(0.000404 + 0.000102) \approx 5.162 .
+\]
+Con una referencia $\chi^2_2$, el valor $p$ es $e^{-5.162/2} \approx 0.076$. No
+rechazar al 5\,\% no demuestra independencia: el contraste examina
+correlaciones lineales, no todas las formas de dependencia, como mostró el
+ruido de productos del capítulo~10.
+\end{ejemplo}
+
+\begin{codigo}[cap12\_ejemplos.py]
+from scipy.stats import chi2
+
+def ljung_box(y, K, gl_usados=0):
+    n = len(y)
+    r = acf(y, K)[1:]
+    Q = n * (n + 2) * np.sum(r * r / (n - np.arange(1, K + 1)))
+    return Q, chi2.sf(Q, K - gl_usados)
+\end{codigo}
+
+El script genera 600 observaciones de un AR(0.7) y de sus innovaciones y aplica
+el contraste con diez rezagos:
+
+\begin{salida}
+AR(0.7)       Q =  538.46  p = 2.64e-109
+innovaciones  Q =   11.41  p = 0.326
+\end{salida}
+
+Para los niveles del AR, $Q$ es enorme y el valor $p$ prácticamente cero; para
+la secuencia de innovaciones, $Q \approx 11.41$ con $p \approx 0.33$. Son
+resultados ilustrativos de una simulación, no una evaluación de los residuos
+de un modelo ajustado.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej12}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué la autocovarianza es simétrica?
+  \item Distingue la ACF de la PACF.
+  \item ¿Qué patrón teórico tiene un AR(1) estacionario?
+  \item ¿Qué patrón teórico tiene un MA(1)?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Para $\gamma(0) = 4$ y $\gamma(1) = 2$, calcula
+  $\rho(1)$.
+  \item \nivel{Intermedio} Para $\rho(1) = 0.5$ y $\rho(2) = 0.1$, calcula la
+  PACF de orden dos.
+  \item \nivel{Básico} Calcula la ACF de orden tres de un AR(1) con
+  coeficiente 0.6.
+  \item \nivel{Básico} Calcula $\rho(1)$ de un MA(1) con coeficiente 0.5.
+  \item \nivel{Básico} Para $T = 400$, obtén las bandas de referencia de ruido
+  blanco.
+  \item \nivel{Intermedio} Calcula $Q$ de Ljung--Box con $T = 50$, $K = 1$ y
+  $\hat\rho(1) = 0.2$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{12.1} 0.5. \textbf{12.2} $(0.1 - 0.25)/0.75 = -0.2$.
+\textbf{12.3} 0.216. \textbf{12.4} 0.4. \textbf{12.5} $\pm 0.098$.
+\textbf{12.6} $50(52)(0.04)/49 \approx 2.1224$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula AR y MA con parámetros negativos y compara sus correlogramas.
+  \item Agrega una tendencia a un ruido blanco y explica su efecto en la ACF.
+  \item Examina la ACF y la PACF de las primeras diferencias de una caminata.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte II}
+\label{sec:proy12}
+
+Elige una serie positiva sintética o un conjunto abierto permitido de
+periodicidad conocida. Documenta su frecuencia, unidades y fecha de corte.
+Explora tendencia y estacionalidad, propón transformaciones razonadas, analiza
+la estacionariedad mediante pruebas de hipótesis compatibles y describe la
+dependencia con la ACF y la PACF. Presenta un diagnóstico que separe evidencia
+estadística, supuestos y explicaciones plausibles. No deduzcas
+automáticamente un orden ARIMA de una gráfica.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos}\\
+\midrule
+Definición, auditoría y calendario & 15\\
+Descomposición y transformaciones & 20\\
+Pruebas de estacionariedad e interpretación & 25\\
+ACF, PACF y diagnóstico & 20\\
+Reproducibilidad y evaluación temporal & 20\\
+\midrule
+\textbf{Total} & \textbf{100}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{nota}
+\textbf{Criterio de avance.} Con este proyecto se cierra la Unidad~I del
+programa. La Parte~III introduce los métodos clásicos de pronóstico: el
+diagnóstico orienta la selección de modelos, pero su desempeño se deberá
+estimar con pronósticos fuera de muestra y comparadores ingenuos.
+\end{nota}

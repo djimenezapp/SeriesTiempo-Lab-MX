@@ -1,0 +1,327 @@
+% =====================================================================
+%  Capítulo 3. Probabilidad y procesos estocásticos
+% =====================================================================
+\chapter{Probabilidad y procesos estocásticos}
+\label{cap:probabilidad}
+
+\begin{objetivos}
+Al terminar este capítulo podrás interpretar variables aleatorias y
+distribuciones, esperanza y varianza; utilizar probabilidad condicional;
+calcular covarianzas; distinguir procesos estacionarios de procesos no
+estacionarios, y simular ruido blanco, caminatas aleatorias y un AR(1).
+\end{objetivos}
+
+\begin{nota}
+\textbf{Temario ESCOM.} Este capítulo desarrolla \prog{1.1.2} \emph{Modelos
+estadísticos de series de tiempo} y da una primera aproximación a
+\prog{1.2.3} (razones e implicaciones de la estacionariedad en sentido
+amplio), que se completa en el capítulo~11. La sección~\ref{sec:ar1} anticipa
+el modelo autorregresivo de \prog{2.1.1}.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{El experimento aleatorio}
+\label{sec:experimento}
+\temario{\prog{1.1.2}}
+
+Un modelo probabilístico asigna probabilidades a resultados inciertos. El
+espacio muestral $\Omega$ contiene los resultados posibles y una variable
+aleatoria $Y$ los transforma en números.
+
+\begin{definicion}{Proceso estocástico y trayectoria}{proceso3}
+Un \textbf{proceso estocástico} es una colección de variables aleatorias
+$\{Y_t\}_{t\in\mathcal{T}}$ definidas en un espacio de probabilidad común. Una
+\textbf{trayectoria} observada es una sola realización del proceso, no el
+conjunto de todas las trayectorias posibles.
+\end{definicion}
+
+Una variable discreta, como un conteo diario, se describe mediante una
+función de masa $p(y) = P(Y=y)$, con $\sum_y p(y) = 1$. Una variable continua
+se describe mediante una densidad $f(y)$, cuya integral total es uno; para una
+densidad, $P(a \le Y \le b) = \int_a^b f(y)\,dy$, y la probabilidad de un
+único valor es cero.
+
+La elección de una distribución depende del dominio, la dependencia y el
+propósito. La distribución normal admite valores negativos, por lo que puede
+ser inadecuada como modelo directo de conteos pequeños. La distribución de
+Poisson tiene soporte en los enteros no negativos y, en su forma estándar,
+esperanza y varianza coinciden; esa igualdad no debe imponerse a datos con
+sobredispersión sin examinar el ajuste.
+
+% ---------------------------------------------------------------------
+\section{Esperanza, varianza y momentos}
+\label{sec:momentos}
+
+Si $Y$ es discreta, $\E[Y] = \sum_y y\,p(y)$; para una variable continua se
+sustituye la suma por $\int y\,f(y)\,dy$. Si existe segundo momento finito,
+\begin{equation}
+  \Var(Y) = \E\big[(Y-\mu)^2\big] = \E[Y^2] - \mu^2, \qquad \mu = \E[Y].
+  \label{eq:varianza}
+\end{equation}
+La esperanza es lineal sin necesidad de independencia: para constantes $a,
+b$, $\E[aY+b] = a\mu + b$ y $\Var(aY+b) = a^2\Var(Y)$. La desviación estándar
+conserva las unidades de $Y$; la varianza las eleva al cuadrado.
+
+\begin{ejemplo}{Conteos}{conteos}
+Sea $P(Y=0)=0.2$, $P(Y=1)=0.5$ y $P(Y=2)=0.3$. Calcula $\E[Y]$ y $\Var(Y)$.
+
+\medskip\noindent\textbf{Solución.}
+$\E[Y] = 0(0.2) + 1(0.5) + 2(0.3) = 1.1$ y
+$\E[Y^2] = 0 + 0.5 + 4(0.3) = 1.7$, por lo tanto
+$\Var(Y) = 1.7 - 1.1^2 = 0.49$. Esta distribución hipotética no implica que
+una jornada futura vaya a tener exactamente 1.1 eventos: la esperanza es un
+promedio probabilístico y no necesariamente pertenece al soporte.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Probabilidad condicional e información disponible}
+\label{sec:condicional}
+
+Para eventos $A$ y $B$ con $P(B)>0$,
+\[
+  P(A\mid B) = \frac{P(A\cap B)}{P(B)},
+\]
+y, por el teorema de Bayes, $P(B\mid A) = P(A\mid B)P(B)/P(A)$ cuando
+$P(A)>0$. En series de tiempo, la información disponible se representa
+mediante $\mathcal{F}_t$, que incluye lo conocido hasta el instante $t$; por
+ejemplo, el pronóstico $\E[Y_{t+1}\mid\mathcal{F}_t]$ cambia al incorporarse
+nuevos registros.
+
+\begin{ejemplo}{Dependencia entre eventos}{bayes}
+Si $P(A)=0.4$, $P(B)=0.5$ y $P(A\cap B)=0.3$, ¿son independientes $A$ y $B$?
+
+\medskip\noindent\textbf{Solución.} $P(A\mid B) = 0.3/0.5 = 0.6$ y
+$P(B\mid A) = 0.3/0.4 = 0.75$. Como $0.3 \neq 0.4 \times 0.5 = 0.2$, los
+eventos no son independientes. Dependencia significa que conocer un evento
+modifica la incertidumbre del otro, pero no demuestra causalidad.
+\end{ejemplo}
+
+Para cualquier predictor $g$ medible respecto de $\mathcal{F}_t$, con segundo
+momento finito, y $m = \E[Y_{t+1}\mid\mathcal{F}_t]$, la pérdida cuadrática
+condicional se descompone así:
+\begin{equation}
+  \E\big[(Y_{t+1} - g)^2 \mid \mathcal{F}_t\big]
+  = \Var(Y_{t+1}\mid\mathcal{F}_t) + (m - g)^2 .
+  \label{eq:descomp-riesgo}
+\end{equation}
+La identidad se obtiene al sumar y restar $m$ dentro del cuadrado: el término
+cruzado tiene esperanza condicional cero. De aquí se deduce que $g = m$
+minimiza la pérdida cuadrática, como se anticipó en el capítulo~1. Un
+intervalo predictivo, a diferencia de una media, describe un rango de
+resultados plausibles condicionado por el modelo.
+
+% ---------------------------------------------------------------------
+\section{Covarianza y correlación}
+\label{sec:covarianza}
+
+Sean dos variables de varianza finita. Su covarianza es
+$\Cov(X,Y) = \E\big[(X-\E X)(Y-\E Y)\big]$ y, si sus varianzas son
+positivas, su correlación es $\rho = \Cov(X,Y)/(\sigma_X\sigma_Y)$. Por la
+desigualdad de Cauchy--Schwarz, $-1 \le \rho \le 1$. La covarianza tiene
+unidades que dependen de ambas variables; la correlación es adimensional. La
+independencia implica covarianza cero cuando existen los momentos pertinentes,
+pero covarianza cero \emph{no} implica independencia.
+
+La identidad
+\begin{equation}
+  \Var(X+Y) = \Var(X) + \Var(Y) + 2\Cov(X,Y)
+  \label{eq:var-suma}
+\end{equation}
+muestra por qué no podemos sumar varianzas de observaciones correlacionadas
+sin considerar sus términos cruzados. Si las varianzas son 4 y 9 y la
+covarianza es 3, la varianza de la suma vale $4+9+6=19$ y la de la diferencia,
+$4+9-6=7$.
+
+% ---------------------------------------------------------------------
+\section{Estacionariedad y ruido blanco}
+\label{sec:estacionariedad3}
+\temario{\prog{1.1.4}\ \prog{1.2.3}}
+
+\begin{definicion}{Estacionariedad estricta y débil}{estacionariedad3}
+Un proceso es \textbf{estrictamente estacionario} si sus distribuciones
+conjuntas permanecen invariantes bajo desplazamientos temporales. Es
+\textbf{débilmente estacionario} si tiene media constante, varianza finita y
+autocovarianza $\gamma(k) = \Cov(Y_t, Y_{t-k})$ que depende solo del rezago.
+\end{definicion}
+
+Si existen segundos momentos, la estacionariedad estricta implica la débil.
+En procesos conjuntamente gaussianos, la débil también implica la estricta,
+porque la media y las covarianzas determinan por completo las distribuciones.
+
+El \textbf{ruido blanco débil} $\varepsilon_t$ tiene media cero, varianza
+constante $\sigma^2$ y autocovarianza cero para rezagos no nulos; no exige que
+los valores sean independientes. El \textbf{ruido blanco i.i.d.} sí exige
+independencia y la misma distribución; el gaussiano i.i.d. es un caso
+especialmente útil para simulaciones.
+
+% ---------------------------------------------------------------------
+\section{Dos procesos con diferente memoria}
+\label{sec:memoria}
+
+\subsection{Caminata aleatoria}
+
+Un proceso $Y_t = Y_{t-1} + \varepsilon_t$ con $Y_0 = 0$ fijo se expande como
+$Y_t = \sum_{j=1}^{t}\varepsilon_j$. Bajo ruido blanco de varianza
+$\sigma^2$, $\Var(Y_t) = t\sigma^2$ y, para $s \le t$,
+$\Cov(Y_s, Y_t) = s\sigma^2$, pues ambas sumas comparten sus primeras $s$
+perturbaciones. Su varianza depende del tiempo, por lo que no es débilmente
+estacionario. Si los incrementos futuros tienen media condicional cero, el
+pronóstico ingenuo $Y_T$ minimiza la pérdida cuadrática y su error a horizonte
+$h$ tiene varianza $h\sigma^2$.
+
+\subsection{Proceso autorregresivo AR(1)}
+\label{sec:ar1}
+\temario{\prog{2.1.1} (anticipo)}
+
+Consideremos $Y_t = c + \phi Y_{t-1} + \varepsilon_t$ con $|\phi|<1$ e
+innovaciones i.i.d. de media cero y varianza $\sigma^2$. Existe una solución
+estacionaria causal, obtenida como suma de innovaciones pasadas:
+\begin{equation}
+  Y_t - \mu = \sum_{j=0}^{\infty}\phi^j\varepsilon_{t-j}, \qquad
+  \mu = \frac{c}{1-\phi}.
+  \label{eq:ar1-ma-inf}
+\end{equation}
+La serie converge en media cuadrática. Por independencia y suma geométrica, la
+varianza es
+\begin{equation}
+  \gamma(0) = \sigma^2\sum_{j=0}^{\infty}\phi^{2j} = \frac{\sigma^2}{1-\phi^2},
+  \label{eq:ar1-var}
+\end{equation}
+la covarianza en el rezago $k\ge0$ es $\gamma(k) = \phi^k\gamma(0)$ y, por
+lo tanto, $\rho(k) = \phi^k$. El pronóstico dado el último valor es
+$\mu + \phi^h(Y_T - \mu)$, con varianza de error
+$\sigma^2\sum_{j=0}^{h-1}\phi^{2j}$. La incertidumbre crece hasta
+aproximarse a la varianza estacionaria, a diferencia de lo que ocurre en una
+caminata aleatoria.
+
+\begin{ejemplo}{Pronóstico con un AR(1)}{ar1}
+Si $c=2$, $\phi=0.5$, $\sigma^2=1$ y $Y_T=10$, calcula la media, la varianza
+estacionaria, los pronósticos a uno, dos y tres pasos, la varianza del error a
+tres pasos y $\rho(3)$.
+
+\medskip\noindent\textbf{Solución.} $\mu = 2/(1-0.5) = 4$ y
+$\gamma(0) = 1/(1-0.25) = 4/3$. Como $Y_T - \mu = 6$,
+\[
+  \hat Y_{T+1} = 4 + 0.5(6) = 7, \quad
+  \hat Y_{T+2} = 4 + 0.25(6) = 5.5, \quad
+  \hat Y_{T+3} = 4 + 0.125(6) = 4.75 .
+\]
+La varianza del error a tres pasos es $1 + 0.25 + 0.0625 = 1.3125$, cercana
+ya a $\gamma(0) \approx 1.333$, y $\rho(3) = 0.5^3 = 0.125$. Si se fija
+arbitrariamente el valor inicial, los primeros periodos pueden mostrar un
+transitorio; la solución exactamente estacionaria requiere una inicialización
+compatible con su distribución.
+\end{ejemplo}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cap03/fig01_memoria}
+  \caption{Ocho trayectorias de cada proceso simulado. La caminata se
+  dispersa; el AR(1) estacionario regresa hacia cero. Las escalas verticales
+  difieren.}
+  \label{fig:memoria}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Simulación computacional}
+\label{sec:simulacion}
+
+\begin{codigo}[cap03\_ejemplos.py]
+import numpy as np
+rng = np.random.default_rng(123)
+n, paths, phi = 100, 400, .7
+eps = rng.normal(0, 1, (paths, n))
+rw = np.cumsum(eps, axis=1)
+ar = np.zeros_like(eps)
+ar[:, 0] = eps[:, 0] / np.sqrt(1 - phi**2)      # inicialización estacionaria
+for t in range(1, n):
+    ar[:, t] = phi * ar[:, t - 1] + eps[:, t]
+print(round(rw[:, -1].var(), 2), round(ar[:, -1].var(), 2))
+\end{codigo}
+\begin{salida}
+95.3 1.75
+\end{salida}
+
+Se simulan 400 trayectorias gaussianas, inicializando el AR con su
+distribución estacionaria. En esta realización, las varianzas finales entre
+trayectorias son 95.30 y 1.75; los valores teóricos son 100 y
+$1/(1-0.7^2) \approx 1.96$. La aproximación no es exacta por la variabilidad
+Monte Carlo. La comparación entre trayectorias en un mismo tiempo no debe
+confundirse con la varianza temporal de una única trayectoria.
+
+% ---------------------------------------------------------------------
+\section{Resumen y errores frecuentes}
+\label{sec:resumen3}
+
+\begin{resumen}
+\begin{itemize}[itemsep=2pt]
+  \item Los momentos describen propiedades de una distribución, no
+        necesariamente los valores de una muestra.
+  \item Covarianza cero no implica independencia; las varianzas de variables
+        correlacionadas no se suman directamente.
+  \item La media condicional es el pronóstico óptimo bajo pérdida cuadrática;
+        la incertidumbre depende del horizonte y de la información
+        disponible.
+  \item La estacionariedad débil no significa una serie constante, y el ruido
+        blanco no siempre es independiente.
+  \item La caminata aleatoria acumula incertidumbre sin límite; el AR(1)
+        estacionario la acota en $\sigma^2/(1-\phi^2)$.
+  \item Una simulación permite investigar propiedades conocidas, pero no
+        sustituye la validación empírica.
+\end{itemize}
+\end{resumen}
+
+Para una exposición formal de los procesos estocásticos temporales, véase
+\cite{shumway2017}.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej3}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue variable aleatoria y trayectoria.
+  \item ¿Por qué la esperanza no necesariamente pertenece al soporte?
+  \item Explica la diferencia entre independencia y correlación cero.
+  \item ¿Qué supone un proceso débilmente estacionario?
+  \item ¿Por qué un valor puntual no expresa toda la incertidumbre?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Si $P(X=1)=0.7$ y $P(X=0)=0.3$, calcula esperanza y
+  varianza.
+  \item \nivel{Básico} Para $\Var(X)=4$, $\Var(Y)=9$ y $\Cov(X,Y)=-2$,
+  calcula la varianza de la suma.
+  \item \nivel{Básico} Calcula la varianza en $t=20$ de una caminata iniciada
+  en cero con innovaciones de varianza tres.
+  \item \nivel{Intermedio} Para un AR(1) estacionario con $c=3$,
+  $\phi=0.25$ y $\sigma^2=2$, calcula media y varianza.
+  \item \nivel{Intermedio} En el mismo AR, calcula $\rho(2)$ y el pronóstico a
+  dos pasos si $Y_T=8$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{3.1} 0.7 y 0.21. \textbf{3.2} 9. \textbf{3.3} 60.
+\textbf{3.4} Media 4 y varianza $32/15$. \textbf{3.5} $\rho(2)=0.0625$;
+pronóstico 4.25.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula 1000 trayectorias y compara las varianzas empíricas en $t=20$ y
+  $t=100$ con las teóricas.
+  \item Repite el experimento con $\phi = -0.7$ e interpreta las
+  oscilaciones.
+  \item Sustituye la inicialización estacionaria por cero y examina el
+  transitorio.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy3}
+
+Construye un simulador de ruido blanco, caminata aleatoria y AR(1). Define
+semilla, varianza, longitud, número de trayectorias e inicialización; compara
+sus medias y varianzas empíricas contra los valores teóricos. Documenta cómo
+el horizonte altera la incertidumbre y evita afirmar la estacionariedad de una
+trayectoria solo por su aspecto visual.
