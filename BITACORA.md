@@ -1,5 +1,18 @@
 # Bitácora del proyecto
 
+## v0.22 — 19 dic 2026
+Se escriben los caps. 51–54 (Parte VIII: MLP, RNN, LSTM y GRU) a partir de la v0.21 del autor, con su estilo
+ampliado (objetivos, derivaciones, ejemplo, laboratorio, ejercicios en tres bloques y proyecto).
+- No hay PyTorch en el entorno (el índice de PyTorch está bloqueado), así que `codigo/parte8/redes_numpy.py`
+  implementa las cuatro redes con gradientes explícitos, verificados con diferencias centrales (error relativo
+  ≤ 1.4e-7), Adam, recorte de norma 5 y selección por MSE de validación. La serie (ciclos 24 y 7, ruido 0.2, semilla
+  54) coincide con la del autor: el ingenuo de 24 pasos da 0.6569 exacto.
+- Laboratorio base (24 rezagos, 16 unidades, 100 épocas), MAE de prueba: MLP 0.1744, RNN 0.1713, LSTM 0.1912,
+  GRU 0.1770 (el autor reporta, con PyTorch de una edición previa, 0.1728, 0.1948, 0.3156 y 0.2472).
+- Apéndice H (`backmatter/solucionario_parte8.tex`) y `codigo/soluciones/soluciones_parte8.py`; cifras propias, con
+  el mismo diseño que el autor (65 épocas, semillas 54–56, AR(36) con semilla 53).
+- Bibliografía: Rumelhart et al., Elman, Pascanu et al., Hochreiter–Schmidhuber, Cho et al., Kingma–Ba.
+
 ## v0.21 — 19 dic 2026
 Se integra la v0.21 del autor (491 pp.). Cambian los caps. 43–54; los 51–54 aún no forman parte de este libro.
 - Subsecciones nuevas: 43 (detección y umbral universal), 44 (disponibilidad y separación), 45 (contracción SVD;

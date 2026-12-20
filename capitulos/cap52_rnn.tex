@@ -1,0 +1,158 @@
+% =====================================================================
+%  Capítulo 52. Redes neuronales recurrentes RNN
+% =====================================================================
+\chapter{Redes neuronales recurrentes RNN}
+\label{cap:rnn}
+
+\begin{objetivos}
+Al terminar este capítulo podrás escribir una red recurrente de Elman, derivar la
+retropropagación a través del tiempo, explicar el desvanecimiento y la explosión
+de gradientes, aplicar el recorte de norma y comparar longitudes de ventana sobre
+los mismos objetivos.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Fundamentos matemáticos}
+\label{sec:fund52}
+
+Una red recurrente comparte pesos entre las posiciones de una secuencia. Su estado
+satisface
+\begin{equation}
+  \mathbf h_t = \tanh(W_x\mathbf x_t + W_h\mathbf h_{t-1} + \mathbf b), \qquad \hat y_t = \mathbf v^\top\mathbf h_t + c ,
+  \label{eq:rnn52}
+\end{equation}
+con estado inicial $\mathbf h_0 = \mathbf 0$~\cite{elman1990}. La retropropagación a través del
+tiempo (BPTT) aplica la regla de la cadena sobre la red desplegada. Si
+$A_t = \mathrm{diag}(1 - \mathbf h_t^2)W_h$, entonces
+\[
+  \frac{\partial\mathbf h_t}{\partial\mathbf h_s} = A_tA_{t-1}\cdots A_{s+1}, \qquad s < t .
+\]
+Productos de matrices de norma pequeña desvanecen el gradiente y productos de
+norma grande pueden amplificarlo. El recorte de gradiente limita la magnitud, pero
+no recupera memoria perdida. En ventanas independientes el estado se reinicia en
+cada ventana, y la longitud de ventana no equivale a memoria ilimitada. Una red
+bidireccional no es apropiada para inferir un instante con observaciones
+posteriores a él.
+
+\subsection{Retropropagación a través del tiempo}
+\label{sec:bptt52}
+
+Para una pérdida en el último instante, $J = \frac12(\mathbf v^\top\mathbf h_T + c - y)^2$, sea
+$\boldsymbol\delta_t = \partial J/\partial\mathbf a_t$ con $\mathbf a_t = W_x\mathbf x_t + W_h\mathbf h_{t-1} + \mathbf b$. En el extremo,
+$\boldsymbol\delta_T = (\hat y - y)\mathbf v\odot(1 - \mathbf h_T^2)$, y para $t < T$,
+\[
+  \boldsymbol\delta_t = (W_h^\top\boldsymbol\delta_{t+1})\odot(1 - \mathbf h_t^2).
+\]
+Como los pesos se comparten, la derivada acumulada es
+\[
+  \nabla_{W_h}J = \sum_{t=1}^{T}\boldsymbol\delta_t\mathbf h_{t-1}^\top, \qquad
+  \nabla_{W_x}J = \sum_t\boldsymbol\delta_t\mathbf x_t^\top, \qquad
+  \nabla_{\mathbf b}J = \sum_t\boldsymbol\delta_t .
+\]
+Si hay pérdida en cada instante, el gradiente local se suma al adjunto que llega
+desde el futuro antes de multiplicar por la derivada de la activación. El gradiente
+compartido no se obtiene usando sólo el último estado.
+
+Como $\lVert A_t\rVert_2\le\lVert W_h\rVert_2$, la norma del producto queda acotada por $\lVert W_h\rVert_2^{t-s}$: la
+cota garantiza contracción si la norma es menor que uno; si es mayor, no prueba
+explosión, porque la activación puede saturar. Pascanu et~al.~\cite{pascanu2013}
+estudian estos problemas y justifican el recorte de norma: sustituir $\mathbf g$ por
+$\mathbf g\min(1, C/\lVert\mathbf g\rVert_2)$ conserva la dirección cuando la norma supera $C$, pero no restituye
+contribuciones ya desvanecidas.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap52/fig02_jacobianos.pdf}
+  \caption{Productos de Jacobianos escalares constantes $a^k$: contracción con
+  $a < 1$ y crecimiento con $a > 1$.}
+  \label{fig:jac52}
+\end{figure}
+
+Una ventana de 48 incluye más información que una de 12, sin garantizar que la red
+la aprenda. Ambas se comparan sobre idénticos objetivos temporales, no sobre
+conjuntos de distinta dificultad.
+
+% ---------------------------------------------------------------------
+\section{Ejemplo resuelto}
+\label{sec:ej-res52}
+
+\begin{ejemplo}{Memoria de un estado escalar}{estado52}
+Con $\tanh$, $h_0 = 0$, $W_x = 1$, $W_h = 0.5$, $b = 0$ y entradas 1 y 0:
+$h_1 = \tanh 1\approx 0.7616$ y $h_2 = \tanh(0.3808)\approx 0.3634$. La segunda entrada es cero,
+pero el estado conserva parte de la primera.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab52}
+
+Con la serie y el protocolo del capítulo~51, la RNN de 16 estados recibe las 24
+observaciones en orden y predice a partir del último estado: 305 parámetros con un
+sesgo por capa. Se entrena igual: Adam, lotes cronológicos, recorte de norma 5, 100
+épocas y selección por MSE de validación.
+
+\begin{codigo}[redes\_numpy.py]
+for t in range(L - 1, -1, -1):              # BPTT sobre la ventana
+    hp, hn = cache["seq"][t]
+    da = dh * (1 - hn ** 2)
+    g["Wx"] += (da * X[:, t:t+1]).sum(0); g["Wh"] += da.T @ hp; g["b"] += da.sum(0)
+    dh = da @ p["Wh"]
+\end{codigo}
+
+\begin{salida}
+gradiente rnn: error relativo máximo 2.33e-10
+RNN  param  305  época  66  MSE val 0.07265  MAE prueba 0.1713  ingenuo 0.6569
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap52/fig01_laboratorio.pdf}
+  \caption{RNN de 16 estados en el bloque de prueba (un paso).}
+  \label{fig:lab52}
+\end{figure}
+
+El MAE de prueba, 0.1713, es parecido al de la MLP (0.1744): en una sola simulación
+y una sola inicialización la diferencia no es interpretable. El ingenuo de 24 pasos
+queda muy atrás (0.6569) porque no captura el ciclo de siete.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej52}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Por qué $\lVert W_h\rVert_2 > 1$ no implica explosión?
+  \item ¿Qué cambia si la pérdida ocurre en cada instante?
+  \item Explica el efecto de reiniciar el estado en cada ventana.
+  \item Justifica usar los mismos objetivos si cambia la longitud de ventana.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $h_3$ si la tercera entrada del ejemplo~\ref{ej:estado52} es cero.
+  \item \nivel{Básico} Calcula $\partial h_2/\partial h_1$ en el ejemplo.
+  \item \nivel{Intermedio} Deduce el gradiente acumulado de $W_h$.
+  \item \nivel{Básico} Calcula $0.5^{24}$ para un Jacobiano escalar fijo.
+  \item \nivel{Básico} Recorta $\mathbf g = (3, 4)$ con norma máxima 2.
+  \item \nivel{Básico} Calcula los parámetros totales para $d = 1$ y $H = 6$ con un sesgo.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{52.1} 0.1797. \textbf{52.2} 0.4340. \textbf{52.4} $5.96\times10^{-8}$. \textbf{52.5} $(1.2, 1.6)$.
+\textbf{52.6} 55.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara ventanas de 12 y 48 en validación.
+  \item Compara la RNN seleccionada con el ingenuo estacional de 24.
+  \item Calcula productos de Jacobianos constantes 0.5, 0.9 y 1.1 hasta 48 pasos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy52}
+
+Implementa BPTT para una RNN pequeña, verifica el gradiente con diferencias
+centrales y estudia cómo cambian la norma del gradiente y el MAE de validación con
+el recorte y la longitud de ventana. Se evalúan la corrección matemática (30), la
+reproducibilidad (30), el diseño experimental (25) y la interpretación (15).

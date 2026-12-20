@@ -2,12 +2,12 @@
 
 **Diapositivas por capítulo (1–18, con el diálogo del profesor en las notas):** [`diapositivas/pptx/`](diapositivas/pptx/)
 
-**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.21.pdf`](pdf/Series_de_Tiempo_con_Python_v0.21.pdf)
+**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.22.pdf`](pdf/Series_de_Tiempo_con_Python_v0.22.pdf)
 
 *Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y aplicaciones reales* — Colección Ciencia de Datos
 Daniel Jiménez Alcantar
 
-Versión 0.21 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN, Partes I a VII completas (capítulos 1–50) y solucionarios de los capítulos 1 a 50 (apéndices A–G). Ver `BITACORA.md`.
+Versión 0.22 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN, Partes I a VII completas, capítulos 51–54 de la Parte VIII y solucionarios de los capítulos 1 a 54 (apéndices A–H). Ver `BITACORA.md`.
 
 ## Estructura
 
@@ -20,7 +20,7 @@ capitulos/               Un archivo .tex por capítulo
 backmatter/              Bibliografía
 figuras/capNN/           Figuras generadas por los scripts
 codigo/capNN/            Código Python de cada capítulo
-codigo/soluciones/       Ejercicios de programación de los solucionarios (capítulos 1–50)
+codigo/soluciones/       Ejercicios de programación de los solucionarios (capítulos 1–54)
 datos/                   Conjuntos de datos (los *_simulado* son didácticos, no oficiales)
 ```
 
@@ -29,12 +29,13 @@ datos/                   Conjuntos de datos (los *_simulado* son didácticos, no
 ```bash
 pip install -r requirements.txt
 cd codigo/cap01 && python generar_datos.py && python generar_figuras.py && cd ..
-for c in cap02 cap03 cap04 cap05 cap06 cap07 cap08 cap09 cap10 cap11 cap12 parte3 parte4 parte5 parte6 parte7; do (cd $c && python generar_figuras.py); done
+for c in cap02 cap03 cap04 cap05 cap06 cap07 cap08 cap09 cap10 cap11 cap12 parte3 parte4 parte5 parte6 parte7 parte8; do (cd $c && python generar_figuras.py); done
 python parte3/metodos_clasicos.py   # tabla comparativa de la Parte III
 python parte4/modelos_arima.py      # resultados de los capítulos 19–24
 python parte5/modelos_estimacion.py # resultados de los capítulos 25–34
 python parte6/procesamiento_senales.py # resultados de los capítulos 35–43
 python parte7/aprendizaje_automatico.py # resultados de los capítulos 44–50
+python parte8/redes_numpy.py           # capítulos 51–54: MLP, RNN, LSTM y GRU en NumPy
 python cap04/cap04_ejemplos.py   # cada capítulo tiene su capNN_ejemplos.py
 ```
 

@@ -1,0 +1,148 @@
+% =====================================================================
+%  Capítulo 53. Redes LSTM
+% =====================================================================
+\chapter{Redes LSTM}
+\label{cap:lstm}
+
+\begin{objetivos}
+Al terminar este capítulo podrás interpretar las compuertas de una LSTM y sus rutas
+de gradiente, calcular la semivida de la memoria, contar parámetros con distintas
+convenciones y evaluar una dependencia simulada de largo alcance con comparadores
+adecuados.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Fundamentos matemáticos}
+\label{sec:fund53}
+
+La LSTM~\cite{hochreiter1997} incorpora una memoria $\mathbf c_t$ y compuertas. Una variante
+habitual con compuerta de olvido es
+\begin{align*}
+  \mathbf i_t &= \sigma(W_i\mathbf x_t + U_i\mathbf h_{t-1} + \mathbf b_i), &
+  \mathbf f_t &= \sigma(W_f\mathbf x_t + U_f\mathbf h_{t-1} + \mathbf b_f),\\
+  \mathbf o_t &= \sigma(W_o\mathbf x_t + U_o\mathbf h_{t-1} + \mathbf b_o), &
+  \mathbf g_t &= \tanh(W_g\mathbf x_t + U_g\mathbf h_{t-1} + \mathbf b_g),\\
+  \mathbf c_t &= \mathbf f_t\odot\mathbf c_{t-1} + \mathbf i_t\odot\mathbf g_t, &
+  \mathbf h_t &= \mathbf o_t\odot\tanh(\mathbf c_t).
+\end{align*}
+Con las compuertas fijas, la derivada directa de la memoria respecto de su valor
+previo es $\mathrm{diag}(\mathbf f_t)$: conservar información es fácil cuando $\mathbf f_t$ se acerca a uno,
+aunque la derivada total contiene también caminos a través de las compuertas. No
+garantiza eliminar el desvanecimiento. La LSTM original y sus variantes modernas no
+son idénticas, y cuatro transformaciones elevan el costo frente a una RNN simple.
+
+\subsection{Memoria directa, semivida y parámetros}
+\label{sec:semivida53}
+
+Con las compuertas fijas, la ruta directa a lo largo de $k$ pasos tiene derivada
+diagonal con entradas $\prod_{j=t-k+1}^{t}f_{j,l}$. Si la compuerta de una unidad es constante,
+$f\in(0, 1)$, la contribución antigua se atenúa como $f^k$ y llega a la mitad en
+\[
+  k_{1/2} = \frac{\log 0.5}{\log f}:
+\]
+13.51 pasos con $f = 0.95$ y 68.97 con $f = 0.99$. No es la derivada total, porque $\mathbf f$, $\mathbf i$,
+$\mathbf o$ y $\mathbf g$ cambian con el estado.
+
+En el retroceso se reciben $\bar{\mathbf h}_t$ y el adjunto $\bar{\mathbf c}_t$ desde el futuro, y se actualiza
+\[
+  \bar{\mathbf c}_t\leftarrow\bar{\mathbf c}_t + \bar{\mathbf h}_t\odot\mathbf o_t\odot(1 - \tanh^2\mathbf c_t), \qquad
+  \bar{\mathbf c}_{t-1} = \bar{\mathbf c}_t\odot\mathbf f_t .
+\]
+Las contribuciones a $\mathbf f_t$, $\mathbf i_t$ y $\mathbf g_t$ son $\bar{\mathbf c}_t\odot\mathbf c_{t-1}$, $\bar{\mathbf c}_t\odot\mathbf g_t$ y $\bar{\mathbf c}_t\odot\mathbf i_t$; a $\mathbf o_t$,
+$\bar{\mathbf h}_t\odot\tanh\mathbf c_t$. Multiplicarlas por las derivadas de la sigmoide o de $\tanh$ permite
+retropropagar a los pesos compartidos y al estado anterior; todas las rutas se
+suman.
+
+Con un sesgo por compuerta, entrada de dimensión $d$, ancho $H$ y salida escalar, el
+recuento es $4H(d + H + 1) + H + 1$. PyTorch usa dos vectores de sesgo por compuerta:
+$4H(d + H + 2) + H + 1$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap53/fig02_olvido.pdf}
+  \caption{Atenuación de la ruta directa $f^k$ para tres compuertas de olvido
+  constantes.}
+  \label{fig:olvido53}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Ejemplo resuelto}
+\label{sec:ej-res53}
+
+\begin{ejemplo}{Actualización de la memoria}{memoria53}
+Si $c_{t-1} = 2$, $f_t = 0.8$, $i_t = 0.5$, $g_t = 0.4$ y $o_t = 0.7$, entonces $c_t = 1.6 + 0.2 = 1.8$ y
+$h_t = 0.7\tanh(1.8)\approx 0.663$. La memoria no está acotada por la activación de salida.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab53}
+
+Con la serie y el protocolo del capítulo~51, la LSTM usa 16 estados y la ventana de
+24 observaciones: 1169 parámetros con un sesgo por compuerta.
+
+\begin{codigo}[redes\_numpy.py]
+a = x * p["Wx"] + h @ p["Wh"].T + p["b"]
+i, f, o, g = sig(a[:, :H]), sig(a[:, H:2*H]), sig(a[:, 2*H:3*H]), np.tanh(a[:, 3*H:])
+c = f * c + i * g
+h = o * np.tanh(c)
+\end{codigo}
+
+\begin{salida}
+gradiente lstm: error relativo máximo 1.35e-07
+LSTM param 1169  época 100  MSE val 0.07623  MAE prueba 0.1912  ingenuo 0.6569
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap53/fig01_laboratorio.pdf}
+  \caption{LSTM de 16 estados en el bloque de prueba (un paso).}
+  \label{fig:lab53}
+\end{figure}
+
+El MAE de prueba es 0.1912: no supera a la MLP ni a la RNN en este experimento. Su
+mejor época es la última, lo que sugiere que con el mismo presupuesto de 100 épocas
+la LSTM, con casi el triple de parámetros que la RNN, aún no ha convergido
+(figura~\ref{fig:val51}). Los ejercicios 53.7 y 53.8 usan una serie con dependencia
+en el rezago 36, donde la memoria sí debería importar.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej53}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item ¿Qué ocurre en la ruta directa si una compuerta de olvido vale cero?
+  \item Distingue la derivada total del camino directo.
+  \item ¿Por qué una ventana corta no representa una dependencia de 36 pasos?
+  \item Explica el significado de un oráculo AR(36).
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $c_t$ si $f_t = 0.2$ en el ejemplo~\ref{ej:memoria53}.
+  \item \nivel{Básico} Obtén $h_t$ para el nuevo $c_t$.
+  \item \nivel{Básico} Calcula la semivida de la memoria con $f = 0.95$.
+  \item \nivel{Intermedio} Obtén los adjuntos de $\mathbf f_t$ e $\mathbf i_t$.
+  \item \nivel{Básico} Cuenta los parámetros para $d = 1$ y $H = 6$ con salida escalar.
+  \item \nivel{Básico} Repite el recuento con dos sesgos por compuerta.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{53.1} 0.6. \textbf{53.2} 0.3759. \textbf{53.3} 13.51. \textbf{53.5} 199. \textbf{53.6} 223.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara la LSTM con ventanas de 12 y 48 en la serie AR(36) sintética.
+  \item Compara la LSTM seleccionada con Ridge y con el oráculo AR(36).
+  \item Calcula la atenuación directa para cuatro valores de olvido y cuatro retardos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy53}
+
+Simula una dependencia de largo alcance conocida, entrena una LSTM y una referencia
+lineal con los mismos objetivos y documenta cuándo la red aprovecha la memoria. Se
+evalúan la corrección matemática (30), la reproducibilidad (30), el diseño
+experimental (25) y la interpretación (15).

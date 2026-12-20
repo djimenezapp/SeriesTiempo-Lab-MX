@@ -1,0 +1,185 @@
+% =====================================================================
+%  Solucionario de los capítulos 51–54
+% =====================================================================
+\chapter{Solucionario de los capítulos 51 a 54}
+\label{sol:parte8}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 51 a 54 (Parte VIII). El
+programa \texttt{soluciones\_parte8.py}, en la carpeta \texttt{codigo/soluciones},
+entrena las redes con \texttt{redes\_numpy.py}: gradientes explícitos verificados con
+diferencias centrales, Adam, recorte de norma 5, 65 épocas, lotes cronológicos de
+hasta 108 ejemplos, objetivos desde el índice 48 y cortes 480 y 600. Los pesos se
+conservan por MSE de validación en la escala estandarizada; la prueba nunca
+interviene. Las semillas de inicialización varían los pesos sobre una misma
+trayectoria: no son réplicas independientes de los datos.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 51. Redes neuronales artificiales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 51}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Cuando $|a|$ crece, $\tanh a$ se acerca a $\pm1$ y su derivada $1 - h^2$ a cero: los gradientes
+que atraviesan esas unidades se reducen.
+\item[\textbf{P2.}] Media y desviación se estiman sólo con el entrenamiento y se aplican fijas a
+validación, prueba y observaciones nuevas.
+\item[\textbf{P3.}] Se perturba cada coordenada $\theta_j$ en $\pm\epsilon$, con las demás fijas, se calcula la diferencia
+central y se compara con la derivada analítica en doble precisión; aquí,
+$\epsilon = 10^{-5}$ (sección~\ref{sec:grad51}).
+\item[\textbf{P4.}] El MSE estandarizado pondera cuadráticamente errores en una escala sin unidades;
+el MAE original mide magnitudes absolutas en las unidades observadas. El criterio de
+selección se declara antes.
+\item[\textbf{P5.}] Dos ventanas contiguas comparten $L - 1$ valores, y sus errores y gradientes dependen
+de una historia común: no son réplicas independientes.
+\item[\textbf{P6.}] Una regresión lineal o Ridge con los mismos rezagos, junto con el ingenuo
+estacional.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{51.1}] $24(16) + 2(16) + 1 = 417$.
+\item[\textbf{51.2}] Con $e = -1$ y $h = 0$: $\partial J/\partial w = -2$, $\partial J/\partial v = eh = 0$, $\partial J/\partial b = ev(1 - h^2) = -1$ y
+$\partial J/\partial c = -1$.
+\item[\textbf{51.3}] $\hat y = \tanh(0.4)\approx 0.3799$, con pérdida $\frac12(0.3799 - 1)^2\approx 0.1922$.
+\item[\textbf{51.4}] $\nabla_{\mathbf b}J = N^{-1}\sum_ie_i\mathbf v\odot(1 - \mathbf h_i^2)$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{51.5}] Con 65 épocas y semilla 54: 8 unidades (209 parámetros), MSE de validación 0.06525 y
+MAE 0.16519; 32 unidades (833), 0.06212 y 0.15715. Se eligen 32 por MSE de
+validación.
+\item[\textbf{51.6}] Con la elección congelada, el MAE de prueba es 0.1758 para la MLP y 0.1791 para Ridge
+con $\alpha = 1$ sobre los mismos 24 rezagos, ajustado con entrenamiento y validación. La
+ventaja de la red es pequeña y no se optimizó la penalización de Ridge.
+\item[\textbf{51.7}] Con las semillas 54, 55 y 56 y 32 unidades, el MAE de prueba es 0.1758, 0.1715 y 0.1750.
+Se informa la variación sin escoger como modelo final la de menor error de prueba.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 52. Redes neuronales recurrentes RNN}
+\addcontentsline{toc}{section}{Soluciones del capítulo 52}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Cada Jacobiano incluye la derivada de $\tanh$: activaciones saturadas o direcciones
+contractivas pueden reducir el producto aunque $W_h$ tenga norma grande.
+\item[\textbf{P2.}] En cada instante se suma el gradiente local de la pérdida al adjunto que llega
+desde el futuro, antes de multiplicar por la derivada de la activación.
+\item[\textbf{P3.}] El estado de cada ventana empieza en cero: la información anterior al inicio no entra
+directamente. Un estado persistente exige un protocolo causal entre bloques.
+\item[\textbf{P4.}] Si la ventana larga elimina objetivos tempranos, los conjuntos tienen dificultades
+distintas; se evalúan ambas con objetivos desde 48 y los mismos cortes.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{52.1}] $h_3 = \tanh(0.5h_2)\approx 0.1797$.
+\item[\textbf{52.2}] $\partial h_2/\partial h_1 = 0.5(1 - h_2^2)\approx 0.4340$.
+\item[\textbf{52.3}] $\nabla_{W_h}J = \sum_t\boldsymbol\delta_t\mathbf h_{t-1}^\top$, con $\boldsymbol\delta_t = (W_h^\top\boldsymbol\delta_{t+1})\odot(1 - \mathbf h_t^2)$; en lotes se
+promedian las contribuciones (sección~\ref{sec:bptt52}).
+\item[\textbf{52.4}] $0.5^{24} = 5.9605\times10^{-8}$.
+\item[\textbf{52.5}] $\lVert\mathbf g\rVert_2 = 5$; se multiplica por $2/5$: $(1.2, 1.6)$.
+\item[\textbf{52.6}] $6(1 + 6 + 1) + 6 + 1 = 55$; con dos sesgos (PyTorch), 61.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{52.7}] Con $H = 6$ y semilla 54, el MSE de validación es 0.08548 con ventana 12 y 0.08524 con 48;
+los MAE, 0.18499 y 0.18047. Se elige 48 por MSE, aunque la diferencia es mínima.
+\item[\textbf{52.8}] La RNN elegida tiene MAE de prueba 0.1963, frente a 0.6569 del ingenuo de 24 pasos, que
+no captura el ciclo de siete. Es una comparación a un paso actualizado.
+\item[\textbf{52.9}] En el retardo 48: $0.5^{48} = 3.55\times10^{-15}$, $0.9^{48} = 0.00636$ y $1.1^{48} = 97.02$; en el
+retardo 24, $5.96\times10^{-8}$, 0.0798 y 9.85 (figura~\ref{fig:jac52}). Son Jacobianos escalares
+constantes, no mediciones de la red entrenada.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 53. Redes LSTM}
+\addcontentsline{toc}{section}{Soluciones del capítulo 53}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El producto de esa coordenada vale cero y se anula la ruta directa desde instantes
+anteriores; quedan rutas indirectas por el estado y las compuertas.
+\item[\textbf{P2.}] La derivada total incluye la dependencia de todas las compuertas y del candidato
+respecto de los estados pasados; la ruta directa los supone fijos.
+\item[\textbf{P3.}] Una ventana reiniciada de 12 excluye el rezago 36: la red no puede acceder a ese dato,
+aunque otras entradas se correlacionen con él.
+\item[\textbf{P4.}] Es el predictor $\hat y_t = 0.85y_{t-36}$ con el coeficiente y el rezago verdaderos del
+generador: un comparador de simulación, no una estimación con datos.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{53.1}] $c_t = 0.2(2) + 0.5(0.4) = 0.6$.
+\item[\textbf{53.2}] $h_t = 0.7\tanh(0.6)\approx 0.3759$.
+\item[\textbf{53.3}] $\log 0.5/\log 0.95\approx 13.51$ pasos; no equivale a la memoria aprendida.
+\item[\textbf{53.4}] $\bar{\mathbf f}_t = \bar{\mathbf c}_t\odot\mathbf c_{t-1}$ e $\bar{\mathbf i}_t = \bar{\mathbf c}_t\odot\mathbf g_t$; después se multiplican por $\mathbf f_t(1 - \mathbf f_t)$ e
+$\mathbf i_t(1 - \mathbf i_t)$ para obtener los adjuntos de preactivación.
+\item[\textbf{53.5}] $4(6)(1 + 6 + 1) + 6 + 1 = 199$.
+\item[\textbf{53.6}] $4(6)(1 + 6 + 2) + 6 + 1 = 223$ (convención de PyTorch).
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{53.7}] Con $y_t = 0.85y_{t-36} + \varepsilon_t$, inicio aleatorio y ruido 0.2 (semilla 53), una LSTM de seis
+estados obtiene MSE de validación de 0.84979 con ventana 12 y 0.84975 con 48, casi la
+varianza de la serie estandarizada: no descubre la dependencia en 65 épocas. Se
+elige 48.
+\item[\textbf{53.8}] MAE de prueba: LSTM 0.3110, Ridge con 48 rezagos 0.1709 y oráculo 0.1637. Ridge
+aprovecha directamente el rezago 36 incluido en la ventana; el oráculo conoce el
+mecanismo. La desventaja de la LSTM es específica de esta simulación y de este
+presupuesto de entrenamiento.
+\item[\textbf{53.9}] Para el retardo 36, $f^{36}$ con $f = 0.2, 0.8, 0.95, 0.99$ vale $6.87\times10^{-26}$, 0.000325, 0.158 y
+0.696; para 48, $2.82\times10^{-34}$, $2.23\times10^{-5}$, 0.0853 y 0.617 (figura~\ref{fig:olvido53}). No es el
+gradiente total ni una compuerta estimada.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 54. Redes GRU}
+\addcontentsline{toc}{section}{Soluciones del capítulo 54}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Con esta convención se conserva el estado anterior, con ruta directa unitaria si la
+compuerta se mantiene fija.
+\item[\textbf{P2.}] Las semillas varían los pesos sobre una misma trayectoria; no son tres muestras
+independientes de la población de series. Para variar los datos se requieren nuevas
+trayectorias o bloques adecuados.
+\item[\textbf{P3.}] En origen fijo, desde $T$ se sustituyen las observaciones no disponibles por
+pronósticos; a un paso actualizado se incorporan los valores reales recién
+observados. No representan el mismo conjunto de información.
+\item[\textbf{P4.}] Se entrena con objetivos hasta 479, se seleccionan los pesos por MSE en 480--599 y se
+congelan arquitectura y pesos para 600--719; la semilla no se elige por el MAE de
+prueba.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{54.1}] $3(16)(1 + 16 + 2) = 912$ parámetros recurrentes; con la salida escalar, 929.
+\item[\textbf{54.2}] $h_t = 0.75(-0.2) + 0.25(0.8) = 0.05$.
+\item[\textbf{54.3}] $0.75^4 = 0.31640625$.
+\item[\textbf{54.4}] Con la matriz de intercambio, $\mathbf r = (0.2, 0.8)$ y $\mathbf h = (1, 2)$: $U(\mathbf r\odot\mathbf h) = (1.6, 0.2)$ y
+$\mathbf r\odot(U\mathbf h) = (0.4, 0.8)$; un contraejemplo basta (sección~\ref{sec:ruta54}).
+\item[\textbf{54.5}] $\bar{\mathbf n}_t = \bar{\mathbf h}_t\odot(1 - \mathbf z_t)$ y $\bar{\mathbf z}_t = \bar{\mathbf h}_t\odot(\mathbf h_{t-1} - \mathbf n_t)$; se completan con las derivadas de $\tanh$ y
+de la sigmoide y con todas las rutas hacia el estado anterior.
+\item[\textbf{54.6}] GRU: $3(8)(1 + 8 + 1) + 8 + 1 = 249$; LSTM: $4(7)(1 + 7 + 1) + 7 + 1 = 260$. Presupuestos cercanos, no
+idénticos.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{54.7}] GRU de 8 estados y LSTM de 7, ventana 24 y semillas 54, 55 y 56, con selección por
+validación en cada corrida: MAE de prueba de la GRU 0.2204, 0.1991 y 0.2778; de la LSTM,
+0.1967, 0.2530 y 0.1871. Comparación descriptiva, sin prueba estadística ni
+presupuesto exactamente igual.
+\item[\textbf{54.8}] Con la GRU de semilla 54 y la historia hasta el índice 599, los 24 pronósticos recursivos
+tienen MAE 0.1761; en las mismas fechas, el procedimiento actualizado a un paso,
+0.1810 (figura~\ref{fig:prot54}). El primero no consulta observaciones futuras; el segundo las
+usa conforme llegan, y en esta serie casi periódica su ventaja no aparece.
+\item[\textbf{54.9}] GRU: media 0.2324, desviación muestral 0.0407, rango $[0.1991, 0.2778]$. LSTM: media 0.2123,
+desviación 0.0356, rango $[0.1871, 0.2530]$. Tres inicializaciones y una sola trayectoria no
+permiten concluir que una arquitectura supere a la otra.
+\solpfin

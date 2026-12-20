@@ -1,0 +1,181 @@
+% =====================================================================
+%  Capítulo 51. Redes neuronales artificiales
+% =====================================================================
+\chapter{Redes neuronales artificiales}
+\label{cap:mlp}
+
+\begin{objetivos}
+Al terminar este capítulo podrás deducir los gradientes de un perceptrón multicapa
+(MLP), verificar sus dimensiones con diferencias centrales, entrenarlo con Adam y
+selección por validación, y compararlo con referencias lineales y estacionales sin
+usar la prueba para decidir.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Fundamentos matemáticos}
+\label{sec:fund51}
+
+Una red multicapa con una capa oculta transforma una ventana de rezagos
+$\mathbf x = (y_{t-L}, \dots, y_{t-1})^\top\in\mathbb R^L$ en una predicción de $y_t$:
+\begin{equation}
+  \mathbf h = \tanh(W\mathbf x + \mathbf b), \qquad \hat y = \mathbf v^\top\mathbf h + c ,
+  \label{eq:mlp51}
+\end{equation}
+con $W\in\mathbb R^{H\times L}$, $\mathbf b, \mathbf v\in\mathbb R^H$ y $c\in\mathbb R$. Para una observación,
+$J = (\hat y - y)^2/2$ y la regla de la cadena produce
+\[
+  \nabla_{\mathbf v}J = (\hat y - y)\mathbf h, \qquad
+  \nabla_WJ = \bigl[(\hat y - y)\mathbf v\odot(1 - \mathbf h^2)\bigr]\mathbf x^\top .
+\]
+El descenso por gradiente actualiza $W\leftarrow W - \eta\nabla_WJ$. Adam~\cite{kingma2015}
+adapta la escala de cada coordenada con medias móviles del gradiente y de su
+cuadrado. La red con $H$ unidades y una salida tiene $HL + 2H + 1$ parámetros; más
+parámetros no implican mejor generalización. La formulación de la
+retropropagación se remonta a Rumelhart et~al.~\cite{rumelhart1986}.
+
+Una ventana fija convierte el problema temporal en regresión supervisada, pero no
+elimina la dependencia entre ejemplos: dos ventanas contiguas comparten $L - 1$
+valores. La normalización se estima sólo con el entrenamiento, y la partición es
+cronológica (capítulo~44).
+
+\subsection{Dimensiones, derivadas y comprobación numérica}
+\label{sec:grad51}
+
+Para $N$ ejemplos se usa $J = \frac{1}{2N}\sum_i(\hat y_i - y_i)^2$. Si $e_i = \hat y_i - y_i$ y
+$\boldsymbol\delta_i = e_i\mathbf v\odot(1 - \mathbf h_i^2)$,
+\[
+  \frac{\partial J}{\partial c} = \frac1N\sum_ie_i, \qquad
+  \nabla_{\mathbf b}J = \frac1N\sum_i\boldsymbol\delta_i, \qquad
+  \nabla_WJ = \frac1N\sum_i\boldsymbol\delta_i\mathbf x_i^\top, \qquad
+  \nabla_{\mathbf v}J = \frac1N\sum_ie_i\mathbf h_i .
+\]
+La diferencia central
+\[
+  \frac{J(\boldsymbol\theta + \epsilon\mathbf e_j) - J(\boldsymbol\theta - \epsilon\mathbf e_j)}{2\epsilon}
+\]
+aproxima la derivada en la coordenada $j$ con error de truncamiento de orden $\epsilon^2$ si $J$
+es suave; un $\epsilon$ demasiado pequeño produce cancelación numérica. Comparar ambas
+derivadas en doble precisión y con lotes pequeños antes de entrenar detecta
+transposiciones, signos y factores de normalización erróneos. El módulo
+\texttt{redes\_numpy.py} lo hace para las cuatro arquitecturas de esta parte, con
+$\epsilon = 10^{-5}$; el error relativo máximo es del orden de $10^{-9}$ para la MLP.
+
+\begin{nota}
+La escala de validación y el criterio de selección se fijan antes de entrenar. En
+esta parte se conservan los pesos con menor MSE de validación en la escala
+estandarizada y se comunica el MAE en las unidades originales: los dos criterios
+pueden ordenar los modelos de forma distinta.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Ejemplo resuelto}
+\label{sec:ej-res51}
+
+\begin{ejemplo}{Un paso de descenso}{paso51}
+Con una entrada $x = 2$, una unidad oculta y $w = 0$, $b = 0$, $v = 1$, $c = 0$ y objetivo $y = 1$:
+$h = \tanh 0 = 0$, $\hat y = 0$ y $J = 0.5$. Como $e = -1$, $\partial J/\partial w = ev(1 - h^2)x = -2$. Con tasa 0.1,
+el nuevo peso es $0 - 0.1(-2) = 0.2$, con los demás parámetros fijos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab51}
+
+Se generan 720 observaciones sintéticas
+$y_t = \sin(2\pi t/24) + 0.5\sin(2\pi t/7) + \varepsilon_t$, con $\varepsilon_t\sim N(0, 0.2^2)$ y semilla 54. La
+media y la desviación se estiman con los índices 0--479. Los objetivos empiezan en el
+índice 48, para que ventanas de 12, 24 y 48 se comparen sobre las mismas fechas; el
+entrenamiento usa objetivos anteriores a 480, la validación 480--599 y la prueba
+600--719. Cada ventana contiene observaciones reales anteriores al objetivo: es una
+evaluación a un paso con actualización, no un pronóstico de 120 pasos desde un
+origen fijo (capítulo~54).
+
+La MLP usa 24 rezagos, 16 unidades $\tanh$ y salida lineal: 417 parámetros. Se
+entrena con Adam (tasa 0.01), lotes cronológicos de hasta 108 ejemplos, recorte de
+norma 5 y 100 épocas, y se conserva la época de menor MSE de validación. La prueba no
+interviene en la selección.
+
+\begin{codigo}[redes\_numpy.py]
+h = np.tanh(X @ p["W"].T + p["b"])          # adelante
+yh = h @ p["v"] + p["c"][0]
+e = (yh - Y) / len(Y)                       # dJ/dyhat con J = MSE/2
+da = np.outer(e, p["v"]) * (1 - h ** 2)     # atras
+g = dict(W=da.T @ X, b=da.sum(0), v=h.T @ e, c=np.array([e.sum()]))
+\end{codigo}
+
+\begin{salida}
+gradiente mlp: error relativo máximo 8.91e-10
+MLP  param  417  época  22  MSE val 0.06441  MAE prueba 0.1744  ingenuo 0.6569
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap51/fig01_laboratorio.pdf}
+  \caption{MLP de 24 rezagos y 16 unidades en el bloque de prueba (un paso).}
+  \label{fig:lab51}
+\end{figure}
+
+El MAE de prueba es 0.1744, frente a 0.6569 del ingenuo que repite el valor de 24
+pasos atrás: esa referencia no captura el ciclo de siete. Un Ridge con los mismos 24
+rezagos obtiene 0.1791 (ejercicio~51.6): con ciclos que son combinaciones lineales de
+rezagos, la referencia lineal es casi tan buena. La figura~\ref{fig:val51} muestra que
+la MLP alcanza su mejor MSE de validación en la época 22; después la pérdida de
+validación sube ligeramente.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap51/fig02_validacion.pdf}
+  \caption{MSE de validación por época para las cuatro redes de esta parte, con la
+  misma configuración base.}
+  \label{fig:val51}
+\end{figure}
+
+\begin{cuidado}
+Esta implementación escribe los gradientes a mano para que cada fórmula sea
+verificable; no reproduce los pesos de una biblioteca con diferenciación automática
+como PyTorch, que usa otra inicialización, dos sesgos por capa recurrente y otros
+detalles numéricos. Las cifras sólo valen para este protocolo y esta simulación.
+\end{cuidado}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej51}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica la saturación de $\tanh$.
+  \item ¿En qué bloque debe estimarse la escala?
+  \item Describe la comprobación del gradiente por diferencias centrales.
+  \item Distingue el MSE estandarizado y el MAE en unidades originales.
+  \item Explica por qué las ventanas solapadas no son independientes.
+  \item ¿Qué modelo usarías como referencia para ciclos lineales en rezagos?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el número de parámetros para $L = 24$ y $H = 16$.
+  \item \nivel{Básico} Obtén los gradientes de $w$, $v$, $b$ y $c$ en el ejemplo~\ref{ej:paso51}.
+  \item \nivel{Básico} Calcula la nueva predicción si sólo $w$ aumenta a 0.2.
+  \item \nivel{Intermedio} Deduce el gradiente de $\mathbf b$ para $N$ ejemplos.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{51.1} 417. \textbf{51.2} $-2$, 0, $-1$, $-1$. \textbf{51.3} $\tanh 0.4\approx 0.3799$.
+\textbf{51.4} $N^{-1}\sum_ie_i\mathbf v\odot(1 - \mathbf h_i^2)$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara 8 y 32 unidades usando validación y la semilla 54.
+  \item Evalúa la MLP seleccionada y Ridge sobre la misma serie.
+  \item Repite la MLP seleccionada con tres semillas de inicialización.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy51}
+
+Entrega un cuaderno reproducible con la descripción de los datos, la formulación
+matemática de la red, la comprobación de gradientes, el protocolo de evaluación y una
+comparación con Ridge y con el ingenuo estacional. Se evalúan la corrección
+matemática (30 puntos), la reproducibilidad (30), el diseño experimental (25) y la
+interpretación (15).

@@ -1,0 +1,159 @@
+% =====================================================================
+%  Capítulo 54. Redes GRU
+% =====================================================================
+\chapter{Redes GRU}
+\label{cap:gru}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir convenciones de la GRU, contar sus
+parámetros, comparar arquitecturas con presupuestos cercanos y varias
+inicializaciones, y separar el pronóstico de origen fijo de la evaluación a un paso
+con observaciones actualizadas.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Fundamentos matemáticos}
+\label{sec:fund54}
+
+La GRU~\cite{cho2014} combina memoria y estado en un solo vector. Con la convención de
+PyTorch,
+\begin{align*}
+  \mathbf r_t &= \sigma(W_r\mathbf x_t + \mathbf b_r + U_r\mathbf h_{t-1} + \mathbf d_r),\\
+  \mathbf z_t &= \sigma(W_z\mathbf x_t + \mathbf b_z + U_z\mathbf h_{t-1} + \mathbf d_z),\\
+  \mathbf n_t &= \tanh\bigl(W_n\mathbf x_t + \mathbf b_n + \mathbf r_t\odot(U_n\mathbf h_{t-1} + \mathbf d_n)\bigr),\\
+  \mathbf h_t &= (1 - \mathbf z_t)\odot\mathbf n_t + \mathbf z_t\odot\mathbf h_{t-1}.
+\end{align*}
+La compuerta de actualización mezcla el estado anterior y el candidato; la de
+reinicio regula la contribución recurrente al candidato. Algunas formulaciones
+aplican el reinicio antes de la multiplicación matricial o invierten la convención
+de $\mathbf z_t$; no son necesariamente equivalentes. Con entrada de dimensión $d$ y estado $H$,
+PyTorch usa $3H(d + H + 2)$ parámetros recurrentes, más la capa de salida. Una GRU
+puede ser más económica que una LSTM, pero la elección se basa en validación y en
+restricciones de cómputo.
+
+\subsection{Ruta directa y variantes de implementación}
+\label{sec:ruta54}
+
+Si $\mathbf z_t$ y $\mathbf n_t$ se mantienen fijos, la derivada directa respecto de $\mathbf h_{t-1}$ es $\mathrm{diag}(\mathbf z_t)$. En
+general,
+\[
+  d\mathbf h_t = (1 - \mathbf z_t)\odot d\mathbf n_t + (\mathbf h_{t-1} - \mathbf n_t)\odot d\mathbf z_t + \mathbf z_t\odot d\mathbf h_{t-1},
+\]
+de modo que en el retroceso el adjunto $\bar{\mathbf h}_t$ se reparte entre el candidato, la mezcla
+y la ruta directa, y las contribuciones de las compuertas se suman al estado
+anterior. Con $z = 0.75$ constante, el peso directo tras cuatro transiciones es
+$0.75^4 = 0.3164$, sin garantía de memoria útil.
+
+La implementación de este libro define $\mathbf n_t = \tanh(W_n\mathbf x_t + U_n(\mathbf r_t\odot\mathbf h_{t-1}) + \mathbf b_n)$:
+coloca el reinicio antes de la matriz recurrente y usa un sesgo por compuerta. La
+multiplicación por una diagonal no conmuta en general con $U_n$: si $U_n$ intercambia
+dos coordenadas, $\mathbf r = (0.2, 0.8)$ y $\mathbf h = (1, 2)$, $U_n(\mathbf r\odot\mathbf h) = (1.6, 0.2)$, pero
+$\mathbf r\odot(U_n\mathbf h) = (0.4, 0.8)$. Esta variante tiene $3H(d + H + 1) + H + 1$ parámetros.
+
+Un pronóstico multihorizonte recursivo desde el origen $T$ usa cada predicción como
+entrada de la siguiente. Un pronóstico actualizado a un paso usa valores observados
+que no existían en $T$. Comparar ambos sobre las mismas fechas muestra el efecto de
+la información disponible, no dos métodos equivalentes de pronóstico.
+
+% ---------------------------------------------------------------------
+\section{Ejemplo resuelto}
+\label{sec:ej-res54}
+
+\begin{ejemplo}{Mezcla del estado}{mezcla54}
+Con $h_{t-1} = 0.8$, $n_t = -0.2$ y $z_t = 0.75$: $h_t = 0.25(-0.2) + 0.75(0.8) = 0.55$. Si $z_t = 0$, se
+adopta el candidato completo.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab54}
+
+Con la serie y el protocolo del capítulo~51, la GRU de 16 estados tiene 881
+parámetros en la variante de un sesgo.
+
+\begin{codigo}[redes\_numpy.py]
+ar = x * Wx[:2*H] + h @ Wh[:2*H].T + b[:2*H]
+r, z = sig(ar[:, :H]), sig(ar[:, H:])
+n = np.tanh(x * Wx[2*H:] + (r * h) @ Wh[2*H:].T + b[2*H:])   # reinicio antes de U_n
+h = (1 - z) * n + z * h
+\end{codigo}
+
+\begin{salida}
+gradiente gru: error relativo máximo 5.83e-08
+GRU  param  881  época  30  MSE val 0.07555  MAE prueba 0.1770  ingenuo 0.6569
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap54/fig01_laboratorio.pdf}
+  \caption{GRU de 16 estados en el bloque de prueba (un paso).}
+  \label{fig:lab54}
+\end{figure}
+
+El MAE de prueba es 0.1770. En esta única simulación, las cuatro redes quedan entre
+0.171 y 0.191 y un Ridge con los mismos rezagos obtiene 0.179: no se igualaron los
+presupuestos de parámetros ni se repitieron semillas, así que el orden no es
+concluyente.
+
+\subsection{Pronóstico de origen fijo y actualización}
+\label{sec:protocolos54}
+
+Una GRU de ocho estados (249 parámetros) y una LSTM de siete (260) tienen
+presupuestos cercanos; el ejercicio~54.7 las compara con tres semillas sobre la
+misma trayectoria. Con la GRU de semilla 54, la figura~\ref{fig:prot54} contrasta 24 pasos
+recursivos desde el origen 599 con el procedimiento actualizado a un paso en las
+mismas fechas: MAE 0.1761 y 0.1810. Aquí la recursión no se degrada, porque la señal
+es casi determinista y periódica, y el ruido de las entradas observadas pesa en el
+pronóstico actualizado; con dinámicas menos regulares el orden suele invertirse.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap54/fig02_protocolos.pdf}
+  \caption{Dos protocolos de evaluación distintos: origen fijo recursivo y
+  actualización de observaciones.}
+  \label{fig:prot54}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej54}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Explica qué ocurre cuando $z = 1$.
+  \item Distingue tres semillas de inicialización de tres series independientes.
+  \item Explica la diferencia entre la previsión recursiva y la actualizada.
+  \item Describe cómo seleccionar pesos sin consultar la prueba.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula los parámetros recurrentes de PyTorch para $d = 1$ y $H = 16$.
+  \item \nivel{Básico} Calcula la salida del ejemplo~\ref{ej:mezcla54} para $z = 0.25$.
+  \item \nivel{Básico} Calcula la ruta directa de cuatro pasos con $z = 0.75$.
+  \item \nivel{Intermedio} Demuestra que el reinicio y la matriz recurrente no siempre
+  conmutan.
+  \item \nivel{Intermedio} Obtén los adjuntos parciales de $\mathbf n_t$ y $\mathbf z_t$.
+  \item \nivel{Básico} Compara el recuento de una GRU con $H = 8$ y una LSTM con $H = 7$ (un
+  sesgo).
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{54.1} 912. \textbf{54.2} 0.05. \textbf{54.3} 0.3164. \textbf{54.6} 249 y 260.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara GRU y LSTM con presupuesto cercano y tres semillas.
+  \item Pronostica 24 pasos recursivos desde el origen 599 y compáralos con un paso
+  actualizado.
+  \item Resume la media, la desviación y el rango del MAE de las tres inicializaciones.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy54}
+
+Compara MLP, RNN, LSTM y GRU con presupuestos de parámetros similares, varias
+semillas y los mismos objetivos, distinguiendo la evaluación a un paso del
+pronóstico de origen fijo. Se evalúan la corrección matemática (30), la
+reproducibilidad (30), el diseño experimental (25) y la interpretación (15).
