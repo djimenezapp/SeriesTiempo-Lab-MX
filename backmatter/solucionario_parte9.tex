@@ -1,0 +1,239 @@
+% =====================================================================
+%  Solucionario de los capítulos 58–62
+% =====================================================================
+\chapter{Solucionario de la Parte IX}
+\label{sol:parte9}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 58 a 62 (Parte IX). El
+programa \texttt{soluciones\_parte9.py}, en la carpeta \texttt{codigo/soluciones}, reutiliza las
+funciones de \texttt{codigo/parte9/temas\_avanzados.py} con las semillas de cada laboratorio; las
+variantes nuevas llevan semillas propias (586, 588, 617) indicadas en el código. Las cifras
+son de una sola simulación y deben leerse como ilustraciones, no como estimaciones
+generales.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 58. Generación de series temporales sintéticas}
+\addcontentsline{toc}{section}{Soluciones del capítulo 58}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La simulación paramétrica fija ecuaciones y parámetros interpretables; la generación
+aprendida estima una distribución a partir de datos, con parámetros que no suelen tener
+interpretación directa.
+\item[\textbf{P2.}] Bloques cortos dan más diversidad pero cortan la dependencia (se acerca al remuestreo
+independiente); bloques largos conservan más autocorrelación pero copian trayectorias
+enteras de la referencia.
+\item[\textbf{P3.}] Porque el bootstrap supone estacionariedad: empalmar niveles con tendencia o en fases
+distintas del ciclo crea saltos artificiales.
+\item[\textbf{P4.}] La distribución marginal empírica (media, dispersión, cuantiles); destruye el orden y,
+con él, la autocorrelación.
+\item[\textbf{P5.}] Un escenario marginal es una trayectoria plausible sin condicionar al estado actual; un
+pronóstico condicionado parte del último estado observado y describe lo que puede seguir.
+\item[\textbf{P6.}] Porque el generador puede reproducir fragmentos exactos o casi exactos del
+entrenamiento; un bootstrap literalmente copia valores reales.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{58.1}] $4/(1-0.36) = 6.25$.
+\item[\textbf{58.2}] $(-0.5)^4 = 0.0625$.
+\item[\textbf{58.3}] $E[B] = 1/0.2 = 5$.
+\item[\textbf{58.4}] $P(B\ge 24) = (11/12)^{23}\approx 0.135$. Sólo uno de cada siete bloques alcanza 24 puntos, así que los
+pares a distancia 24 casi siempre quedan en bloques distintos y la ACF(24) sintética se
+atenúa hacia cero.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{58.5}] Medianas (desviación, ACF(1), ACF(12)) y distancia $d_{\text{ACF}}$ en los rezagos 1–24: longitud 6,
+0.9629, 0.5659, $-0.0014$ y 0.0963; longitud 12, 0.9661, 0.6278, 0.0245 y 0.0906; longitud 24, 0.9581, 0.6472,
+0.0410 y 0.0857. El remuestreo independiente da 0.1348. Bloques más largos acercan la ACF a
+la referencia; la mejora de 12 a 24 es pequeña y cuesta diversidad. Como la retención ya se
+examinó, la elección definitiva se confirmaría en otra serie.
+\item[\textbf{58.6}] Dos AR(1) con innovaciones de correlación 0.6 (semilla 586): la correlación
+contemporánea en la retención es 0.6145. Remuestrear ambos sensores con los mismos índices
+la conserva (mediana 0.6431); remuestrearlos por separado la destruye ($-0.0082$).
+\item[\textbf{58.7}] Se ajusta un AR(1) a cada conjunto y se predice a un paso el residuo retenido. MAE:
+entrenado con datos reales 0.6055, con bloques 0.6227 (mediana), con remuestreo
+independiente 0.9975, igual que predecir cero (0.9930). Los bloques conservan casi toda la
+utilidad; el remuestreo independiente no enseña dinámica. La media de la retención es
+$-0.70$: la parte determinista extrapolada tiene sesgo, y el AR lo compensa con persistencia.
+\item[\textbf{58.8}] Con $\log\lambda_t = \log 5 + 0.4\sin(2\pi t/24) + a_t$ y $a_t$ AR(1) ($\phi = 0.7$, desviación 0.2; semilla 588), el mínimo
+es 0, la media 5.44 y la varianza 8.85: hay sobredispersión. Redondear una normal de media 1
+y desviación 1.5 produce 13.3\,\% de valores negativos.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 59. Pronóstico probabilístico e incertidumbre}
+\addcontentsline{toc}{section}{Soluciones del capítulo 59}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El de confianza acota un parámetro (como la media) y se estrecha con más datos; el
+predictivo acota una observación futura e incluye el ruido, que no desaparece.
+\item[\textbf{P2.}] Intercambiabilidad de las puntuaciones de calibración y la nueva, con predictor y
+escala fijados sin usar esas observaciones.
+\item[\textbf{P3.}] Porque puede promediar sobrecobertura en unos contextos e infracobertura en otros,
+como en el laboratorio (1.000 y 0.833).
+\item[\textbf{P4.}] La marginal promedia sobre todos los orígenes y horizontes; por horizonte, la
+incertidumbre suele crecer con $h$ y cada horizonte necesita su propia calibración.
+\item[\textbf{P5.}] Se divide entre ella; si fuera cero o negativa el radio no tendría sentido, y si usara el
+valor pronosticado sería fuga de información.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{59.1}] $5\pm 1.64485 = [3.355, 6.645]$.
+\item[\textbf{59.2}] $y<q$: $(0.2 - 1)(8 - 10) = 1.6$.
+\item[\textbf{59.3}] $2 + 20\cdot 1 = 22$.
+\item[\textbf{59.4}] $k = \lceil 100\cdot 0.9\rceil = 90$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{59.5}] Si la amplitud del ruido crece linealmente hasta duplicarse al final de la prueba, la
+cobertura cae a 0.8458 con radio constante (1.000 y 0.692 por grupo) y a 0.7625 con radio
+escalado (0.700 y 0.825). El escalado sufre más en las horas tranquilas, donde su radio era
+estrecho: ninguna calibración fija anticipa una deriva no representada.
+\item[\textbf{59.6}] Con una ventana causal de las últimas 240 puntuaciones observadas: sin deriva, 0.9042
+frente a 0.925 de la fija; con deriva, 0.8083 frente a 0.7625. La ventana reacciona a la deriva,
+con retraso, y paga algo de ruido cuando no la hay.
+\item[\textbf{59.7}] (Cobertura, anchura) de constante y escalado: 80\,\%, (0.8333, 1.791) y (0.8458, 1.794); 90\,\%,
+(0.9167, 2.741) y (0.9250, 2.276); 95\,\%, (0.9625, 3.715) y (0.9708, 2.732). Las coberturas siguen al
+nivel nominal y la ventaja de anchura del escalado crece con el nivel.
+\item[\textbf{59.8}] Cuantiles $\hat y + \hat c_\tau s$ con $\hat c_\tau$ cuantil empírico de los residuos escalados de
+calibración. Pinball media en la prueba para $\tau = 0.05$, 0.5 y 0.95: constante 0.0893, 0.2414 y
+0.0977; escalado 0.0627, 0.2425 y 0.0771. La mediana es igual; las colas mejoran con la escala.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 60. Series de tiempo espaciotemporales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 60}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Un arreglo de sensores mide en puntos; una serie territorial agrega sobre áreas con
+fronteras administrativas y tamaños distintos.
+\item[\textbf{P2.}] Cada fila se divide entre el número de vecinos de esa unidad, que no es el mismo para
+sus vecinos: $w_{ij}\ne w_{ji}$ si los grados difieren.
+\item[\textbf{P3.}] Se vuelve un modelo simultáneo con endogeneidad, y para pronosticar usaría valores
+contemporáneos desconocidos: fuga de información.
+\item[\textbf{P4.}] Por fechas: regiones conocidas en el futuro. Por regiones: unidades nunca vistas, sin su
+propia historia.
+\item[\textbf{P5.}] Un conteo mayor puede deberse sólo a más población o a más pruebas; se usan tasas o
+compensaciones poblacionales.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{60.1}] Filas $(0, 1, 0, 0)$, $(1/2, 0, 1/2, 0)$, $(0, 1/2, 0, 1/2)$ y $(0, 0, 1, 0)$.
+\item[\textbf{60.2}] $0.2(2, 4, 8)^\top + 0.3(4, 5, 4)^\top = (1.6, 2.3, 2.8)^\top$.
+\item[\textbf{60.3}] $0.4 + 0.5 = 0.9<1$. Los valores propios de la cadena son $\pm 1$ y $\pm 0.5$; los de $A$ son $0.4 + 0.5\lambda$:
+$0.9$, $0.65$, $0.15$ y $-0.1$, así que $\rho(A) = 0.9$ y la cota es exacta.
+\item[\textbf{60.4}] $-1/99\approx -0.0101$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{60.5}] Con $\theta = 0$ el STAR estima $\hat\theta = 0.034$ y ambos modelos empatan en la prueba (0.3974 y
+0.3972): el término espacial no aporta cuando no existe, y tampoco estorba mucho.
+\item[\textbf{60.6}] Con datos generados por borde, la validación elige borde (0.3942) sobre reina (0.4023); en
+la prueba, 0.3973 y 0.4026.
+\item[\textbf{60.7}] MAE recursivo (STAR, AR local, persistencia): $h = 1$, 0.3973, 0.4205 y 0.4917; $h = 2$, 0.4319,
+0.4522 y 0.5664; $h = 3$, 0.4478, 0.4616 y 0.5850; $h = 4$, 0.4571, 0.4663 y 0.6036. Los tres empeoran y
+la ventaja del STAR se reduce, porque las predicciones se acercan a la media cero.
+\item[\textbf{60.8}] Se ocultan las cinco celdas de la columna central en ajuste y evaluación. Un modelo que sólo
+usa el promedio de los vecinos del día anterior, ajustado en las otras 20 celdas, estima
+$\hat\theta = 0.695$ y obtiene MAE 0.4256 en esas celdas y fechas de prueba, frente a 0.4649 de predecir
+cero y 0.4029 del STAR con su propia historia. Sin historia propia se pierde precisión, pero
+los vecinos aún informan.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 61. Series de tiempo y Big Data}
+\addcontentsline{toc}{section}{Soluciones del capítulo 61}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El tiempo del evento es cuándo ocurrió el fenómeno; el de llegada, cuándo lo recibió
+el sistema. Su diferencia es el retraso de transmisión.
+\item[\textbf{P2.}] Porque bloques de distinto tamaño pesarían igual; hay que combinar sumas y conteos.
+\item[\textbf{P3.}] Un identificador único por evento, como (sensor, tiempo del evento, número de
+secuencia), con el que la escritura descarta repeticiones.
+\item[\textbf{P4.}] Ordenando por entidad y tiempo y llevando el último valor de cada entidad de la
+partición anterior (o leyendo una franja de solapamiento).
+\item[\textbf{P5.}] La fecha máxima observada es un hecho; la marca de agua es una política (máximo menos
+una tolerancia) que decide cuándo cerrar ventanas.
+\item[\textbf{P6.}] Por día, pocos archivos de buen tamaño con lecturas algo menos selectivas; por minuto,
+millones de archivos diminutos y metadatos costosos.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{61.1}] $500\cdot 1440 = 720\,000$.
+\item[\textbf{61.2}] $(3\cdot 2 + 7\cdot 5)/10 = 4.1$.
+\item[\textbf{61.3}] $\lfloor 10\,800/3600\rfloor = 3$.
+\item[\textbf{61.4}] $A$: $n = 2$, $m = 1$, $M_2 = 2$; $B$: $n = 3$, $m = 4$, $M_2 = 2$; $\delta = 3$. Entonces $n = 5$, $m = 1 + 3\cdot 3/5 = 2.8$ y
+$M_2 = 2 + 2 + 9\cdot 6/5 = 14.8$, $s^2 = 3.7$. Directamente: $\{0, 2, 3, 4, 5\}$ tiene media 2.8 y suma de cuadrados 14.8.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{61.5}] Con bloques de 5\,000, 23\,000 y 100\,000 filas se leen 72, 16 y 4 bloques, con el mismo resultado
+exacto en los tres casos (0.21, 0.11 y 0.10 s en el equipo de verificación).
+\item[\textbf{61.6}] La tabla ocupa 11.5 MB en memoria; los estados (suma y conteo de 2\,880 grupos), 0.06 MB:
+unas 200 veces menos. El estado crece con el número de claves, no con el de eventos.
+\item[\textbf{61.7}] Llegada = evento más un retraso exponencial de media 600 s, y 1\,\% de reenvíos (semilla
+617). Con una marca de agua de una hora, 797 eventos llegan tarde y se enviarían a una cola
+de correcciones; tras descartar los 3\,600 duplicados por su clave, las sumas coinciden con la
+referencia.
+\item[\textbf{61.8}] Combinando estados $(n, m, M_2)$ bloque a bloque, las 2\,880 varianzas difieren de las directas
+en a lo más $9.8\times 10^{-15}$.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 62. Despliegue de modelos de pronóstico}
+\addcontentsline{toc}{section}{Soluciones del capítulo 62}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El artefacto es el resultado congelado (parámetros, escala, versión) que usa la
+inferencia; el código de entrenamiento lo produce y puede cambiar sin afectarlo.
+\item[\textbf{P2.}] Entidad, origen, objetivo, horizonte, versión del modelo, versión de los datos, valor y
+estado.
+\item[\textbf{P3.}] Demuestra que el archivo no cambió respecto de la huella registrada; no demuestra
+quién lo produjo ni que el modelo sea correcto.
+\item[\textbf{P4.}] Porque la función aprendida depende de la escala del entrenamiento; recalcularla con la
+ventana pedida cambia la predicción.
+\item[\textbf{P5.}] Un cambio en las entradas se detecta sin etiquetas (distribuciones, faltantes); un
+aumento del error requiere observar los objetivos y puede tener otras causas.
+\item[\textbf{P6.}] Rechazar la solicitud con un código claro, o aplicar un respaldo documentado (por
+ejemplo, el ingenuo estacional) marcando la predicción como degradada; nunca rellenar
+en silencio.
+\item[\textbf{P7.}] Desplegar el candidato en sombra, compararlo con el vigente en cortes recientes con las
+mismas métricas, promoverlo con una regla escrita y conservar la versión anterior para
+revertir.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{62.1}] Entrada $(-1, 1)$: $\hat z = 0.1 - 0.4 - 0.2 = -0.5$ y $\hat y = 10 - 1 = 9.0$.
+\item[\textbf{62.2}] $(2 + 1 + 3 + 0)/4 = 1.5$.
+\item[\textbf{62.3}] Entrada $(2, 0)$: $\hat z = 0.1 + 0.8 = 0.9$ y $\hat y = 11.8$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{62.4}] El validador acepta \texttt{horizon} igual a 1 y rechaza 2 con ``horizonte no disponible en este
+modelo''.
+\item[\textbf{62.5}] La ventana válida devuelve 200 con pronóstico 41.0131; la historia vacía, 400 con ``history
+debe tener 7 valores''.
+\item[\textbf{62.6}] Se añaden siete fechas y el origen; se exige que sean días consecutivos y que la última sea
+el origen. Una semana completa pasa; una con un día faltante o con origen distinto se
+rechaza.
+\item[\textbf{62.7}] Se suma 3 al nivel desde el día 540 sin reentrenar. Con umbral de 1.25 veces el MAE de
+validación (1.327) la primera alarma llega el día 501, antes del cambio: hay 4 días de falsa
+alarma y 60 verdaderos. Con 1.5 veces (1.592) no hay falsas alarmas y la primera llega el día
+543. El MAE pasa de 1.18 a 3.03; la decisión de reentrenar queda en manos de una persona.
+\solpfin

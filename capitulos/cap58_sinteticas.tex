@@ -1,0 +1,215 @@
+% =====================================================================
+%  Capítulo 58. Generación de series temporales sintéticas
+% =====================================================================
+\chapter{Generación de series temporales sintéticas}
+\label{cap:sinteticas}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir la simulación basada en mecanismos de la
+generación aprendida, reproducir componentes y dependencia temporal con un generador
+paramétrico, y comparar el remuestreo independiente con el remuestreo por bloques
+mediante diagnósticos medidos fuera de muestra.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Por qué generar datos temporales}
+\label{sec:porque58}
+
+Una serie sintética sirve para enseñar, para probar un sistema antes de contar con
+mediciones, para estudiar un mecanismo en condiciones controladas o para aumentar un
+conjunto de entrenamiento. En epidemiología se simulan procesos de transmisión y de
+notificación; en movilidad, la demanda y las perturbaciones del calendario; en
+ambiente, sensores que registran campos correlacionados. Una simulación no es una
+observación de la población: sus valores no sustentan, por sí mismos, conclusiones
+empíricas sobre México.
+
+Hay dos objetivos distintos. La \emph{simulación mecanicista} define ecuaciones y
+parámetros interpretables, como el modelo compartimental SEIRD del capítulo~64. La
+\emph{generación estadística} aprende una distribución aproximada a partir de registros.
+En ambos casos hay que decir qué propiedades deben conservarse: la distribución marginal,
+la autocorrelación, la dependencia cruzada, la estacionalidad, los extremos, los cambios
+de régimen y las restricciones físicas (no hay conteos negativos ni concentraciones bajo
+cero). La prioridad depende de la tarea: para probar un tablero basta el formato; para
+evaluar un detector de brotes importan las rachas y los extremos.
+
+% ---------------------------------------------------------------------
+\section{Generadores paramétricos}
+\label{sec:param58}
+
+Un modelo didáctico para una serie aditiva es
+\begin{equation}
+  y_t = m(t) + s(t) + u_t, \qquad u_t = \phi u_{t-1} + \varepsilon_t, \qquad \varepsilon_t\sim\mathcal N(0,\sigma^2),
+  \label{eq:gen58}
+\end{equation}
+con tendencia $m$, estacionalidad $s$ y ruido AR(1) (capítulo~19). Si $|\phi|<1$ y el estado
+inicial es estacionario, el ruido tiene media cero,
+\[
+  \operatorname{Var}(u_t) = \frac{\sigma^2}{1-\phi^2}, \qquad \rho(k) = \phi^{k}.
+\]
+La varianza se obtiene al tomar varianzas en ambos lados de $u_t = \phi u_{t-1} + \varepsilon_t$ con
+$u_{t-1}$ independiente de $\varepsilon_t$: $\gamma_0 = \phi^2\gamma_0 + \sigma^2$. Si se simula desde $u_0 = 0$, el
+proceso sólo se acerca a ese régimen: la varianza en $t$ es $\sigma^2(1-\phi^{2t})/(1-\phi^2)$, de modo que
+conviene descartar un periodo de calentamiento antes de registrar datos. Con $\phi<0$ la
+autocorrelación alterna signos. La tendencia y la estacionalidad deterministas hacen no
+estacionaria la serie completa aunque el ruido lo sea.
+
+\begin{ejemplo}{Desviación de innovaciones y de niveles}{sigma58}
+Con $\phi = 0.8$ y $\sigma = 0.6$, la varianza estacionaria es $0.36/(1-0.64) = 1$ y la correlación de
+rezago 3 es $0.8^3 = 0.512$. Para obtener una desviación estacionaria de 2 con el mismo $\phi$
+se necesita $\sigma = 2\sqrt{1-0.64} = 1.2$. La desviación de las innovaciones no es la desviación de
+los niveles.
+\end{ejemplo}
+
+El modelo gaussiano admite valores negativos. Para conteos se usan modelos de Poisson,
+binomial negativa o mecanismos de transición, por ejemplo
+\[
+  y_t\mid\lambda_t \sim \text{Poisson}(\lambda_t), \qquad \log\lambda_t = \beta_0 + s(t) + a_t, \qquad a_t = \phi a_{t-1} + \eta_t,
+\]
+que produce conteos no negativos, sobredispersión y dependencia temporal
+(ejercicio~58.8). Redondear y truncar un proceso arbitrario cambia la distribución, las
+medias y las covarianzas: las restricciones deben incorporarse en la generación o
+evaluarse tras una transformación explícita.
+
+% ---------------------------------------------------------------------
+\section{Remuestreo temporal por bloques}
+\label{sec:bloques58}
+
+Remuestrear observaciones de manera independiente conserva aproximadamente la
+distribución marginal empírica, pero destruye el orden. Para reproducir la dependencia
+local se reutilizan fragmentos consecutivos. El \emph{bootstrap estacionario} de Politis y
+Romano~\cite{politis1994} usa bloques de longitud aleatoria: se elige una posición inicial en una
+serie circular de residuos; en cada paso se continúa con el índice siguiente con
+probabilidad $1-p$ o se salta a un índice uniforme con probabilidad $p$. La longitud $B$ de
+un bloque es geométrica:
+\[
+  P(B = b) = (1-p)^{b-1}p, \qquad E[B] = \frac1p, \qquad P(B\ge b) = (1-p)^{b-1}.
+\]
+Con $p = 1/12$ la longitud esperada es 12 y la probabilidad de seguir en el mismo bloque
+durante cinco transiciones es $(11/12)^5\approx 0.6472$. Con $p = 1$ se recupera el remuestreo
+independiente; con $p$ muy pequeño se copian trayectorias largas de la referencia y se
+pierde diversidad. Que la longitud sea aleatoria, y no fija, hace que la serie remuestreada
+sea estacionaria.
+
+El método supone que los residuos representan razonablemente un proceso estacionario.
+Si se aplican bloques al nivel de una serie con tendencia, los empalmes crean saltos sin
+sentido: por eso se separan primero la tendencia y la estacionalidad, se remuestrean los
+residuos y se vuelve a sumar la parte determinista. Para generar un horizonte desde un
+origen fijo también hay que especificar condiciones iniciales. El método del laboratorio
+simula trayectorias no condicionadas al último residuo observado: son escenarios
+marginales, no una distribución predictiva condicional de ese origen (capítulo~59).
+
+% ---------------------------------------------------------------------
+\section{Generadores aprendidos y validación}
+\label{sec:aprendidos58}
+
+TimeGAN~\cite{yoon2019} combina el aprendizaje de una representación temporal con
+objetivos supervisados y adversariales. Una red generativa adversarial plantea un juego
+entre un generador $G$ y un discriminador $D$; su formulación básica es
+\[
+  \min_G\max_D\; E_{\mathbf x\sim P_{\text{datos}}}\bigl[\log D(\mathbf x)\bigr] + E_{\mathbf z}\bigl[\log\bigl(1 - D(G(\mathbf z))\bigr)\bigr].
+\]
+En series, una pérdida adicional que obliga a predecir el siguiente estado latente ayuda a
+aprender transiciones; TimeGAN añade mecanismos que no se reducen a esta ecuación. Otras
+familias aprenden distribuciones con modelos autorregresivos, autocodificadores
+variacionales o difusión. Cada una implica decisiones sobre variables, faltantes,
+entrenamiento y evaluación, y ninguna se entrena en este capítulo.
+
+La evaluación considera \emph{fidelidad} y \emph{utilidad}. Una medida descriptiva de fidelidad es la
+distancia media entre la ACF de referencia y la sintética,
+\[
+  d_{\text{ACF}} = \frac1K\sum_{k=1}^{K}\bigl|\hat\rho_{\text{ref}}(k) - \hat\rho_{\text{sint}}(k)\bigr|;
+\]
+también se comparan cuantiles, espectros, rachas y correlaciones entre sensores. La
+utilidad se mide entrenando un predictor con datos sintéticos y evaluándolo con
+referencias reales retenidas (\emph{train on synthetic, test on real}). Una similitud marginal alta
+no prueba equivalencia de relaciones temporales, ni garantiza anonimato: un generador o
+un bootstrap pueden copiar fragmentos de entrenamiento. Con datos personales se requiere
+una evaluación del riesgo de divulgación y una autorización independiente.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: independiente frente a bloques}
+\label{sec:lab58}
+
+Se simulan 720 puntos de~\eqref{eq:gen58} con tendencia $8 + 0.005t$, estacionalidad
+$2\sin(2\pi t/24)$ y ruido AR(1) con $\phi = 0.74$, $\sigma = 0.7$ y estado inicial cero (semilla 58). La
+tendencia y un par armónico se ajustan por MCO sólo con los primeros 480 puntos y se
+centran sus residuos. Se generan 200 secuencias de longitud 240 por remuestreo
+independiente y otras 200 por bootstrap estacionario de longitud esperada 12, y se suman a
+la parte determinista extrapolada. La comparación es con los residuos de los últimos 240
+puntos, nunca usados en el ajuste, con la ACF
+$\hat\rho(k) = \sum_{t=k+1}^{n} z_tz_{t-k}\big/\sum_{t=1}^{n} z_t^2$, $z_t = x_t - \bar x$.
+
+\begin{codigo}[temas\_avanzados.py]
+j = rng.integers(len(e)); out = np.empty(n)
+for i in range(n):
+    if i and rng.random() < 1 / L:
+        j = rng.integers(len(e))
+    out[i] = e[j]
+    j = (j + 1) % len(e)
+\end{codigo}
+
+\begin{salida}
+Método               Desv. est.   ACF(1)   ACF(12)
+Independiente          0.9728    -0.0038   -0.0017
+Por bloques            0.9661     0.6278    0.0245
+Referencia retenida    0.9963     0.6701    0.1773
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap58/fig01_sinteticas.pdf}
+  \caption{Trayectoria sintética por bloques frente a la referencia retenida, y ACF
+  residual de la referencia y medianas de los dos generadores.}
+  \label{fig:sint58}
+\end{figure}
+
+Los dos generadores aproximan la dispersión, pero sólo el remuestreo por bloques
+conserva la dependencia de rezago uno (0.63 frente a 0.67 en la retención; 0.6978 en el
+entrenamiento). La ACF(12) se atenúa: los empalmes interrumpen las relaciones de mayor
+alcance, y un bloque medio de 12 puntos rara vez contiene el par $(t, t-12)$. Las cifras son
+medianas de 200 trayectorias de una sola simulación; para elegir la longitud de bloque
+se usa un conjunto de validación y se confirma en otra serie independiente, no en la
+retención ya examinada (ejercicio~58.5).
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej58}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la simulación paramétrica de la generación aprendida.
+  \item Explica el efecto de cambiar el tamaño de bloque.
+  \item ¿Por qué se separan primero la tendencia y la estacionalidad?
+  \item Explica qué conserva un remuestreo independiente.
+  \item Distingue un escenario marginal de un pronóstico condicionado.
+  \item ¿Por qué un dato sintético puede revelar información de entrenamiento?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la varianza estacionaria para $\phi = 0.6$ y $\sigma = 2$.
+  \item \nivel{Básico} Calcula $\rho(4)$ si $\phi = -0.5$.
+  \item \nivel{Básico} Calcula la longitud esperada de bloque con $p = 0.2$.
+  \item \nivel{Intermedio} Con $p = 1/12$, calcula la probabilidad de que un bloque tenga al menos 24 puntos y
+  comenta qué implica para la ACF(24).
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{58.1} 6.25. \textbf{58.2} 0.0625. \textbf{58.3} 5. \textbf{58.4} $(11/12)^{23}\approx 0.135$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara longitudes esperadas de 6, 12 y 24 con la distancia $d_{\text{ACF}}$ de los rezagos 1 a 24.
+  \item Añade correlación entre dos sensores y comprueba la correlación cruzada de las
+  trayectorias remuestreadas en conjunto y por separado.
+  \item Implementa una evaluación de utilidad predictiva fuera de muestra.
+  \item Diseña un generador de conteos y verifica que no produce valores negativos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy58}
+
+Genera series de conteos sintéticos para una red de unidades de atención. Documenta
+tasas, estacionalidad, dependencia, supuestos y limitaciones, y distingue el proceso
+generador del uso posterior de los datos en pruebas de software.

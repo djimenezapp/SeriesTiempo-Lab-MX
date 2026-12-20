@@ -1,0 +1,186 @@
+% =====================================================================
+%  Capítulo 59. Pronóstico probabilístico e incertidumbre
+% =====================================================================
+\chapter{Pronóstico probabilístico e incertidumbre}
+\label{cap:probabilistico}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir la incertidumbre de parámetros de la de
+observaciones, interpretar distribuciones predictivas y cuantiles, construir intervalos
+calibrados con residuos y evaluar su cobertura, su anchura y su calidad probabilística.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Más allá de una predicción puntual}
+\label{sec:mas59}
+
+Un pronóstico completo es una distribución condicional
+\[
+  F_{t,h}(y) = P\bigl(Y_{t+h}\le y\mid\mathcal F_t\bigr),
+\]
+donde $\mathcal F_t$ reúne la información disponible en el origen. Su media minimiza la pérdida
+cuadrática esperada cuando existe el segundo momento, y su mediana minimiza la pérdida
+absoluta (capítulo~34). Ni la media ni la mediana expresan, por sí solas, la dispersión de
+los resultados futuros: dos pronósticos con la misma media pueden implicar decisiones
+opuestas si uno es mucho más incierto.
+
+La incertidumbre procede del ruido de observación, del error del proceso, de la
+estimación de parámetros y de la especificación del modelo. Un intervalo de confianza
+para una media no es un intervalo predictivo para una observación individual: el primero
+se estrecha con más datos; el segundo nunca baja de la variabilidad del ruido. Si
+$Y_{t+h} = \mu + \varepsilon$ con $\varepsilon\sim\mathcal N(0,\sigma^2)$ y parámetros conocidos, el intervalo central del 90\,\% es
+$[\mu - 1.64485\sigma, \mu + 1.64485\sigma]$; con $\mu = 20$ y $\sigma = 2$ resulta $[16.71, 23.29]$. Con parámetros estimados, la
+varianza predictiva suma la del ruido y la de la estimación; en una regresión,
+$\hat\sigma^2\bigl(1 + \mathbf x_0^\top(X^\top X)^{-1}\mathbf x_0\bigr)$ (capítulo~28).
+
+% ---------------------------------------------------------------------
+\section{Cuantiles y reglas de puntuación}
+\label{sec:cuantiles59}
+
+El cuantil $q_\tau = \inf\{y: F(y)\ge\tau\}$ permite expresar prioridades asimétricas: planear camas
+con el cuantil 0.9 protege contra la escasez a costa de capacidad ociosa. La pérdida
+adecuada para un cuantil es la \emph{pinball},
+\begin{equation}
+  L_\tau(y, q) = \bigl(\tau - \mathbf 1\{y<q\}\bigr)(y - q),
+  \label{eq:pinball59}
+\end{equation}
+cuyo minimizador en esperanza es precisamente $q_\tau$: al derivar $E[L_\tau(Y,q)]$ respecto de $q$ se
+obtiene $F(q) - \tau$, que se anula en el cuantil. Con $\tau = 0.9$ y $q = 10$, si $y = 12$ la pérdida es
+$0.9\cdot 2 = 1.8$; si $y = 8$, es $0.1\cdot 2 = 0.2$: subestimar cuesta nueve veces más. Para evaluar una
+distribución completa se usa el CRPS~\cite{gneiting2007},
+\[
+  \text{CRPS}(F, y) = \int_{-\infty}^{\infty}\bigl[F(z) - \mathbf 1\{z\ge y\}\bigr]^2\,dz = 2\int_0^1 L_\tau\bigl(y, F^{-1}(\tau)\bigr)\,d\tau,
+\]
+que es la pinball promediada sobre todos los niveles. Es una regla propia en la convención
+de pérdidas: en esperanza se minimiza al reportar la distribución verdadera. Comparar
+modelos exige las mismas unidades, objetivos y horizontes.
+
+Un intervalo central de nivel $1-\alpha$ tiene por extremos los cuantiles $\alpha/2$ y $1-\alpha/2$. Para $n$
+resultados retenidos con intervalos $[l_i, u_i]$ se calculan la cobertura y la anchura media,
+\[
+  C = \frac1n\sum_i\mathbf 1\{l_i\le y_i\le u_i\}, \qquad \bar B = \frac1n\sum_i(u_i - l_i).
+\]
+La cobertura se mejora trivialmente con intervalos enormes; por eso se evalúan juntas. La
+\emph{puntuación de intervalo} combina ambas~\cite{gneiting2007}:
+\begin{equation}
+  \text{IS}_\alpha(l, u; y) = (u - l) + \frac2\alpha(l - y)_+ + \frac2\alpha(y - u)_+, \qquad (x)_+ = \max(x, 0).
+  \label{eq:is59}
+\end{equation}
+
+\begin{ejemplo}{Puntuación de intervalo}{is59}
+Para $[8, 12]$, $y = 13$ y $\alpha = 0.1$: $\text{IS} = 4 + 20\cdot 1 = 24$. Si $y = 10$, el resultado es la anchura, 4. Un
+intervalo $[6, 14]$ obtendría 8 en ambos casos: ser más ancho conviene sólo si evita
+incumplimientos suficientemente costosos.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Calibración mediante residuos}
+\label{sec:conforme59}
+
+Con un predictor $\hat y_i$ y una escala positiva $s_i$, ambos estimados sin usar el bloque de
+calibración, se calculan las puntuaciones
+\[
+  r_i = \frac{|y_i - \hat y_i|}{s_i}, \qquad i = 1,\dots,m.
+\]
+Para el nivel $1-\alpha$ se toma el estadístico de orden $k = \lceil(m+1)(1-\alpha)\rceil$; si $k>m$ el umbral es
+infinito. El intervalo siguiente es
+\begin{equation}
+  \bigl[\hat y_{t+h} - \hat q\,s_{t+h},\; \hat y_{t+h} + \hat q\,s_{t+h}\bigr], \qquad \hat q = r_{(k)}.
+  \label{eq:conforme59}
+\end{equation}
+\emph{Argumento de rangos.} Si las $m$ puntuaciones de calibración y la nueva son intercambiables,
+la nueva ocupa cualquiera de las $m+1$ posiciones con igual probabilidad, de modo que
+$P(r_{\text{nueva}}\le r_{(k)})\ge k/(m+1)\ge 1-\alpha$. Es la predicción conforme dividida: garantiza
+cobertura \emph{marginal}, no cobertura condicional en cada contexto.
+
+En series temporales las puntuaciones suelen ser dependientes o tener deriva, y la
+intercambiabilidad no está asegurada: el cálculo puede usarse como calibración empírica
+sin reclamar la garantía. Hay métodos para datos dinámicos, como EnbPI~\cite{xu2021}, con
+condiciones de cobertura aproximada que no se reducen a la intercambiabilidad clásica.
+Una ventana móvil recalibra con los errores observados hasta la fecha y responde a la
+deriva, pero debe probarse en forma secuencial: predecir, observar y sólo entonces
+actualizar (ejercicio~59.6). Para varios horizontes se calibra por horizonte o se evalúa la
+cobertura conjunta, según el objetivo.
+
+La escala $s_i$ importa: con $s_i = 1$ el radio es constante; con una escala que dependa de
+información conocida en el origen (hora, temporada, nivel), el intervalo se adapta a la
+heterocedasticidad (capítulo~32). La escala debe ser positiva y no puede usar el valor que
+se pronostica.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: radio constante y radio escalado}
+\label{sec:lab59}
+
+Se generan 960 observaciones de $5 + 1.8\sin(2\pi t/24) + \varepsilon_t$ con ruido normal independiente de
+desviación 0.25 en las primeras 12 horas de cada día y 1.1 en las últimas 12 (semilla 59). La
+media armónica se estima con los primeros 480 puntos; en ese mismo entrenamiento se
+calculan escalas robustas por grupo (medianas del error absoluto), que sólo dependen de
+la hora, conocida de antemano. El bloque 480–719 calibra y el 720–959 evalúa. Para $\alpha = 0.1$ y
+240 puntuaciones, $k = \lceil 241\cdot 0.9\rceil = 217$. Ninguno de los dos procedimientos se ajusta con la prueba.
+
+\begin{codigo}[temas\_avanzados.py]
+k = int(np.ceil((len(scores) + 1) * (1 - alpha)))
+q = np.sort(scores)[k - 1] if k <= len(scores) else np.inf
+lo, hi = p - q * s, p + q * s
+\end{codigo}
+
+\begin{salida}
+Radio       Cobertura   Anchura     IS      Baja var.   Alta var.
+Constante     0.9167     2.7405   3.7827     1.0000      0.8333
+Escalado      0.9250     2.2755   2.8069     0.9250      0.9250
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap59/fig01_intervalos.pdf}
+  \caption{Primeras 96 horas de prueba con intervalos nominales del 90\,\% de radio
+  constante y de radio escalado por hora; en naranja, las observaciones fuera.}
+  \label{fig:int59}
+\end{figure}
+
+Las dos coberturas agregadas se ven adecuadas, pero el radio constante sobrecubre las
+horas tranquilas (1.000) e infracubre las variables (0.833): una cobertura global correcta
+puede ocultar fallas por contexto. El radio escalado alcanza 0.925 en ambos grupos, es 17\,\%
+más estrecho y reduce la puntuación de intervalo de 3.78 a 2.81. El resultado depende de
+que la escala capture la estructura de la varianza; ante choques o cambios no
+representados la calibración no se extrapola (ejercicio~59.5).
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej59}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un intervalo de confianza de un intervalo predictivo.
+  \item Explica qué supuesto requiere el argumento de rangos.
+  \item ¿Por qué no basta con la cobertura agregada?
+  \item Distingue la incertidumbre marginal de la incertidumbre por horizonte.
+  \item Explica por qué la escala debe ser positiva y conocida en el origen.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el intervalo normal central del 90\,\% con $\mu = 5$ y $\sigma = 1$.
+  \item \nivel{Básico} Calcula la pérdida pinball con $\tau = 0.2$, $y = 8$ y $q = 10$.
+  \item \nivel{Básico} Calcula la puntuación de intervalo para $[0, 2]$, $y = -1$ y $\alpha = 0.1$.
+  \item \nivel{Básico} Determina $k$ si $m = 99$ y $\alpha = 0.1$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{59.1} $[3.355, 6.645]$. \textbf{59.2} 1.6. \textbf{59.3} 22. \textbf{59.4} 90.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Introduce una deriva de amplitud en la prueba y mide la cobertura por grupo.
+  \item Diseña una recalibración con ventana deslizante causal y compárala con la fija.
+  \item Compara niveles nominales del 80, 90 y 95\,\%.
+  \item Calcula la pérdida pinball de los cuantiles 0.05, 0.5 y 0.95 con ambas escalas.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy59}
+
+Construye un pronóstico probabilístico de demanda y evalúa la cobertura por hora, día y
+horizonte. Presenta la anchura, la puntuación de intervalo y reglas explícitas de
+actualización.

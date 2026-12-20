@@ -1,0 +1,203 @@
+% =====================================================================
+%  Capítulo 62. Despliegue de modelos de pronóstico
+% =====================================================================
+\chapter{Despliegue de modelos de pronóstico}
+\label{cap:despliegue}
+
+\begin{objetivos}
+Al terminar este capítulo podrás separar el entrenamiento de la inferencia, serializar
+artefactos reproducibles, definir contratos temporales, comprobar la paridad entre
+ambos lados y diseñar el seguimiento y la actualización de un modelo en producción.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Del cuaderno al sistema}
+\label{sec:sistema62}
+
+Un resultado en un cuaderno de Jupyter no es todavía un servicio. Un sistema en
+operación debe saber qué historia necesita, qué versión del modelo usó, cuándo estaba
+disponible cada entrada y qué hacer si faltan datos. El mantenimiento de dependencias,
+consumidores y bucles de realimentación puede costar más que el entrenamiento
+inicial~\cite{sculley2015}.
+
+Una arquitectura mínima comprende ingestión y validación, transformación de
+características, modelo y repositorio de predicciones; después, un monitoreo une cada
+pronóstico con su observación verificada. Cada predicción debería guardar la clave de la
+entidad, el origen $o$, el objetivo $o + h$, el horizonte, las versiones del modelo y de los datos, el
+valor y el estado. Cuando llegan datos revisados no se sustituye en silencio la predicción
+histórica: se guardan versiones para auditar qué se sabía en cada momento.
+
+% ---------------------------------------------------------------------
+\section{Artefacto y contrato}
+\label{sec:contrato62}
+
+Un modelo lineal entrenado sobre entradas estandarizadas con media $\mu$ y desviación $s>0$
+calcula
+\begin{equation}
+  \hat z = b + \sum_{j=1}^{L} w_j\,\frac{y_{o-L+j} - \mu}{s}, \qquad \hat y_{o+1} = \mu + s\,\hat z.
+  \label{eq:art62}
+\end{equation}
+El \emph{artefacto} guarda el orden de los pesos, la media, la escala, el intercepto, la longitud de
+ventana, el horizonte, el corte y la versión; el \emph{contrato} dice qué recibe el servicio y qué
+devuelve. La inferencia aplica exactamente la convención del entrenamiento:
+recalcular la escala en cada solicitud cambia la función aprendida.
+
+\begin{ejemplo}{El orden cronológico es parte del contrato}{orden62}
+Con $\mu = 10$, $s = 2$, ventana $(12, 8)$ (del más antiguo al más reciente), pesos $(0.4, -0.2)$ e intercepto
+0.1, la entrada transformada es $(1, -1)$, $\hat z = 0.1 + 0.4 + 0.2 = 0.7$ y $\hat y = 10 + 2(0.7) = 11.4$. Si el cliente envía la
+ventana invertida, $(8, 12)$, la predicción es 9.0: un error de orden no produce un fallo, sino
+una cifra equivocada.
+\end{ejemplo}
+
+Un JSON con pesos numéricos permite inspeccionar y validar el artefacto. No debe cargarse
+un archivo serializado capaz de ejecutar código (como un \texttt{pickle}) procedente de una
+fuente desconocida. Un hash SHA-256 comprueba la integridad: cualquier cambio en el
+archivo cambia la huella. Pero un hash compartido sin autenticación no demuestra la
+procedencia; en un flujo real se registran además el entorno, el código y las huellas de
+los datos, y se firma el artefacto si hay que autenticarlo.
+
+% ---------------------------------------------------------------------
+\section{Pruebas, monitoreo y actualizaciones}
+\label{sec:monitoreo62}
+
+La \emph{paridad} entre entrenamiento e inferencia verifica que una misma entrada genere la
+misma predicción con una tolerancia apropiada. Las pruebas de contrato cubren formas
+incorrectas, NaN e infinitos, campos desconocidos y versiones incompatibles. Un servicio
+remoto añade autenticación, límites de uso, tiempos de espera, registros, cifrado,
+aislamiento, gestión de secretos y un servidor de producción; el ejemplo local de este
+capítulo no es una arquitectura segura para una red pública.
+
+Cuando llegan los objetivos, una métrica supervisada de monitoreo es el error móvil
+\[
+  \text{MAE}_{t,w} = \frac1w\sum_{i=t-w+1}^{t}|y_i - \hat y_i|.
+\]
+Las predicciones se unen a las observaciones por objetivo y versión, nunca por la posición
+en tablas ordenadas de forma distinta. También se registran la tasa de faltantes, los
+cambios en la distribución de las entradas, la latencia en el percentil 95 y el porcentaje
+de fallos. Un aumento del MAE puede indicar un cambio de distribución, errores de datos,
+revisión de etiquetas o simple variación aleatoria; una alerta no implica reentrenar de
+inmediato, y un umbral demasiado bajo produce falsas alarmas (ejercicio~62.7).
+
+Un patrón prudente de actualización mantiene un modelo vigente y evalúa un candidato
+en cortes recientes, con posibilidad de volver a la versión anterior. Un referente
+estacional sirve de respaldo cuando el modelo no está disponible, si el contrato define
+cuándo aplicarlo.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: artefacto, paridad y servicio local}
+\label{sec:lab62}
+
+Se simulan 600 días con nivel 42, ciclo semanal de amplitud 4 y ruido normal de
+desviación 1.2 (semilla 62). Se forman ventanas de siete observaciones con la escala del
+entrenamiento (primeros 360 días) y se ajusta Ridge con penalizaciones 0.1, 1 y 10. La
+validación ocupa los días 360–479 y la prueba 480–599, a un paso con observaciones
+actualizadas. El script guarda \texttt{datos/cap62\_modelo.json}, recarga los pesos y repite los
+pronósticos de prueba.
+
+\begin{codigo}[temas\_avanzados.py]
+x = (np.asarray(history, float) - modelo["mean"]) / modelo["std"]
+z = float(np.dot(x, modelo["weights"]) + modelo["intercept"])
+forecast = modelo["mean"] + modelo["std"] * z
+\end{codigo}
+
+\begin{salida}
+MAE val.: alpha 0.1 -> 1.06144   alpha 1 -> 1.06143   alpha 10 -> 1.06214
+alpha = 1   MAE prueba 1.1700   ingenuo estacional 1.3843
+paridad artefacto-matriz: 7.11e-15
+POST válido -> 200  forecast 41.0131  versión cap62-ridge-v1
+POST con 2 valores -> 400  history debe tener 7 valores
+\end{salida}
+
+La penalización 1 gana la validación por una diezmilésima, una diferencia sin
+importancia práctica; lo relevante es que se elige antes de ver la prueba. El modelo
+reduce el error 15\,\% frente al ingenuo estacional, y la discrepancia entre el artefacto
+recargado y el cálculo matricial es del orden del redondeo de punto flotante. El
+validador rechaza versiones de esquema distintas, longitudes incorrectas, valores no
+finitos y horizontes que el modelo no ofrece.
+
+Desde la raíz del proyecto, \texttt{python codigo/parte9/temas\_avanzados.py} entrena y guarda el
+artefacto; en otra terminal, \texttt{python codigo/parte9/temas\_avanzados.py -{}-serve} inicia el
+servicio de demostración en \texttt{127.0.0.1}, puerto 8765. Un cliente local envía:
+
+\begin{codigo}[cliente]
+import json, urllib.request
+payload = {"schema_version": 1, "history": [40, 41, 42, 43, 44, 45, 46]}
+req = urllib.request.Request("http://127.0.0.1:8765/predict",
+                             data=json.dumps(payload).encode(),
+                             headers={"Content-Type": "application/json"})
+with urllib.request.urlopen(req, timeout=5) as r:
+    print(json.load(r))
+\end{codigo}
+
+Es un servidor didáctico de una sola máquina, sin autenticación ni alta disponibilidad, y
+no debe publicarse en Internet. Recibe una ventana ordenada con frecuencia y unidad
+convenidas: el cliente es responsable de la fecha y la continuidad, que esta API mínima no
+recibe (ejercicio~62.6).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap62/fig01_despliegue.pdf}
+  \caption{Pronósticos generados desde el artefacto recargado y MAE móvil de 14 días
+  en la prueba, con el error del ingenuo estacional como referencia.}
+  \label{fig:desp62}
+\end{figure}
+
+El MAE móvil oscila entre 0.8 y 1.4 sin ningún cambio en el proceso: esa es la variación
+que un monitoreo debe tolerar antes de declarar un deterioro.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej62}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un artefacto del código de entrenamiento.
+  \item Explica qué datos de un pronóstico permiten auditar su origen.
+  \item ¿Qué demuestra y qué no demuestra un hash?
+  \item ¿Por qué no se recalcula la escala en la inferencia?
+  \item Distingue un cambio en las entradas de un aumento del error.
+  \item Define una política ante datos ausentes.
+  \item Diseña una estrategia de despliegue, comparación y reversión.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Resuelve el ejemplo~\ref{ej:orden62} con la ventana invertida.
+  \item \nivel{Básico} Calcula el MAE móvil de los errores $(2, 1, 3, 0)$ con $w = 4$.
+  \item \nivel{Básico} Calcula la predicción del ejemplo~\ref{ej:orden62} para la ventana $(14, 10)$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{62.1} 9.0. \textbf{62.2} 1.5. \textbf{62.3} 11.8.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Diseña una prueba para un horizonte incorrecto.
+  \item Prueba una solicitud válida y una con historia vacía.
+  \item Añade la fecha de origen y valida la continuidad de la rejilla diaria.
+  \item Simula una deriva y registra alarmas sin reentrenar automáticamente.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte IX}
+\label{sec:proy62}
+
+Construye un servicio local que reciba una historia validada y emita un pronóstico
+probabilístico versionado: intervalo calibrado como en el capítulo~59, artefacto con
+huella, pruebas de paridad y de contrato y un tablero de monitoreo con cobertura y error
+móvil. Entrena con datos sintéticos generados como en el capítulo~58 y describe las
+garantías adicionales que harían falta antes de usarlo con datos reales.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.34\linewidth}p{0.48\linewidth}r@{}}
+\toprule
+Criterio & Evidencia esperada & Puntos\\
+\midrule
+Datos y protocolo & generador documentado, cortes sin fuga & 15\\
+Pronóstico probabilístico & cobertura, anchura e IS por contexto & 25\\
+Artefacto y contrato & JSON versionado, huella, validaciones & 20\\
+Paridad y pruebas & entradas válidas e inválidas, tolerancias & 20\\
+Monitoreo & error móvil, umbrales justificados, reversión & 20\\
+\bottomrule
+\end{tabular}
+\end{center}

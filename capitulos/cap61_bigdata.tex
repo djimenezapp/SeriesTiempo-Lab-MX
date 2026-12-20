@@ -1,0 +1,171 @@
+% =====================================================================
+%  Capítulo 61. Series de tiempo y Big Data
+% =====================================================================
+\chapter{Series de tiempo y Big Data}
+\label{cap:bigdata}
+
+\begin{objetivos}
+Al terminar este capítulo podrás diseñar agregaciones temporales incrementales,
+distinguir el tiempo del evento del tiempo de procesamiento, razonar sobre el reparto de
+los datos en particiones y comprobar la equivalencia con una referencia centralizada.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Escala, frecuencia y estructura}
+\label{sec:escala61}
+
+Una red de $N$ sensores con un valor cada $\Delta$ segundos produce $86\,400N/\Delta$ registros diarios si
+no hay pérdidas. Con 1\,000 sensores y $\Delta = 10$ son 8\,640\,000 registros por día; a 100 bytes por
+fila, unos 864 MB diarios sin contar índices, réplicas ni compresión. La escala no exige por
+sí misma un clúster: primero se identifica el cuello de botella (memoria, escritura, red o
+latencia) y se mide.
+
+Un registro temporal debería llevar identificador de entidad, fecha del evento, fecha de
+ingestión, valor, unidad, calidad y versión. Un sistema que recibe sensores desordenados
+tiene varios relojes: el \emph{tiempo del evento} (cuándo ocurrió), el \emph{tiempo de llegada} (cuándo se
+recibió) y el \emph{tiempo de procesamiento} (cuándo se atendió). Conservar los tres evita atribuir
+un retraso de transmisión a un cambio del fenómeno: una caída aparente de casos el
+lunes puede ser sólo un atraso en la notificación.
+
+% ---------------------------------------------------------------------
+\section{Particiones y agregaciones combinables}
+\label{sec:particiones61}
+
+Una serie larga se almacena por día o por mes en archivos columnares, y una consulta
+lee sólo las particiones que intersectan el intervalo pedido. Dividir físicamente por
+sensor y por minuto crea millones de archivos pequeños; el diseño equilibra lecturas
+selectivas y tamaño de partición. Parquet ofrece almacenamiento columnar con tipos; CSV
+facilita el intercambio, pero no conserva tipos ni permite leer sólo algunas columnas. Los
+RDD de Spark son un enfoque de cálculo distribuido que se recupera de fallas
+recalculando el linaje de transformaciones~\cite{zaharia2012}.
+
+Para calcular la media por clave $g$ (sensor y ventana), cada partición produce la suma $S_g$
+y el conteo $n_g$. Para conjuntos disjuntos $A$ y $B$,
+\[
+  (S_A, n_A)\oplus(S_B, n_B) = (S_A + S_B,\; n_A + n_B).
+\]
+La operación es asociativa y conmutativa, con neutro $(0, 0)$, así que puede reducirse en
+paralelo y en cualquier orden. La media final es $(S_A + S_B)/(n_A + n_B)$ si el denominador es
+positivo. No se promedian medias de bloques de distinto tamaño sin ponderar.
+
+\begin{ejemplo}{Media de medias}{media61}
+Un archivo tiene 10 lecturas de media 4 y otro 30 de media 8, de la misma estación y hora.
+La media de todas es $(10\cdot 4 + 30\cdot 8)/40 = 7$, no $(4 + 8)/2 = 6$. Un archivo sin lecturas válidas
+aporta el estado $(0, 0)$.
+\end{ejemplo}
+
+Para la varianza se conserva el estado $(n, m, M_2)$ con media $m$ y $M_2 = \sum_i(x_i - m)^2$. Si ambos
+bloques tienen conteo positivo y $\delta = m_B - m_A$,
+\begin{equation}
+  n = n_A + n_B, \qquad m = m_A + \delta\frac{n_B}{n}, \qquad M_2 = M_{2A} + M_{2B} + \delta^2\frac{n_An_B}{n}.
+  \label{eq:var61}
+\end{equation}
+\emph{Deducción.} Al escribir $x - m = (x - m_A) + (m_A - m)$ para los puntos de $A$, la suma de
+cuadrados es $M_{2A} + n_A(m_A - m)^2$, porque el término cruzado se anula; lo mismo para $B$. Como
+$m_A - m = -\delta n_B/n$ y $m_B - m = \delta n_A/n$, el término extra es $\delta^2(n_An_B^2 + n_Bn_A^2)/n^2 = \delta^2 n_An_B/n$. La
+varianza muestral es $M_2/(n-1)$. Esta combinación evita la cancelación numérica de
+$\sum x_i^2 - (\sum x_i)^2/n$; un bloque vacío deja intacto el estado del otro.
+
+% ---------------------------------------------------------------------
+\section{Ventanas, retrasos y estado}
+\label{sec:ventanas61}
+
+Para una duración fija $w$ y segundos enteros desde un origen UTC, la clave de la ventana
+no solapada es $\lfloor t/w\rfloor$: con $w = 3600$, $t = 7199$ cae en la hora 1 y $t = 7200$ en la hora 2. Si se agrupan
+horas civiles locales hay que fijar la zona horaria y resolver los cambios de horario
+(capítulo~5). Una ventana deslizante puede pertenecer a varias claves. El rezago de una
+serie por entidad exige ordenar por tiempo y conservar la historia de la partición
+anterior; ordenar todas las filas sin distinguir sensor mezcla trayectorias. Con datos
+irregulares, la fila anterior no es necesariamente la hora anterior.
+
+En el procesamiento continuo se mantiene el estado de las ventanas abiertas. Una
+\emph{marca de agua} expresa una política de avance del tiempo del evento y de tolerancia al
+retraso; no es la certeza de que no llegarán más datos. Spark la documenta con
+\texttt{withWatermark} junto a las ventanas~\cite{spark2026}; cuándo se elimina el estado depende de la
+operación y del modo de salida. Los eventos tardíos pueden requerir corrección, una
+nueva versión de la agregación o una cola de excepciones. Procesar \emph{exactamente una vez}
+exige analizar fuentes, puntos de recuperación y escrituras idempotentes: una clave
+única por evento permite descartar reenvíos (ejercicio~61.7).
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: agregación por bloques}
+\label{sec:lab61}
+
+Se generan 360\,000 eventos de 12 sensores en 240 horas, escritos en bloques de 30\,000 filas en
+un CSV temporal (semilla 61). Los tiempos del evento están desordenados. Cada valor es de
+Poisson con media $\lambda_{s,h} = 4.4 + 0.15s + 1.2\sin\bigl(2\pi(h-6)/24\bigr)$, que depende del sensor $s$ y de la hora
+$h$. Se lee en bloques de hasta 23\,000 filas, con fronteras distintas de las de escritura; cada
+bloque se agrupa por sensor y hora, se combinan sumas y conteos, y sólo al final se divide.
+Los estados parciales caben en memoria con esta cardinalidad; un sistema mayor los
+fusionaría de manera incremental o los derramaría a disco. La lectura completa se usa
+exclusivamente para comprobar el resultado.
+
+\begin{codigo}[temas\_avanzados.py]
+for chunk in pd.read_csv(ruta, chunksize=23000):
+    chunk["hora"] = chunk.segundo // 3600
+    a = chunk.groupby(["sensor", "hora"]).valor
+    parciales.append(a.agg(["sum", "count"]))
+agg = pd.concat(parciales).groupby(level=[0, 1]).sum()
+agg["mean"] = agg["sum"] / agg["count"]
+\end{codigo}
+
+\begin{salida}
+16 bloques  2880 grupos  360000 observaciones  suma 1881606  media 5.2267
+sensor 0, hora 0: 124 lecturas, suma 367, media 2.9597
+paridad con la consulta centralizada: True
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap61/fig01_agregacion.pdf}
+  \caption{Agregación horaria de eventos: trayectoria del sensor 0 y mapa de medias
+  por sensor en las primeras 72 horas.}
+  \label{fig:agr61}
+\end{figure}
+
+Las sumas y los conteos coinciden exactamente con la consulta centralizada (una
+aserción lo verifica), aunque la mitad de las filas llega fuera de orden: la agregación por
+claves no necesita orden. El mapa reproduce el ciclo de 24 horas y el gradiente entre
+sensores. Esto no mide la capacidad de Spark ni es una prueba de rendimiento
+distribuido; es la comprobación de que la lógica combinable es correcta antes de escalar.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej61}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue el tiempo del evento del tiempo de llegada.
+  \item Explica por qué se evita promediar medias de bloques.
+  \item Diseña una clave idempotente para eventos repetidos.
+  \item ¿Cómo se calcula un rezago cuando la serie cambia de partición?
+  \item Distingue una marca de agua de la fecha máxima observada.
+  \item Compara particionar por día y por minuto.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula los registros diarios de 500 estaciones con frecuencia de un minuto.
+  \item \nivel{Básico} Calcula la media combinada de grupos de tamaños 3 y 7 con medias 2 y 5.
+  \item \nivel{Básico} Determina la ventana horaria de un evento en el segundo 10\,800.
+  \item \nivel{Intermedio} Combina con~\eqref{eq:var61} los bloques $\{0, 2\}$ y $\{3, 4, 5\}$ y comprueba la varianza directa.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{61.1} 720\,000. \textbf{61.2} 4.1. \textbf{61.3} Hora 3. \textbf{61.4} $M_2 = 14.8$, $s^2 = 3.7$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Repite el laboratorio con bloques de 5\,000, 23\,000 y 100\,000 filas.
+  \item Estima la memoria de los estados frente a la de la tabla original.
+  \item Simula retrasos y duplicados y propone cómo registrarlos.
+  \item Extiende la agregación con la varianza combinable y prueba la paridad.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy61}
+
+Diseña un flujo de ingestión de datos meteorológicos con versiones, ventanas horarias,
+validaciones y una política de datos tardíos. Contrasta un proceso por bloques con una
+referencia pequeña y documenta el costo de almacenamiento y de estado.

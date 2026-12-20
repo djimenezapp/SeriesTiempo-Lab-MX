@@ -1,0 +1,208 @@
+% =====================================================================
+%  Capítulo 60. Series de tiempo espaciotemporales
+% =====================================================================
+\chapter{Series de tiempo espaciotemporales}
+\label{cap:espaciotemporal}
+
+\begin{objetivos}
+Al terminar este capítulo podrás representar observaciones como un arreglo
+espacio-tiempo, construir matrices de vecindad y modelos STAR, interpretar la
+autocorrelación espacial de los residuos y diseñar validaciones temporales y espaciales
+sin fuga de información.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{De una serie a un campo de observaciones}
+\label{sec:campo60}
+
+Una serie espaciotemporal registra variables en ubicaciones $s_1,\dots,s_N$ a lo largo de los
+tiempos $t = 1,\dots,T$. Se representa con una matriz $Y\in\mathbb R^{T\times N}$ para una variable, o con un
+arreglo $T\times N\times C$ para $C$ variables. En epidemiología las ubicaciones pueden ser municipios
+con conteos semanales; en contaminación, estaciones con mediciones horarias. Las
+representaciones de puntos, áreas y rejillas no son intercambiables: un promedio
+municipal no es una medición en un punto.
+
+La covarianza espaciotemporal se define como
+\[
+  C(s_i, s_j; t, u) = \operatorname{Cov}\bigl(Y(s_i, t), Y(s_j, u)\bigr).
+\]
+Bajo estacionariedad de segundo orden en espacio y tiempo depende sólo de los
+desplazamientos $\mathbf h = s_i - s_j$ y $\tau = t - u$. La hipótesis \emph{separable} propone $C(\mathbf h,\tau) = C_S(\mathbf h)C_T(\tau)$;
+simplifica el cómputo, pero falla cuando las perturbaciones se desplazan físicamente
+(una pluma de contaminación arrastrada por el viento) o cuando hay direcciones
+preferentes. Toda covarianza debe ser semidefinida positiva en cualquier colección finita
+de puntos, y no cualquier fórmula de correlación lo cumple.
+
+% ---------------------------------------------------------------------
+\section{Matriz de pesos espaciales}
+\label{sec:pesos60}
+
+Sea $B$ una matriz de adyacencia sin autocontigüidad, por ejemplo con $b_{ij} = 1$ si las
+unidades comparten borde. La normalización por filas es
+\[
+  w_{ij} = \frac{b_{ij}}{\sum_k b_{ik}}, \qquad w_{ii} = 0.
+\]
+Las unidades sin vecinos requieren una convención explícita. Con pesos no negativos y
+filas que suman uno, $(W\mathbf y)_i$ es el promedio de los vecinos de $i$: el \emph{rezago espacial}. No
+representa necesariamente la exposición física real. Otras matrices usan distancias,
+conectividad vial o flujos conocidos; su construcción debe justificarse con información
+anterior al corte y registrar la sensibilidad a la vecindad y a la escala territorial
+(el problema de la unidad espacial modificable).
+
+\begin{ejemplo}{Rezago espacial en una cadena}{cadena60}
+Tres ubicaciones en cadena tienen
+\[
+  W = \begin{pmatrix}0 & 1 & 0\\ 1/2 & 0 & 1/2\\ 0 & 1 & 0\end{pmatrix}.
+\]
+Para el estado $(2, 4, 8)^\top$ el rezago espacial es $(4, 5, 4)^\top$. Aunque $B$ es simétrica, $W$ no lo es: la
+ubicación central pesa 1 para sus vecinos, pero cada vecino pesa $1/2$ para ella. Los pesos
+no implican contacto individual ni dirección de contagio.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Modelos autorregresivos espacio-temporales}
+\label{sec:star60}
+
+Un proceso STAR de primer orden para el vector $\mathbf y_t\in\mathbb R^N$ es
+\begin{equation}
+  \mathbf y_t = c\,\mathbf 1 + \phi\,\mathbf y_{t-1} + \theta\,W\mathbf y_{t-1} + \boldsymbol\varepsilon_t.
+  \label{eq:star60}
+\end{equation}
+Es un VAR(1) (capítulo~26) restringido a un efecto temporal propio y uno de rezago
+espacial: estima 3 parámetros en lugar de $N^2 + N$. Los modelos STARIMA generalizan la
+estructura con términos autorregresivos y de medias móviles en varios órdenes
+espaciales~\cite{pfeifer1980}. Un modelo con $W\mathbf y_t$ contemporáneo no es equivalente: requiere una
+solución simultánea, $(I - \theta W)\mathbf y_t = \dots$, y plantea endogeneidad. Usar $W\mathbf y_t$ como predictor de $\mathbf y_t$
+cuando ambos se desconocen al emitir el pronóstico sería fuga de información.
+
+La matriz de transición es $A = \phi I + \theta W$, y el proceso es estable si su radio espectral
+cumple $\rho(A)<1$. Como $W$ es no negativa con filas de suma uno, $\lVert W\rVert_\infty = 1$, y por la
+desigualdad $\rho(A)\le\lVert A\rVert_\infty\le|\phi| + |\theta|$, la condición $|\phi| + |\theta|<1$ es suficiente, aunque no necesaria.
+Si los valores propios de $W$ son $\lambda_j$, los de $A$ son $\phi + \theta\lambda_j$; en una rejilla con contigüidad
+por borde $\lambda_j\in[-1, 1]$ y, con $\phi = 0.35$ y $\theta = 0.5$, $\rho(A) = 0.85$. Con el ejemplo anterior y sin
+intercepto, la predicción a un paso es $0.35(2, 4, 8)^\top + 0.5(4, 5, 4)^\top = (2.7, 3.9, 4.8)^\top$, y la de horizonte $h$
+es $A^h\mathbf y_t$ si no se incorporan nuevas observaciones.
+
+% ---------------------------------------------------------------------
+\section{Autocorrelación espacial de residuos}
+\label{sec:moran60}
+
+Para un corte temporal con residuos $e_i$ centrados, $z_i = e_i - \bar e$, el índice de
+Moran~\cite{moran1950} es
+\[
+  I = \frac{N}{S_0}\,\frac{\sum_i\sum_j w_{ij}z_iz_j}{\sum_i z_i^2}, \qquad S_0 = \sum_i\sum_j w_{ij}.
+\]
+No está definido si todos los residuos son iguales o si $S_0 = 0$. Bajo permutación aleatoria de
+los valores centrados, con diagonal cero, su esperanza es $-1/(N-1)$: con $N = 25$ vale
+$-1/24\approx -0.0417$, de modo que un valor cercano a cero no prueba independencia. Su rango depende
+de $W$; no es, en general, un coeficiente de correlación restringido a $[-1, 1]$.
+
+Para varias fechas se examina la trayectoria de $I_t$, se agrupan residuos o se usan
+contrastes espacialmente adecuados. Permutar días como si fueran independientes produce
+inferencias incorrectas ante autocorrelación temporal: el diseño de permutación debe
+respetar la hipótesis nula. El laboratorio reporta resúmenes descriptivos, sin valores~$p$.
+
+% ---------------------------------------------------------------------
+\section{Validación espacial y temporal}
+\label{sec:validacion60}
+
+Generalizar a fechas nuevas en regiones observadas es distinto de pronosticar regiones
+nunca vistas. Para lo primero se separan fechas en bloques y se impide que objetivos
+posteriores participen en el ajuste (capítulo~34). Para lo segundo se retienen regiones o
+bloques geográficos completos y se revisa que ninguna característica agregada use sus
+etiquetas. Usar la historia de sensores vecinos al emitir puede ser legítimo; si el objetivo
+es evaluar la ausencia total de una región, su propia historia debe ocultarse
+(ejercicio~60.8). Una validación combinada retiene ambos aspectos y puede requerir zonas
+de separación para reducir la cercanía entre entrenamiento y prueba.
+
+En salud territorial los conteos dependen del tamaño de la población y del proceso de
+notificación. Con datos reales se usan tasas con denominadores válidos o modelos de
+conteo con compensación poblacional, y se consideran el acceso al diagnóstico, las
+revisiones retrospectivas y la heterogeneidad de los registros. Un patrón de proximidad
+no establece un mecanismo causal de propagación.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: AR local frente a STAR}
+\label{sec:lab60}
+
+Se simulan 300 tiempos de~\eqref{eq:star60} en una rejilla $5\times 5$ con contigüidad por borde, pesos
+normalizados por fila, intercepto cero, $\phi = 0.35$, $\theta = 0.5$, innovaciones normales independientes
+de desviación 0.5 y estado inicial cero (semilla 60). Se estiman por MCO, con todos los
+pares ubicación-tiempo de los objetivos 1 a 139, un AR local compartido (ignora a los
+vecinos) y el STAR compartido. Los objetivos 140–199 validan y 200–299 prueban; no se
+reajusta ni se exploran hiperparámetros. Cada objetivo se predice a un paso con el
+estado observado de la fecha anterior: es extrapolación temporal en ubicaciones
+conocidas, no extrapolación a municipios nuevos.
+
+\begin{codigo}[temas\_avanzados.py]
+B = (abs(coords[:, None] - coords[None, :]).sum(2) == 1).astype(float)
+W = B / B.sum(1, keepdims=True)
+X = np.stack([np.ones((T - 1, M)), Y[:-1], Y[:-1] @ W.T], axis=-1)
+\end{codigo}
+
+\begin{salida}
+Modelo      MAE val.   MAE prueba   Moran medio (prueba)
+AR local     0.4157      0.4205          -0.0640
+STAR         0.3942      0.3973          -0.0384
+Persistencia             0.4917
+STAR: c = -0.0020  phi = 0.3587  theta = 0.5128
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap60/fig01_rejilla.pdf}
+  \caption{Observación y predicciones de una fecha retenida (índice 235), con escala
+  de color común para las 25 celdas.}
+  \label{fig:rej60}
+\end{figure}
+
+El STAR recupera los parámetros del simulador y reduce el error de prueba 5.5\,\% respecto
+del AR local; su Moran medio está más cerca del valor esperado bajo permutación
+($-0.0417$), mientras que el AR local deja residuos con dependencia espacial negativa: al
+ignorar a los vecinos, asigna al propio rezago ($\hat\phi = 0.47$) parte de su efecto. La
+figura~\ref{fig:rej60} muestra que ninguna predicción reproduce el detalle de una fecha: la
+innovación de cada celda es impredecible. El resultado es coherente con el mecanismo
+simulado, pero no prueba que las innovaciones sean espacialmente independientes, no
+infiere parámetros de contagios reales ni cuantifica la incertidumbre de estimación.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej60}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue un arreglo de sensores de una serie territorial.
+  \item ¿Por qué la normalización por filas puede romper la simetría?
+  \item ¿Qué cambia si se usa $W\mathbf y_t$ en lugar de $W\mathbf y_{t-1}$?
+  \item Distingue la validación por fechas de la validación por regiones retenidas.
+  \item Explica por qué los conteos territoriales dependen del denominador.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la matriz de pesos de cuatro regiones en cadena.
+  \item \nivel{Básico} Calcula la predicción del ejemplo~\ref{ej:cadena60} con $\phi = 0.2$ y $\theta = 0.3$.
+  \item \nivel{Intermedio} Verifica la condición suficiente de estabilidad con $\phi = 0.4$ y $\theta = 0.5$ y calcula $\rho(A)$
+  para la cadena de cuatro regiones.
+  \item \nivel{Básico} Calcula la esperanza nula del índice de Moran para $N = 100$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{60.2} $(1.6, 2.3, 2.8)^\top$. \textbf{60.3} $0.9<1$; $\rho(A) = 0.9$. \textbf{60.4} $-1/99\approx -0.0101$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula $\theta = 0$ y repite la comparación.
+  \item Compara las adyacencias por borde y por esquina con la validación.
+  \item Evalúa los horizontes 1 a 4 con pronóstico recursivo.
+  \item Diseña una evaluación conjunta de regiones y tiempos no vistos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy60}
+
+Diseña una simulación de sensores urbanos o municipios con dependencia espacial y
+rezagos temporales. Describe la unidad geográfica, la matriz de vecindad, el mecanismo
+de generación, los cortes y el diagnóstico de residuos. Propón una extensión con
+covariables territoriales sin confundir capacidad predictiva con causalidad.

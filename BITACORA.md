@@ -1,5 +1,16 @@
 # Bitácora del proyecto
 
+## v0.24 — 20 dic 2026
+Se escriben los caps. 58–62 (Parte IX, temas avanzados) a partir de la v0.21 del autor, con proyecto integrador y
+rúbrica al final del cap. 62.
+- `codigo/parte9/temas_avanzados.py`: bootstrap estacionario, intervalos conformes con radio constante y escalado,
+  STAR en rejilla 5x5 con índice de Moran, agregación combinable por bloques y artefacto JSON servido en 127.0.0.1.
+- Se reproducen exactamente las cifras del autor en los caps. 58, 59, 60 y 62 (semillas 58, 59, 60 y 62). En el
+  cap. 61 el generador es propio (suma 1 881 606, media 5.2267; el autor reporta 1 890 671 y 5.2519).
+- El artefacto se guarda en `datos/cap62_modelo.json`; el validador también rechaza horizontes distintos de 1.
+- Apéndice I: solucionario de los caps. 58–62 (`codigo/soluciones/soluciones_parte9.py`).
+- Bibliografía: Politis y Romano, Yoon et al., Xu y Xie, Pfeifer y Deutsch, Moran, Zaharia et al., Spark, Sculley et al.
+
 ## v0.23 — 20 dic 2026
 Se escriben los caps. 55–57 (CNN causal, atención y modelos fundacionales) a partir de la v0.21 del autor; la Parte
 VIII queda completa, con proyecto integrador y rúbrica al final del cap. 57.

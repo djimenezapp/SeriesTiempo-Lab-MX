@@ -2,12 +2,12 @@
 
 **Diapositivas por capítulo (1–18, con el diálogo del profesor en las notas):** [`diapositivas/pptx/`](diapositivas/pptx/)
 
-**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.23.pdf`](pdf/Series_de_Tiempo_con_Python_v0.23.pdf)
+**PDF más reciente:** [`pdf/Series_de_Tiempo_con_Python_v0.24.pdf`](pdf/Series_de_Tiempo_con_Python_v0.24.pdf)
 
 *Fundamentos matemáticos, modelos estadísticos, inteligencia artificial y aplicaciones reales* — Colección Ciencia de Datos
 Daniel Jiménez Alcantar
 
-Versión 0.23 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN, Partes I a VIII completas (capítulos 1–57) y solucionarios de los capítulos 1 a 57 (apéndices A–H). Ver `BITACORA.md`.
+Versión 0.24 (manuscrito en desarrollo): índice maestro de 67 capítulos en 10 partes, guía de correspondencia con el programa ESCOM-IPN, Partes I a IX completas (capítulos 1–62) y solucionarios de los capítulos 1 a 62 (apéndices A–I). Ver `BITACORA.md`.
 
 ## Estructura
 
@@ -20,7 +20,7 @@ capitulos/               Un archivo .tex por capítulo
 backmatter/              Bibliografía
 figuras/capNN/           Figuras generadas por los scripts
 codigo/capNN/            Código Python de cada capítulo
-codigo/soluciones/       Ejercicios de programación de los solucionarios (capítulos 1–57)
+codigo/soluciones/       Ejercicios de programación de los solucionarios (capítulos 1–62)
 datos/                   Conjuntos de datos (los *_simulado* son didácticos, no oficiales)
 ```
 
@@ -37,6 +37,8 @@ python parte6/procesamiento_senales.py # resultados de los capítulos 35–43
 python parte7/aprendizaje_automatico.py # resultados de los capítulos 44–50
 python parte8/redes_numpy.py           # capítulos 51–54: MLP, RNN, LSTM y GRU en NumPy
 python parte8/modelos_avanzados.py     # capítulos 55–57: CNN causal, atención y transferencia
+python parte9/temas_avanzados.py       # capítulos 58–62: sintéticos, intervalos, STAR, bloques y servicio
+python parte9/temas_avanzados.py --serve  # servicio local de demostración (127.0.0.1:8765)
 python cap04/cap04_ejemplos.py   # cada capítulo tiene su capNN_ejemplos.py
 ```
 
