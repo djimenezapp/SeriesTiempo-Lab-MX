@@ -98,6 +98,31 @@ puede eliminar transitorios auténticos o depender de la alineación de la rejil
 Haar es sensible a cambios de nivel, y las señales suaves pueden requerir wavelets
 con más momentos nulos.
 
+\subsection{Escala, amplitud y detección de transitorios}
+\label{sec:deteccion43}
+
+Si los errores $\boldsymbol\varepsilon$ son normales independientes con varianza $\sigma^2$ y $W$ es la
+matriz ortonormal de Haar, $\Cov(W\boldsymbol\varepsilon) = W\sigma^2IW^\top = \sigma^2I$: por normalidad, los
+coeficientes siguen siendo independientes. Para $N$ coeficientes normales
+estandarizados y $u > 0$, la cota de la unión y la de Mills dan
+\[
+  \Pr\Bigl\{\max_i|Z_i| > u\Bigr\}\le 2N[1 - \Phi(u)]\le\frac{2Ne^{-u^2/2}}{u\sqrt{2\pi}} .
+\]
+Con $u = \sqrt{2\log N}$ la cota decrece como $1/\sqrt{\log N}$; esto motiva el umbral
+universal para ruido puro, pero no asegura detectar señales débiles. Si $\sigma$ se
+estima con la misma trayectoria, la garantía exacta no se transfiere
+automáticamente.
+
+Un detalle asociado a un bloque de $2^j$ observaciones es proporcional a la diferencia
+entre las sumas de sus dos mitades, dividida entre $\sqrt{2^j}$; un pulso de igual
+amplitud cambia de representación al desplazarlo respecto de los límites del bloque.
+El ejercicio de programación~43.8 contrapone error de reconstrucción y detección:
+con el umbral universal y el pulso desplazado, la tasa de detección es apenas 0.42 en
+50 réplicas; sin umbral es 1, pero el error medio de reconstrucción es mayor. La
+regla evalúa una región conocida del pulso y una de control, no una búsqueda ciega
+de anomalías; el umbral debe reflejar la tarea y evaluarse en réplicas
+independientes.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab43}
@@ -148,6 +173,7 @@ prospectivamente.
   \item Interpreta los parámetros $a$ y $b$ de una wavelet.
   \item ¿Por qué una wavelet de media nula responde poco a una constante?
   \item Explica por qué el truncamiento y el relleno producen efectos de borde.
+  \item Describe una fuga temporal al calcular wavelets globales.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

@@ -60,6 +60,22 @@ $4/3$ y $-4/3$, y la ganancia es $\frac12(16/3 + 16/3 - 0) - 0.5 = 4.8333$. La t
 aprendizaje reduce después la magnitud del nuevo árbol.
 \end{ejemplo}
 
+\subsection{Regularización de hoja y tamaño del conjunto}
+\label{sec:hoja47}
+
+En una hoja fija, la parte que depende del peso es $Gw + \tfrac12(H + \lambda)w^2 + \gamma$.
+Completando cuadrados,
+\[
+  \frac{H + \lambda}{2}\Bigl(w + \frac{G}{H + \lambda}\Bigr)^2 - \frac{G^2}{2(H + \lambda)} + \gamma ,
+\]
+de donde salen el mínimo y la ganancia de una división. Con pérdida cuadrática y
+hessiano unitario, $H$ es el número de casos de la hoja y $G = -\sum r_i$: el peso óptimo es
+$\sum r_i/(n_j + \lambda)$, una contracción de la media residual por $n_j/(n_j + \lambda)$. Con $n_j = 2$,
+residuos $(3, 1)$ y $\lambda = 2$, $w^* = 1$; con $\eta = 0.1$ se suma 0.1 a cada predicción de la hoja.
+El número de etapas y la tasa de aprendizaje interactúan: comparar con etapas fijas no
+identifica el mejor $\eta$ para todos los presupuestos. La aproximación de segundo orden
+es exacta para la pérdida cuadrática, no para cualquier objetivo.
+
 % ---------------------------------------------------------------------
 \section{LightGBM: histogramas y crecimiento por hoja}
 \label{sec:lgbm}

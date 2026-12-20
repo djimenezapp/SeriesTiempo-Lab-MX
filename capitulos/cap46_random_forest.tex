@@ -56,6 +56,21 @@ predicciones con varianza común $\sigma^2$ y correlación $\rho$ entre pares,
 Es una idealización: con $\sigma^2 = 4$, $\rho = 0.2$ y $B = 100$ vale 0.832. Más árboles
 reducen el término no correlacionado, pero no la correlación común ni el sesgo.
 
+\subsection{Ganancia exacta de un corte y límite del promedio}
+\label{sec:corte46}
+
+Si un nodo de tamaño $n = n_L + n_R$ se divide en dos grupos, la descomposición de la suma
+de cuadrados en partes interna y entre grupos da
+\[
+  \mathrm{SSE}_P - \mathrm{SSE}_L - \mathrm{SSE}_R = \frac{n_Ln_R}{n}(\bar y_L - \bar y_R)^2 .
+\]
+Con $n_L = n_R = 2$ y medias 2.5 y 8.5, la reducción es 36. El corte premia la separación
+de medias ponderada por los tamaños, no una relación causal. Con pérdida cuadrática,
+cada hoja predice una media de objetivos de entrenamiento y, por convexidad, el
+promedio de árboles no sale de $[\min_iy_i, \max_iy_i]$. La restricción es estructural y no
+desaparece al añadir árboles: un nuevo régimen puede llevar la demanda muy por
+encima de ese intervalo.
+
 % ---------------------------------------------------------------------
 \section{Hiperparámetros y temporalidad}
 \label{sec:hiper46}
@@ -134,6 +149,28 @@ regla de umbral sobre el rezago uno, lo que hace razonable estudiar árboles; en
 aplicación real se verifica la estabilidad ante niveles no observados.
 
 % ---------------------------------------------------------------------
+\section{Experimento ante un cambio de régimen}
+\label{sec:cambio46}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap46/fig02_cambio.pdf}
+  \caption{MAE a un paso con parámetros congelados: demanda simulada sin ruptura y
+  con un incremento de ocho unidades en la ecuación dinámica desde el índice 650.}
+  \label{fig:cambio46}
+\end{figure}
+
+Entrenados con las mismas fechas hasta la 649, el bosque (profundidad 6, 150
+árboles) y Ridge tienen MAE de 1.6054 y 1.7088 en el escenario base. Con un aumento no
+anunciado desde 650, las predicciones a un paso reciben los rezagos observados del
+régimen nuevo, pero los modelos no se reestiman: sus MAE son 12.3776 y 8.0318. La
+demanda media del nuevo régimen es 45.39, mientras que el bosque no predice más de
+35.89, por debajo del máximo histórico de 39.07. El cambio altera también la
+distribución de los rezagos y la regla no lineal del generador: no equivale a sumar 8
+a cada objetivo. Ridge también se degrada, así que extrapolar linealmente no es
+adaptarse.
+
+% ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej46}
 
@@ -143,6 +180,9 @@ aplicación real se verifica la estabilidad ante niveles no observados.
   \item ¿Por qué el error OOB no sustituye la validación cronológica?
   \item Explica un sesgo de la importancia por impureza.
   \item Explica la limitación de extrapolación de un bosque.
+  \item ¿Qué función minimiza una hoja de regresión con pérdida cuadrática?
+  \item Interpreta el tamaño mínimo de hoja.
+  \item ¿Cuándo puede una permutación romper la dependencia temporal?
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

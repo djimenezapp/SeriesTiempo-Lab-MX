@@ -104,6 +104,30 @@ es una predicción de 150 días desde un origen fijo. Todos los métodos compart
 objetivos y fechas de corte; los resultados de capítulos diferentes son
 ilustrativos, no una selección final global por prueba.
 
+\subsection{Formalización de la disponibilidad y la separación}
+\label{sec:separacion44}
+
+Una fila de origen $o$ y horizonte $h$ tiene como etiqueta $y_{o+h}$. Si el dato se publica $d$
+periodos después, al entrenar en el corte $c$ sólo pueden incluirse las filas con
+\[
+  o + h + d\le c .
+\]
+Además, sus características se reconstruyen con las observaciones disponibles en $o$,
+no con la versión revisada en $c$. Con $h = 3$, $d = 2$ y $c = 500$, el último origen
+admisible es 495: la etiqueta del día 498 se publica en 500. Si la misma demora afecta a
+los predictores endógenos, la observación más reciente en el origen 500 es $y_{498}$. Si el
+protocolo exige precedencia estricta sobre el corte, la desigualdad pasa a ser $<$.
+
+Un procedimiento operativo conserva una tabla de disponibilidad con el instante de
+referencia y el de publicación. Una prueba unitaria puede alterar todas las
+observaciones posteriores al origen y comprobar que $\Phi(\mathcal F_o)$ no cambia; es
+necesario, pero no suficiente: también se auditan las transformaciones ajustadas
+globalmente, la selección de hiperparámetros y las revisiones. Bergmeir
+et~al.~\cite{bergmeir2018} estudian casos autorregresivos con errores no correlacionados
+en los que la validación $K$-fold puede ser válida; el resultado no se extrapola a
+procesos no estacionarios, predictores exógenos futuros o etiquetas superpuestas.
+Este libro adopta un protocolo cronológico que reproduce la operación.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab44}
@@ -169,6 +193,7 @@ exactamente qué información estaba disponible.
   \item Distingue la fecha de un evento y la de su publicación.
   \item ¿Cómo se escala una característica en prueba?
   \item Distingue el protocolo de origen fijo del de un paso con actualización.
+  \item Explica por qué un dato de temperatura futura puede no estar disponible.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

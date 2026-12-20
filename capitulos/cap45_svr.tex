@@ -36,6 +36,22 @@ $X^{\top}X = 2$ y $X^{\top}\mathbf{y} = 4$. Ridge produce $\hat\beta = 4/(2+2) =
 La contracción reduce la sensibilidad a los datos a cambio de sesgo.
 \end{ejemplo}
 
+\subsection{Contracción espectral y colinealidad}
+\label{sec:svd45}
+
+Con la descomposición en valores singulares reducida $X = U\Sigma V^\top$, la estimación Ridge
+centrada es
+\[
+  \hat{\boldsymbol\beta} = V\,\mathrm{diag}\Bigl(\frac{s_j}{s_j^2 + \alpha}\Bigr)U^\top\mathbf y,
+\]
+con $s_j$ los valores singulares. Frente al factor $1/s_j$ de MCO, la razón de contracción
+es $s_j^2/(s_j^2 + \alpha)$: con $\alpha = 1$ y valores singulares 10 y 0.1, las razones son
+$100/101$ y $0.01/1.01$, de modo que se atenúan sobre todo las direcciones poco
+identificadas. Bajo errores homocedásticos, la varianza en cada dirección singular es
+$\sigma^2s_j^2/(s_j^2 + \alpha)^2$, a cambio de sesgo si el coeficiente verdadero no es cero. La
+fórmula depende del diseño transformado: por eso el escalado se ajusta dentro de
+cada bloque. La regularización no da a los coeficientes interpretación causal.
+
 % ---------------------------------------------------------------------
 \section{Regresión de soporte vectorial}
 \label{sec:svr}
@@ -91,6 +107,20 @@ para elegir al ganador, ese bloque se vuelve otra validación. La SVR estándar 
 memoria y cómputo que crecen rápidamente con el número de ejemplos; con datos
 masivos se consideran modelos lineales o aproximaciones del kernel.
 
+\subsection{Selección, incertidumbre y comparación justa}
+\label{sec:seleccion45}
+
+Probar muchos candidatos puede sobreajustar el criterio de validación: Cawley y
+Talbot~\cite{cawley2010} muestran que el criterio muestral tiene variabilidad y que
+optimizarlo produce estimaciones optimistas. En series temporales, la rejilla interna
+se evalúa en ventanas de origen creciente y el bloque externo queda sin consultar
+hasta fijar todo el protocolo. Para comparar dos modelos en fechas comunes, sea
+$d_t = |e_{A,t}| - |e_{B,t}|$: su media estima la diferencia de MAE, pero los $d_t$ pueden estar
+correlacionados (sección~\ref{sec:dm34}), así que una diferencia pequeña no es una
+mejora significativa sin analizar dependencia y variabilidad. Un modelo
+preespecificado, una referencia simple y métricas comunes son preferibles a escoger
+a posteriori el menor error de prueba.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab45}
@@ -132,6 +162,7 @@ estas características, salvo el umbral en 29.
   \item ¿Qué controla $C$ en una SVR?
   \item ¿Qué caracteriza a un vector de soporte?
   \item Explica por qué el escalado debe ajustarse en entrenamiento.
+  \item Describe una dificultad de extrapolación del kernel RBF.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}

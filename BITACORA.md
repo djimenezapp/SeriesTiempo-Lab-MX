@@ -1,5 +1,18 @@
 # Bitácora del proyecto
 
+## v0.21 — 19 dic 2026
+Se integra la v0.21 del autor (491 pp.). Cambian los caps. 43–54; los 51–54 aún no forman parte de este libro.
+- Subsecciones nuevas: 43 (detección y umbral universal), 44 (disponibilidad y separación), 45 (contracción SVD;
+  selección justa), 46 (ganancia de un corte), 47 (regularización de hoja), 48 (rango armónico y eventos),
+  49 (recurrencia, banda, soft-DTW; asignación inductiva y ARI), 50 (ecos, calibración por rangos, eventos).
+- Secciones con figura: 46.6 cambio de régimen (bosque 1.6054→12.3776, Ridge 1.7088→8.0318), 48.7 ruptura no
+  prevista (5.7520; 7.1886 congelado frente a 3.0923 reestimado, exacto al autor) y 50.2.1 detectores y ecos.
+- Caps. 49 y 50: ejercicios reescritos como en el autor (13 cada uno); se conservan los generadores propios, así que
+  sus cifras difieren de las del autor.
+- Apéndice G (`backmatter/solucionario_parte7.tex`) y `codigo/soluciones/soluciones_parte7.py`. Coinciden con el
+  autor 43, 44, 45, 48 y la mayor parte de 46–47 (diferencias pequeñas de scikit-learn 1.9.1).
+- Bibliografía: Bergmeir–Hyndman–Koo, Cawley–Talbot, Cuturi–Blondel.
+
 ## v0.19 — 19 dic 2026
 Se integra la v0.19 del autor (464 pp.). Caps. 1–18 y 43–67 sin cambios; los caps. 19–42 añaden desarrollos y la
 obra suma solucionarios de los caps. 19–42. (No hubo v0.16–v0.18 de este proyecto.)

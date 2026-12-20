@@ -82,3 +82,48 @@ axs[1].set_ylabel("puntuación IF"); axs[1].set_xlabel("índice"); axs[1].legend
 nota(fig, "Umbral: cuantil 0.98 de validación (300–349)")
 fig.tight_layout(); guardar(fig, "cap50", "fig01_anomalias")
 print("ok")
+
+# ------------------------------------------------ v0.21: figuras nuevas 46, 48 y 50
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "soluciones"))
+import soluciones_parte7 as SP
+
+c = SP.cambio46()
+fig, ax = plt.subplots(figsize=(7.0, 2.7))
+pos = np.arange(2)
+for k, (nom, col) in enumerate((("bosque", AZUL), ("ridge", NARANJA))):
+    v = [c["sin ruptura"][nom], c["con ruptura"][nom]]
+    ax.bar(pos + (k - 0.5) * 0.36, v, 0.34, color=col, label="bosque" if nom == "bosque" else "Ridge")
+    for x, h in zip(pos + (k - 0.5) * 0.36, v):
+        ax.text(x, h + 0.2, f"{h:.2f}", ha="center", fontsize=8, color=TEXTO)
+ax.set_xticks(pos); ax.set_xticklabels(["sin ruptura", "incremento +8"]); ax.set_ylabel("MAE (un paso)")
+ax.legend(fontsize=8, loc="upper left")
+nota(fig, "Parámetros congelados con datos hasta el índice 649")
+fig.tight_layout(); guardar(fig, "cap46", "fig02_cambio")
+
+r = SP.ruptura48()
+t = r["t"]
+fig, ax = plt.subplots(figsize=(7.0, 2.9))
+ax.plot(t[460:], r["y2"][460:], color=CLARO, lw=1.0, label="observado con ruptura")
+ax.plot(t[520:], r["p1"][520:], color=AZUL, lw=1.4, label="origen 519")
+ax.plot(t[580:], r["p2"][580:], color=NARANJA, lw=1.4, label="origen 579")
+ax.axvline(550, color=TEXTO2, ls=":", lw=0.9); ax.text(551, ax.get_ylim()[1] * 0.98, "ruptura no anunciada",
+                                                        fontsize=7.5, color=TEXTO2, va="top")
+ax.set_xlabel("día"); ax.set_ylabel("demanda"); ax.legend(fontsize=8, loc="lower left", ncol=3)
+nota(fig, "Salto de 8 desde el día 550 y evento de 10 en el 570; semilla 48")
+fig.tight_layout(); guardar(fig, "cap48", "fig02_ruptura")
+
+d = SP.detectores50()
+idx, rr, test = d["idx"], d["r"], d["test"]
+u = d["res"]["absoluto"]["umbral"]
+fig, ax = plt.subplots(figsize=(7.0, 2.9))
+ax.plot(idx[test], np.abs(rr[test]), color=AZUL, lw=0.9, label="residuo absoluto")
+ax.axhline(u, color=TEXTO2, ls="--", lw=0.9, label="umbral previo")
+v = d["verdad"][idx]
+ax.plot(idx[test & v], np.abs(rr[test & v]), "o", color=AQUA, ms=4, label="anomalías reales")
+al = d["res"]["absoluto"]["alarmas"]
+fa = [a for a in al if not d["verdad"][a]]
+ax.plot(fa, np.abs(rr[np.isin(idx, fa)]), "x", color=NARANJA, ms=6, label="falsas alarmas")
+ax.set_xlabel("índice temporal"); ax.set_ylabel("puntuación"); ax.legend(fontsize=8, ncol=2, loc="upper left")
+nota(fig, "Residuo estacional de rezago 24; umbral: cuantil 0.98 de validación")
+fig.tight_layout(); guardar(fig, "cap50", "fig02_ecos")
+print("ok v0.21")

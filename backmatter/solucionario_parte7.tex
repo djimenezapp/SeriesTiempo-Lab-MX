@@ -1,0 +1,371 @@
+% =====================================================================
+%  Solucionario de los capítulos 43–50
+% =====================================================================
+\chapter{Solucionario de los capítulos 43 a 50}
+\label{sol:parte7}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios del capítulo 43 (Parte VI) y de la Parte VII
+(capítulos 44 a 50). El programa \texttt{soluciones\_parte7.py}, en la carpeta
+\texttt{codigo/soluciones}, reproduce las cifras. Los datos son sintéticos y los
+tiempos de ejecución, orientativos. Se distinguen los pronósticos a un paso
+actualizados de los de origen fijo, y ninguna selección consulta las etiquetas de
+prueba.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 43. Transformada wavelet}
+\addcontentsline{toc}{section}{Soluciones del capítulo 43}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La CWT evalúa la correlación con traslaciones y escalas continuas; la DWT usa una
+rejilla discreta, normalmente diádica, con un banco de filtros.
+\item[\textbf{P2.}] $a$ controla la escala y $b$ la traslación; con $|a|$ mayor, el patrón se dilata y
+representa variaciones más lentas.
+\item[\textbf{P3.}] Una constante por una wavelet de integral cero da producto interno cero sobre el
+soporte completo; en bordes o ventanas truncadas puede no cancelarse.
+\item[\textbf{P4.}] Las extensiones (cero, reflexión, periodicidad) cambian lo que ven los filtros en
+los extremos: los coeficientes pueden representar la extensión y no la señal.
+\item[\textbf{P5.}] Reconstruir el día $t$ con coeficientes de bloques que incluyen $t + 1$ usa información
+posterior; en pronóstico, las ventanas terminan en el origen.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{43.1}] $a = 12/\sqrt2$ y $d = 4/\sqrt2$.
+\item[\textbf{43.2}] $(a + d)/\sqrt2 = 8$ y $(a - d)/\sqrt2 = 4$.
+\item[\textbf{43.3}] $8^2 + 4^2 = 80 = 72 + 8 = a^2 + d^2$.
+\item[\textbf{43.4}] 32 detalles y 32 coeficientes de aproximación.
+\item[\textbf{43.5}] Duro: $-3$, porque $|-3| > 2$; suave: $-(3 - 2) = -1$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{43.6}] Con la semilla 43 y el mismo ruido, mover el pulso de 400--415 a 403--418 deja el RMSE
+crudo en 0.6901, pero tras Haar de cinco niveles pasa de 0.1560 a 0.2053, y la altura
+media reconstruida sobre el pulso (respecto del nivel $-1$) baja de 1.0529 a 0.6944, con
+altura real 1.5: la Haar diezmada no es invariante a traslaciones.
+\item[\textbf{43.7}] Con el pulso alineado, $J = 2$ y $J = 5$ dan RMSE de 0.3200 y 0.1560, y alturas medias de
+1.5035 y 1.0529: el menor error global no conserva necesariamente el evento.
+\item[\textbf{43.8}] Regla previa: el pulso se detecta si su altura media reconstruida alcanza 0.75 en su
+bloque conocido de 16 fechas; la misma regla se aplica a un bloque de control sin
+pulso. Con 50 semillas (43130 a 43179) y factores de umbral 0, 0.5, 1 y 1.5, las tasas de
+detección son 1, 0.94, 0.42 y 0.08, y los RMSE medios, 0.7008, 0.2088, 0.2206 y 0.2415
+(sección~\ref{sec:deteccion43}). No hubo falsas alarmas en el control, lo que no prueba
+una tasa poblacional cero.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 44. Ingeniería de características temporales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 44}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Origen $o$: último instante con información; horizonte $h$: distancia al objetivo;
+etiqueta $y_{o+h}$, observada después.
+\item[\textbf{P2.}] Una ventana centrada incluye muestras posteriores al origen: vale para describir,
+no para un predictor causal.
+\item[\textbf{P3.}] La fecha del evento es cuando ocurre; la de publicación, cuando el valor está
+disponible. Con revisiones se usa la versión vigente en cada origen.
+\item[\textbf{P4.}] Con la media y la desviación del entrenamiento, congeladas para validación y
+prueba; nunca ajustadas sobre el bloque futuro.
+\item[\textbf{P5.}] El origen fijo predice todos los horizontes con su información; el de un paso recibe
+cada valor observado antes del siguiente origen.
+\item[\textbf{P6.}] La temperatura medida en el futuro no se conoce al emitir el pronóstico: se usa la
+previsión meteorológica disponible o escenarios.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{44.1}] Rezago 1: 8; rezago 3: 4.
+\item[\textbf{44.2}] $(4 + 6 + 8)/3 = 6$, sin usar el objetivo 10.
+\item[\textbf{44.3}] $\sin 2\pi = 0$ y $\cos 2\pi = 1$.
+\item[\textbf{44.4}] Pares $(\Phi(\mathcal F_o), y_{o+3})$; el último origen de entrenamiento se fija según la disponibilidad
+de la etiqueta (sección~\ref{sec:separacion44}).
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{44.5}] Ridge completo frente a Ridge sin seno, coseno e indicador de evento: MAE de
+validación 1.3662 y 1.6781; tras reestimar, MAE de prueba 1.7088 y 2.1381. Es una
+ablación predefinida, no un efecto causal del calendario.
+\item[\textbf{44.6}] Con cinco energías medias de detalle Haar de $y_{t-32:t-1}$ y fechas desde el índice 32, el
+MAE de validación de Ridge es 1.3637 sin ellas y 1.3636 con ellas: una ganancia
+insignificante. El script comprueba que alterar los datos desde $t$ no cambia los
+detalles de la fila $t$.
+\item[\textbf{44.7}] Con horizonte 3 y retraso 2, en el corte 500 el último origen entrenable es 495
+(etiqueta 498, publicada en 500); en el corte 650, el origen 645 (etiqueta 648). Si el
+predictor tiene la misma demora, en el origen 500 sólo se conoce hasta 498.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 45. Regresión y máquinas de soporte vectorial}
+\addcontentsline{toc}{section}{Soluciones del capítulo 45}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Ridge minimiza la suma de cuadrados más $\alpha\lVert\boldsymbol\beta\rVert_2^2$, sin penalizar el intercepto,
+y contrae; Lasso usa la norma uno y puede anular coeficientes. Ambos dependen de la
+escala.
+\item[\textbf{P2.}] Pondera el costo de los errores fuera del tubo frente a la regularización de $\mathbf w$.
+\item[\textbf{P3.}] Tiene coeficiente dual no nulo e interviene en la suma que define el estimador.
+\item[\textbf{P4.}] Media, varianza y demás transformaciones aprendidas con la prueba comunican
+información futura; se ajustan dentro de cada corte.
+\item[\textbf{P5.}] Lejos del entrenamiento los kernels RBF tienden a cero y la predicción tiende al
+intercepto en vez de continuar una pendiente.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{45.1}] $\hat\beta = 10/(5 + 5) = 1$.
+\item[\textbf{45.2}] $\max(0, 2 - 0.5) = 1.5$.
+\item[\textbf{45.3}] $\max(0, 0.2 - 0.5) = 0$.
+\item[\textbf{45.4}] $e^{-1}\approx 0.3679$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{45.5}] Ridge, SVR lineal y SVR RBF con $C = 10$ y $\epsilon = 0.2$, con el escalado dentro de la
+tubería: MAE de validación 1.3662, 1.3811 y 1.4693.
+\item[\textbf{45.6}] En la SVR RBF con $C = 10$, $\epsilon = 0.1$, 0.2, 0.5 y 1 dan 471, 454, 395 y 302 soportes, y MAE de
+validación de 1.4882, 1.4693, 1.4535 y 1.4446. Al ensanchar el tubo hay menos soportes
+en esta realización, no de forma garantizada.
+\item[\textbf{45.7}] Evaluando $C\in\{1, 10, 30\}$ con $\epsilon = 0.2$ en cuatro bloques de 50 etiquetas desde los
+índices 350, 400, 450 y 500, reajustando cada vez con la historia previa y sin consultar
+la prueba: MAE medios de 1.6886, 1.5006 y 1.5817. Se elige $C = 10$
+(sección~\ref{sec:seleccion45}).
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 46. Random Forest}
+\addcontentsline{toc}{section}{Soluciones del capítulo 46}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] \emph{Bagging} cambia los casos por remuestreo; la selección aleatoria de
+características cambia qué predictores pueden dividir cada nodo.
+\item[\textbf{P2.}] Los árboles OOB de una fila pueden haberse ajustado con filas posteriores, y las
+ventanas superpuestas hacen que OOB no replique un pronóstico futuro.
+\item[\textbf{P3.}] Los predictores con muchos puntos de corte tienen más oportunidades de reducir
+impureza, y la correlación reparte la importancia; no equivale a causalidad.
+\item[\textbf{P4.}] La predicción es una combinación convexa de objetivos históricos y no sale de su
+rango (sección~\ref{sec:corte46}).
+\item[\textbf{P5.}] Minimizar $\sum_i(y_i - a)^2$, cuya derivada es $2na - 2\sum_iy_i$: la media.
+\item[\textbf{P6.}] Es el mínimo de casos por hoja; valores altos reducen la complejidad local y pueden
+suavizar de más.
+\item[\textbf{P7.}] Permutar un rezago aislado respecto de la media móvil y el día de la semana crea
+combinaciones imposibles; las ablaciones por grupos se interpretan distinto.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{46.1}] $(4 + 6 + 8)/3 = 6$.
+\item[\textbf{46.2}] $4 + 0 + 4 = 8$.
+\item[\textbf{46.3}] $0.1 + (1 - 0.1)/10 = 0.19$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{46.4}] Bosque de profundidad 6 (semilla 46, un hilo): con 150 y 300 árboles, MAE de validación
+1.4945 y 1.4923, con unos 0.12 y 0.24 segundos de ajuste en este equipo. Los tiempos son
+orientativos.
+\item[\textbf{46.5}] Quitando los rezagos 7 y 14, pero conservando los resúmenes semanales y el
+calendario, el MAE de validación pasa de 1.4945 a 1.4865: la ablación es parcial y no
+elimina toda la información semanal.
+\item[\textbf{46.6}] Entrenando hasta 649 con parámetros congelados y un incremento de 8 en la ecuación
+dinámica desde 650 (sección~\ref{sec:cambio46}): MAE del bosque 1.6054 sin ruptura y
+12.3776 con ella; Ridge, 1.7088 y 8.0318. La demanda media del nuevo régimen es 45.39 y
+el bosque no supera 35.89. Ambos reciben los rezagos reales; antes de generalizar se
+repite con otras semillas.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 47. XGBoost y LightGBM}
+\addcontentsline{toc}{section}{Soluciones del capítulo 47}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] \emph{Bagging} promedia estimadores aleatorizados; \emph{boosting} los añade en
+secuencia para reducir la pérdida de la suma.
+\item[\textbf{P2.}] Limita la complejidad del árbol y el número de regiones; muchas hojas aumentan la
+varianza y el costo.
+\item[\textbf{P3.}] Los histogramas agrupan valores en bins; GOSS selecciona ejemplos por magnitud del
+gradiente y repondera los de gradiente pequeño. EFB agrupa características
+mutuamente excluyentes para reducir la dimensión en datos dispersos.
+\item[\textbf{P4.}] Detenerse con la pérdida de prueba usa sus etiquetas para elegir el modelo y la
+convierte en validación.
+\item[\textbf{P5.}] No: HistGradientBoosting es una implementación de scikit-learn; LightGBM tiene
+estrategias propias que no se reproducen sólo por usar bins.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{47.1}] Con $\ell = \frac12(y - F)^2$, $-\partial\ell/\partial F = y - F$.
+\item[\textbf{47.2}] Residuo 2; incremento $0.1(2) = 0.2$ y predicción 3.2.
+\item[\textbf{47.3}] $w^* = -G/(H + \lambda) = 6/4 = 1.5$.
+\item[\textbf{47.4}] Con $G_L = -4$, $G_R = 4$, $H_L = H_R = 2$ y $\lambda = 1$: $\frac12(16/3 + 16/3 - 0) = 16/3$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{47.5}] Con 120 etapas y $\eta = 0.03$ y 0.1, GB de profundidad 2 obtiene MAE de validación 1.4043 y
+1.3844; HistGB de 7 hojas, 1.4004 y 1.4129. No es una comparación de XGBoost con
+LightGBM ni una tasa óptima para otros presupuestos (sección~\ref{sec:hoja47}).
+\item[\textbf{47.6}] Separando los últimos 100 objetivos del entrenamiento como bloque interno, la
+parada temprana elige 208 etapas con $\eta = 0.05$; reajustado con todo el entrenamiento,
+el MAE de validación es 1.3596. En este equipo están instaladas XGBoost 3.4.1 y
+LightGBM 4.7.0; sus resultados del capítulo se reportan con esas versiones.
+\item[\textbf{47.7}] Con 800, 1600 y 3200 días, corte cronológico del 60\,\%, 60 etapas y un hilo, la mediana de
+tres ajustes es 0.031, 0.054 y 0.102 s para GB y 0.034, 0.037 y 0.037 s para HistGB; las
+matrices ocupan 37\,680, 76\,080 y 152\,880 bytes. No se usa la prueba para elegir el tamaño;
+la memoria pico requiere medir el proceso.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 48. Prophet y modelos aditivos}
+\addcontentsline{toc}{section}{Soluciones del capítulo 48}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $y_t = g(t) + s(t) + e(t) + \varepsilon_t$: tendencia, estacionalidad, eventos y residuo.
+\item[\textbf{P2.}] Una bisagra continua cambia la pendiente; un salto cambia el nivel de inmediato y
+requiere un indicador de cambio de nivel.
+\item[\textbf{P3.}] Penalizar reduce la magnitud de los cambios de pendiente y limita la variabilidad
+de la tendencia; L1 puede anularlos y la cuadrática los contrae.
+\item[\textbf{P4.}] Elegirlos con la prueba transmite conocimiento de eventos y tendencias futuras;
+se definen con los datos disponibles en cada origen.
+\item[\textbf{P5.}] No: es una regresión penalizada sobre bisagras en NumPy; Prophet tiene su propio
+ajuste, regularización y modelo de incertidumbre.
+\item[\textbf{P6.}] En el aditivo se suman niveles; en el multiplicativo un efecto es proporcional a otro
+componente, y esa escala relativa debe justificarse.
+\item[\textbf{P7.}] El origen fijo emite todo el bloque futuro de una vez; la predicción a un paso
+actualiza los rezagos conforme llegan las mediciones.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{48.1}] 0 para $t = 6$ y 4 para $t = 14$.
+\item[\textbf{48.2}] Pendiente 0.8 antes de 40 (en el tramo 20--40) y 0.6 después.
+\item[\textbf{48.3}] Ocho (cuatro senos y cuatro cosenos), aunque en una rejilla diaria semanal sólo seis
+son independientes (sección~\ref{sec:rango48}).
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{48.4}] Con $K = 1, 2, 3$ y penalización 0.1, 1 y 10, origen 399 y validación 400--519, los mínimos
+por orden son 1.4873, 1.4880 y 1.4902, todos con 0.1. Se elige $K = 1$ y 0.1 y, reestimado
+con 520 observaciones, el MAE de las 120 fechas de prueba es 1.3023.
+\item[\textbf{48.5}] Los festivos se codifican como indicadores conocidos de antemano a partir del
+calendario oficial publicado (fechas fijas y móviles), con efectos que pueden
+extenderse a días vecinos; se añaden igual en entrenamiento y pronóstico, sin
+definirlos a partir de picos observados en la prueba. En Prophet entran con
+\texttt{add\_country\_holidays} o con una tabla propia de eventos; en este capítulo,
+Prophet~1.6 con el evento conocido elige \texttt{changepoint\_prior\_scale} 0.5 y obtiene
+MAE de prueba 1.2248.
+\item[\textbf{48.6}] Congelando $K = 1$ y 0.1 y añadiendo ocho unidades desde el índice 550 y un evento de
+diez en el 570, no conocidos de antemano: desde el origen 519, MAE de 1.3023 sin cambio
+y 5.7520 con cambio; en los objetivos 580--639, 7.1886 congelado y 3.0923 reestimando
+hasta 579 (sección~\ref{sec:ruptura48}). La diferencia refleja información nueva, no
+superioridad en un origen común.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 49. Clustering de series de tiempo y DTW}
+\addcontentsline{toc}{section}{Soluciones del capítulo 49}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El costo final suma el costo local y un prefijo que termina en uno de tres
+predecesores; un prefijo no óptimo podría sustituirse por otro más barato. Se aplica
+inducción sobre $i + j$ (sección~\ref{sec:recurrencia49}).
+\item[\textbf{P2.}] Con longitudes iguales sólo queda la diagonal y DTW coincide con la euclidiana; con
+longitudes distintas el extremo puede quedar fuera de la banda.
+\item[\textbf{P3.}] Cuando el nivel, la amplitud o la duración tienen significado operativo (carga
+eléctrica, gravedad de un episodio). Normalizar conviene si sólo interesa la forma, y
+nunca con observaciones futuras.
+\item[\textbf{P4.}] Dos secuencias distintas pueden tener costo cero (ejercicio 49.2): falla la identidad
+de los indiscernibles y, en general, la desigualdad triangular.
+\item[\textbf{P5.}] Para pacientes o sensores distintos se reservan unidades completas; para ventanas
+del mismo sensor, cortes cronológicos que separen observaciones solapadas. Los
+medoides se ajustan sólo con el bloque de entrenamiento.
+\item[\textbf{P6.}] El costo de los medoides mide la disimilitud interna en una escala concreta; el ARI
+compara etiquetas con una referencia externa corrigiendo por azar, y sólo existe aquí
+porque la simulación conoce las clases.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{49.1}] Filas acumuladas $(0, 4, 5)$ y $(1, 1, 1)$: costo final 1 y distancia 1.
+\item[\textbf{49.2}] Euclidiana 1; DTW 0 por el camino $(1,1), (1,2), (2,3), (3,3)$: el orden del patrón coincide
+aunque la duración no.
+\item[\textbf{49.3}] Sumas por fila 7, 5 y 8: el medoide es la segunda serie y el costo mínimo, 5.
+\item[\textbf{49.4}] Tiempo $O(n(2w + 1))$; para el costo final bastan dos filas de $O(\min(n, 2w + 1))$ valores, y
+reconstruir el camino exige guardar los predecesores.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{49.5}] Con 12 curvas por semilla (seis por familia, semillas 49, 50 y 51), DTW libre logra
+ARI 1 en las tres; la euclidiana obtiene $-0.07$, $-0.04$ y 0.18, y la banda 3, 0.18, 0.66 y
+0.66: los desplazamientos del pico superan los tres pasos de la banda. Con la semilla
+49 los costos son 17.69 (euclidiana), 5.55 (DTW) y 10.70 (banda 3), pero son funciones
+objetivo distintas y sus magnitudes no se comparan.
+\item[\textbf{49.6}] Multiplicando cada curva por un factor entre 0.5 y 3 y sumando un nivel entre $-2$ y 2,
+independientes de la familia (semilla 49), sin normalizar el ARI es $-0.07$ (euclidiana) y
+$-0.10$ (DTW); tras normalizar cada curva, la euclidiana sigue en $-0.10$ y DTW llega a 1.
+Eliminar nivel y amplitud ayuda aquí porque son ruido por construcción, no en
+general.
+\item[\textbf{49.7}] Con ocho curvas de entrenamiento (cuatro por familia) y cuatro retenidas (dos por
+familia), fijadas de antemano, se ajustan medoides con DTW y se asignan las retenidas
+por distancia mínima: ARI 1 con las tres semillas. Con sólo cuatro curvas de prueba,
+la evidencia es muy limitada.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 50. Detección de anomalías}
+\addcontentsline{toc}{section}{Soluciones del capítulo 50}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Puntual: un valor extremo; contextual: un valor inusual dadas sus condiciones,
+aunque sea común globalmente; colectiva: un patrón conjunto anormal, con valores
+individuales plausibles.
+\item[\textbf{P2.}] Inicio del evento, instante de la alarma, tolerancia fijada, emparejamiento uno a uno
+y tratamiento de los eventos no detectados; la demora es $t_{\text{alarma}} - t_{\text{inicio}}$.
+\item[\textbf{P3.}] El umbral aprovecharía el conocimiento de eventos futuros e inflaría la evaluación;
+se fija con entrenamiento y calibración, y las etiquetas de prueba sólo dan métricas.
+\item[\textbf{P4.}] Si sólo las elevaciones son relevantes y hay una justificación física: evita el eco
+negativo del pulso, pero no detecta perturbaciones negativas.
+\item[\textbf{P5.}] Los árboles producen puntuaciones discretizadas que se saturan en los extremos;
+$>$ y $\ge$ difieren si hay empates. La regla se define antes de evaluar.
+\item[\textbf{P6.}] Calibrar con la historia de sensores, controlar disponibilidad y deriva, registrar
+hora, puntuación y motivo, y priorizar la revisión humana; validar falsas alarmas,
+duración, demora y eventos perdidos. Una alarma no es una decisión clínica.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{50.1}] $2(0.5)(0.75)/(0.5 + 0.75) = 0.6$.
+\item[\textbf{50.2}] Precisión $4/12 = 1/3$ y sensibilidad 1; también se informa el número de falsas
+alarmas.
+\item[\textbf{50.3}] El pulso $+A$ en $\tau$ entra con signo positivo en $r_\tau$ y negativo en $r_{\tau+24}$
+(sección~\ref{sec:ecos50}).
+\item[\textbf{50.4}] $k = \lceil 50(0.98)\rceil = 49$: bajo intercambiabilidad y sin empates, el máximo calibrado cubre
+49 de 50 rangos posibles; las series dependientes no cumplen automáticamente esas
+hipótesis.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{50.5}] Con la serie del laboratorio (semilla 50) y el cuantil 0.98 de validación, $(TP, FP, FN)$ es
+$(10, 15, 0)$ para Isolation Forest, $(10, 17, 0)$ para el residuo absoluto y $(4, 9, 6)$ para el
+positivo; los F1, 0.5714, 0.5405 y 0.3478. Los umbrales (0.5865 en la escala de IF y 1.9527
+en la de residuos) no son comparables entre sí.
+\item[\textbf{50.6}] Con las semillas 50, 51 y 52, el F1 de IF es 0.5714, 0.4444 y 0.6452, y el del residuo
+absoluto, 0.5405, 0.6087 y 0.6452. El orden de los detectores cambia con la semilla, que
+altera a la vez la señal y el azar del bosque.
+\item[\textbf{50.7}] IF y el residuo absoluto alarman en los cuatro ecos de los picos (396, 425, 457 y 490) y en
+las seis horas del eco de la caída (464--469). El residuo positivo no produce los ecos de
+los picos, pero sí el eco positivo de la caída (sección~\ref{sec:detectores50}). La figura
+del capítulo permite reconocer la causa sin ajustar el umbral a posteriori.
+\solpfin

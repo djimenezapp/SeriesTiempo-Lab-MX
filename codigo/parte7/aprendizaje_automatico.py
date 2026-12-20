@@ -30,8 +30,11 @@ def rmse(y, p):
 NOMBRES = ["lag1", "lag2", "lag7", "lag14", "media7", "DE7", "seno7", "coseno7", "evento"]
 
 
-def demanda(n=800, semilla=44):
-    """Demanda diaria: AR(1) alrededor de 25, ciclo semanal, evento cada 31 días y umbral en 29."""
+def demanda(n=800, semilla=44, salto=0.0, desde=650):
+    """Demanda diaria: AR(1) alrededor de 25, ciclo semanal, evento cada 31 días y umbral en 29.
+
+    `salto` suma una constante a la ecuación dinámica desde el índice `desde` (cap. 46).
+    """
     rng = np.random.default_rng(semilla)
     t = np.arange(n)
     evento = (t % 31 == 0).astype(float)
@@ -39,7 +42,7 @@ def demanda(n=800, semilla=44):
     y = np.empty(n); y[0] = 25.0
     for i in range(1, n):
         y[i] = (25 * (1 - 0.45) + 0.45 * y[i - 1] + 5 * np.sin(2 * np.pi * i / 7)
-                + 4 * evento[i] + 3 * (y[i - 1] > 29) + e[i - 1])
+                + 4 * evento[i] + 3 * (y[i - 1] > 29) + salto * (i >= desde) + e[i - 1])
     return y, evento
 
 
@@ -155,18 +158,20 @@ def serie48(n=640, semilla=48):
     return t, y, evento
 
 
-def diseno48(t, nodos, evento):
+def diseno48(t, nodos, evento, K=1):
     """Tiempo en centenas de días: así la penalización de las bisagras tiene escala útil."""
     u = t / 100
     cols = [np.ones(len(t)), u] + [np.maximum(u - k / 100, 0) for k in nodos]
-    cols += [np.sin(2 * np.pi * t / 7), np.cos(2 * np.pi * t / 7), evento]
+    for k in range(1, K + 1):
+        cols += [np.sin(2 * np.pi * k * t / 7), np.cos(2 * np.pi * k * t / 7)]
+    cols += [evento]
     return np.column_stack(cols)
 
 
-def aditivo48(t, y, evento, fin, pen):
+def aditivo48(t, y, evento, fin, pen, K=1):
     """Regresión aditiva con bisagras cada 50 días dentro del entrenamiento [0, fin)."""
     nodos = np.arange(50, fin - 49, 50)
-    A = diseno48(t, nodos, evento)
+    A = diseno48(t, nodos, evento, K)
     reg = np.zeros(A.shape[1]); reg[2:2 + len(nodos)] = pen   # sólo bisagras
     b = np.linalg.solve(A[:fin].T @ A[:fin] + np.diag(reg), A[:fin].T @ y[:fin])
     return A @ b

@@ -41,6 +41,31 @@ Si hay 4 eventos reales y se emiten 6 alarmas, 3 correctas, entonces $TP = 3$,
 $FP = 3$ y $FN = 1$. La precisión es $3/6 = 0.5$ y la sensibilidad $3/4 = 0.75$.
 \end{ejemplo}
 
+\subsection{Calibración, ecos y decisiones por evento}
+\label{sec:ecos50}
+
+Para un predictor estacional $\hat y_{t\mid t-1} = y_{t-P}$, descompón $y_t = x_t + a_t$ en señal ordinaria
+y perturbación. Entonces
+\[
+  r_t = x_t - x_{t-P} + a_t - a_{t-P},
+\]
+y un pulso $a_\tau = A$ aporta $+A$ al residuo en $\tau$ y $-A$ en $\tau + P$: con magnitud absoluta, ambos
+pueden superar un umbral fijo aunque haya un solo evento. Una puntuación unilateral
+evita el eco si los eventos de interés son sólo positivos, pero por diseño no detecta
+descensos. No es válido silenciar después una alarma porque ya se conoce la etiqueta.
+
+Si se calibran puntuaciones $s_{(1)}\le\dots\le s_{(m)}$ de un conjunto independiente del
+entrenamiento, sin empates y bajo intercambiabilidad con una puntuación nueva, la
+probabilidad de que ésta quede por debajo de $s_{(k)}$ es $k/(m + 1)$, porque los $m + 1$
+rangos son equiprobables. Se toma $k = \lceil(m + 1)(1 - \alpha)\rceil$, con umbral infinito si $k > m$.
+La dependencia, los cambios de régimen y los empates exigen cautela: el argumento
+no garantiza la tasa temporal de alarmas.
+
+Al evaluar eventos se declaran duración, tolerancia y asignación uno a uno entre
+alarmas y eventos; se cuentan las falsas alarmas por unidad de tiempo y las demoras
+desde el comienzo, incluidos los eventos no detectados. El umbral y la ventana de
+asociación se fijan antes de inspeccionar la prueba.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible}
 \label{sec:lab50}
@@ -81,24 +106,60 @@ Isolation Forest caen exactamente 24 horas después de una anomalía. Es un
 excluya los puntos marcados) reduciría esas falsas alarmas. Con 50 horas de
 validación, el cuantil 0.98 depende de uno o dos valores, y el umbral es inestable.
 
+\subsection{Comparación de detectores y ecos}
+\label{sec:detectores50}
+
+Con los mismos cortes y el mismo cuantil, se compara Isolation Forest con el residuo
+absoluto y con el residuo positivo. En la prueba, IF y el residuo absoluto detectan las
+diez observaciones anómalas (cuatro picos y la caída de seis horas), con 15 y 17 falsas
+alarmas; entre ellas están los cuatro ecos de los picos (índices 396, 425, 457 y 490) y
+el eco de la caída (464--469). El detector positivo elimina los ecos de los picos, pero
+sólo encuentra los cuatro picos, no la caída, y conserva el eco positivo de ésta:
+cuatro detecciones y nueve falsas alarmas. Ninguno garantiza una tasa futura de
+falsos positivos.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap50/fig02_ecos.pdf}
+  \caption{Anomalías sintéticas y ecos del residuo absoluto estacional; las cruces
+  son falsas alarmas.}
+  \label{fig:ecos50}
+\end{figure}
+
 % ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej50}
 
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define anomalía puntual, contextual y colectiva.
+  \item ¿Qué información se requiere para medir la demora de una alarma?
+  \item ¿Por qué no es válido calibrar el umbral con las etiquetas de prueba?
+  \item Explica cuándo convendría un umbral unilateral.
+  \item Discute los empates de puntuación de Isolation Forest.
+  \item Diseña una alarma de calidad del aire con revisión humana.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
 \begin{ejercicios}
   \item \nivel{Básico} Calcula el F1 para precisión 0.5 y sensibilidad 0.75.
-  \item \nivel{Intermedio} Sustituye el residuo estacional por uno con la mediana
-  de las últimas cuatro semanas y compara la precisión.
-  \item \nivel{Intermedio} Diseña una alarma de calidad del aire con revisión humana
-  y registro de falsos positivos.
-  \item \nivel{Intermedio} Identifica una fuente de fuga de información y propón
-  cómo evitarla.
-  \item \nivel{Básico} Repite el experimento con otra semilla y documenta la
-  variabilidad.
+  \item \nivel{Básico} Con $TP = 4$, $FP = 8$ y $FN = 0$, calcula precisión y
+  sensibilidad.
+  \item \nivel{Intermedio} Deduce el eco de un pulso con rezago estacional 24.
+  \item \nivel{Básico} Calcula el rango de calibración para $m = 49$ y $\alpha = 0.02$.
 \end{ejercicios}
 
 \subsection*{Resultados de autocontrol}
-{\small \textbf{50.1} $2(0.5)(0.75)/1.25 = 0.6$.\par}
+{\small \textbf{50.1} $2(0.5)(0.75)/1.25 = 0.6$. \textbf{50.2} $1/3$ y 1.
+\textbf{50.3} $+A$ en $\tau$ y $-A$ en $\tau + 24$. \textbf{50.4} $k = 49$.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara Isolation Forest, el residuo absoluto y el positivo con el cuantil
+  0.98.
+  \item Repite IF y el residuo absoluto con tres semillas.
+  \item Cuenta los ecos 24 pasos después de las anomalías con cada detector.
+\end{ejercicios}
 
 % ---------------------------------------------------------------------
 \section{Proyecto integrador de la Parte VII}

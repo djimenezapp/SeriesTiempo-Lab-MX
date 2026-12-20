@@ -34,6 +34,40 @@ pierde la distinción entre duraciones; en un problema clínico esa duración po
 ser lo relevante.
 \end{ejemplo}
 
+\subsection{Recurrencia, alineación y restricciones}
+\label{sec:recurrencia49}
+
+Un camino admisible parte de $(1, 1)$, termina en $(n, m)$ y sólo avanza con $(1, 0)$, $(0, 1)$ o
+$(1, 1)$. Sea $C(\pi) = \sum_{(i,j)\in\pi}(a_i - b_j)^2$. Toda ruta óptima a $(i, j)$ termina en uno de esos tres
+predecesores y, si su prefijo no fuera óptimo, reemplazarlo reduciría el costo; por
+inducción sobre $i + j$, la recurrencia da $D_{ij} = \min_\pi C(\pi)$, no una heurística.
+
+Con una banda $|i - j|\le w$, las celdas exteriores reciben costo infinito: para longitudes
+iguales hay a lo sumo $n(2w + 1)$ celdas y, si sólo interesa el costo final, bastan dos
+filas. Una banda cero con $n = m$ obliga al camino diagonal y recupera la distancia
+euclidiana; con longitudes distintas, una banda demasiado estrecha impide llegar al
+extremo. Que dos series distintas tengan costo cero muestra que DTW no separa todas
+las secuencias.
+
+El mínimo no es diferenciable en todos los puntos. Cuturi y Blondel~\cite{cuturi2017}
+lo sustituyen por $\mathrm{softmin}_\gamma(\mathbf u) = -\gamma\log\sum_ke^{-u_k/\gamma}$, $\gamma > 0$. Si $u^* = \min_ku_k$,
+\[
+  u^* - \gamma\log K\le\mathrm{softmin}_\gamma(\mathbf u)\le u^* ,
+\]
+lo que se obtiene factorizando $e^{-u^*/\gamma}$: la suma restante queda entre 1 y $K$. El costo
+regularizado no es automáticamente una distancia.
+
+\subsection{Estabilidad y asignación de nuevas series}
+\label{sec:asignacion49}
+
+Un protocolo inductivo ajusta los medoides con series históricas completas,
+transforma las nuevas con la misma regla y les asigna el medoide más próximo sin
+reoptimizar el conjunto. Si se agrupan ventanas solapadas de un sensor, separar por
+sensor o por bloques temporales evita que casi la misma trayectoria esté en ajuste y
+evaluación. El índice de Rand ajustado (ARI) se usa aquí porque la simulación conoce
+las familias; es invariante a permutaciones de las etiquetas, pero no mide el ajuste
+sin etiquetas. Los costos de métricas distintas no tienen escala común.
+
 % ---------------------------------------------------------------------
 \section{Agrupamiento por medoides}
 \label{sec:medoides49}
@@ -91,20 +125,40 @@ arranques múltiples.
 \section{Preguntas y ejercicios}
 \label{sec:ej49}
 
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Justifica la recurrencia de DTW mediante caminos óptimos.
+  \item ¿Qué efecto tiene una banda de anchura cero?
+  \item ¿Cuándo es inconveniente normalizar cada serie por separado?
+  \item Explica por qué DTW no es una métrica.
+  \item Describe cómo separar sensores o ventanas para evitar fugas.
+  \item Distingue el costo de los medoides del ARI.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
 \begin{ejercicios}
   \item \nivel{Básico} Calcula la matriz acumulada de DTW para $(1, 2)$ y $(1, 3, 2)$.
-  \item \nivel{Intermedio} Compara DTW con la distancia euclidiana bajo
-  desplazamientos.
-  \item \nivel{Intermedio} Agrupa curvas de demanda diaria y justifica si la
-  amplitud debe conservarse.
-  \item \nivel{Intermedio} Identifica una fuente de fuga de información y propón
-  cómo evitarla.
-  \item \nivel{Básico} Repite el experimento con otra semilla y documenta la
-  variabilidad.
+  \item \nivel{Básico} Compara DTW con la distancia euclidiana para $(0, 1, 1)$ y
+  $(0, 0, 1)$.
+  \item \nivel{Básico} Calcula el costo mínimo de un medoide para
+  $D = \begin{psmallmatrix}0 & 2 & 5\\ 2 & 0 & 3\\ 5 & 3 & 0\end{psmallmatrix}$.
+  \item \nivel{Intermedio} Determina la memoria y el tiempo del cálculo con banda
+  para longitud $n$.
 \end{ejercicios}
 
 \subsection*{Resultados de autocontrol}
-{\small \textbf{49.1} Filas $(0, 4, 5)$ y $(1, 1, 1)$; distancia $\sqrt1 = 1$.\par}
+{\small \textbf{49.1} Filas $(0, 4, 5)$ y $(1, 1, 1)$; distancia $\sqrt1 = 1$.
+\textbf{49.2} Euclidiana 1; DTW 0. \textbf{49.3} 5 (la segunda serie).
+\textbf{49.4} $O(n(2w+1))$ en tiempo.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara la distancia euclidiana, DTW libre y DTW con banda 3 con tres
+  semillas.
+  \item Simula diferencias de escala y nivel; compara con y sin normalización.
+  \item Forma medoides con ocho curvas y asigna cuatro curvas retenidas sin
+  reajustar.
+\end{ejercicios}
 
 % ---------------------------------------------------------------------
 \section{Proyecto breve}

@@ -80,6 +80,23 @@ horizontes sin incorporar observaciones futuras; la regularización se elige con
 bloque de validación desde otro origen fijo y luego se reestima. Ni los puntos de
 cambio ni las escalas dependen de etiquetas futuras.
 
+\subsection{Rango identificable y eventos no anunciados}
+\label{sec:rango48}
+
+Con periodo entero $P = 7$ y muestras diarias, los armónicos $k$ y $P - k$ tienen cosenos
+idénticos y senos opuestos, y $k = P$ genera una constante: la base semanal no
+redundante tiene $K\le 3$. Con $K = 4$, aunque se escriban ocho columnas, sólo seis son
+independientes en esa rejilla, y penalizar las bisagras no corrige una duplicación de
+columnas armónicas sin penalizar. El orden se elige considerando rango y muestreo,
+además del error de validación.
+
+A horizonte lejano, un error $a$ en la pendiente aporta aproximadamente $ah$ al
+pronóstico a $h$ pasos, si lo demás es correcto y no hay cambios de régimen. Los eventos
+imprevistos no se incluyen como regresores conocidos después de observarlos: se
+definen escenarios, se reestima en nuevos cortes y se evalúan errores de horizontes
+comparables. Los intervalos de cualquier modelo aditivo requieren validar su
+cobertura, sobre todo ante cambios de nivel.
+
 % ---------------------------------------------------------------------
 \section{Laboratorio reproducible: modelo aditivo por tramos}
 \label{sec:lab48}
@@ -143,6 +160,26 @@ de validación es una base estrecha para decidir; la validación con varios orí
 (capítulo~34) la haría más estable.
 
 % ---------------------------------------------------------------------
+\section{Reestimación tras una ruptura no prevista}
+\label{sec:ruptura48}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap48/fig02_ruptura.pdf}
+  \caption{Pronósticos aditivos de origen fijo en demanda sintética con salto de nivel
+  y evento imprevisto; el segundo ajuste sólo usa datos hasta el día 579.}
+  \label{fig:ruptura48}
+\end{figure}
+
+Con los parámetros seleccionados en validación, el pronóstico desde el origen 519
+obtiene MAE 1.3023 sin ruptura y 5.7520 al añadir ocho unidades desde el índice 550 y un
+pulso de diez en el 570. En los últimos 60 días su MAE es 7.1886; reestimar desde el
+origen 579 lo baja a 3.0923 en esos mismos objetivos. El modelo posterior dispone de 60
+observaciones más: no es una competencia en el mismo origen. No se añaden a
+posteriori el indicador de ruptura ni el evento imprevisto al diseño. El ejercicio
+evalúa una política explícita de recalibración, distinta de prever el cambio.
+
+% ---------------------------------------------------------------------
 \section{Preguntas y ejercicios}
 \label{sec:ej48}
 
@@ -153,6 +190,8 @@ de validación es una base estrecha para decidir; la validación con varios orí
   \item Explica la función de penalizar las bisagras.
   \item ¿Por qué no se obtienen los puntos de cambio de la prueba?
   \item ¿Es el laboratorio una implementación de Prophet?
+  \item Distingue el modelo aditivo del multiplicativo.
+  \item Distingue el origen fijo de la predicción con rezagos observados.
 \end{enumerate}
 
 \subsection*{Ejercicios matemáticos}
