@@ -1,0 +1,178 @@
+% =====================================================================
+%  Capítulo 66. Análisis de contaminación atmosférica
+% =====================================================================
+\chapter{Análisis de contaminación atmosférica}
+\label{cap:contaminacion}
+
+\begin{objetivos}
+Al terminar este proyecto podrás armonizar mediciones de sensores, construir rezagos
+locales y espaciales, integrar meteorología disponible en el origen y evaluar el error por
+estación sin confundir concentración, emisión y exposición.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Planteamiento y fuente}
+\label{sec:plan66}
+
+La calidad del aire se estudia mediante concentraciones atmosféricas en lugares y fechas
+específicos. Una concentración de PM$_{2.5}$ no equivale a las emisiones de una fuente ni a la
+exposición personal, que depende de dónde y cuánto tiempo pasa cada persona. El objetivo
+del proyecto es pronosticar la concentración horaria de un sensor con historia, usando las
+observaciones de la hora anterior y condiciones meteorológicas conocidas.
+
+En la Ciudad de México se dispone de los archivos de la Red Automática de Monitoreo
+Atmosférico (RAMA) y de las redes meteorológicas del Sistema de Monitoreo
+Atmosférico~\cite{sedema2026}. Sus especificaciones identifican PM$_{2.5}$ con la abreviatura PM25, en
+microgramos por metro cúbico. La simulación no representa concentraciones de estaciones
+reales ni evalúa el cumplimiento de normas.
+
+% ---------------------------------------------------------------------
+\section{Armonización y resolución temporal}
+\label{sec:armonizar66}
+
+Se propone una tabla canónica con instante, estación, parámetro, valor, unidad y bandera de
+calidad. Se verifican el sistema horario, la calibración, la ubicación, los cambios de equipo,
+los códigos de faltantes y la validez. Una media diaria de 24 concentraciones horarias
+representa el día completo sólo con cobertura suficiente: con un criterio didáctico de al
+menos 18 horas válidas (75\,\%), un día con 20 lecturas se resume con advertencia y uno con 10 se
+marca incompleto. Ese criterio ilustrativo no sustituye la normativa ni la documentación de
+la fuente.
+
+Con valores $y_{s,t}$ y máscara de validez $m_{s,t}$, la media temporal descriptiva es
+\[
+  \bar y_s = \frac{\sum_t m_{s,t}\,y_{s,t}}{\sum_t m_{s,t}},
+\]
+con denominador positivo. En el código no se multiplica un NaN por cero esperando eliminarlo
+(da NaN): se filtran los valores válidos. Las imputaciones deben ser causales en la
+evaluación de pronósticos; interpolar con valores futuros mejora artificialmente el error
+(capítulo~5).
+
+% ---------------------------------------------------------------------
+\section{Modelo con vecinos}
+\label{sec:modelo66}
+
+Se representa la adyacencia y se normaliza por filas para obtener $W$ (capítulo~60). Un
+modelo a un paso es
+\begin{equation}
+  y_{s,t} = \alpha_s + \phi\,y_{s,t-1} + \theta\,(W\mathbf y_{t-1})_s + \mathbf b^\top\mathbf x_{t-1} + g(t) + \varepsilon_{s,t},
+  \label{eq:aire66}
+\end{equation}
+donde $\mathbf x_{t-1}$ contiene meteorología ya medida y $g$ describe la periodicidad diaria. Usar
+meteorología del instante objetivo exige un pronóstico meteorológico emitido antes del
+origen, no el dato medido después. Si una estación vecina falta, se define su disponibilidad:
+promediar sólo las vecinas presentes, arrastrar el último valor o un mecanismo alternativo,
+pero nunca asignarle cero sin justificación (ejercicio~66.4).
+
+\begin{ejemplo}{Rezago vecinal}{vecino66}
+Una estación registra 30 y sus dos vecinas 20 y 40 en la hora anterior: el promedio vecinal es 30.
+Con intercepto 5, $\phi = 0.4$, $\theta = 0.2$ y sin otras variables, la predicción es $5 + 0.4(30) + 0.2(30) = 23$. Si
+una vecina falta, el promedio con la otra es 20 o 40, no $(20 + 0)/2 = 10$.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: cuatro estaciones ficticias}
+\label{sec:lab66}
+
+Se simulan 1\,680 horas en cuatro estaciones de una cuadrícula $2\times 2$ (semilla 66). El viento es una
+trayectoria positiva con memoria (exponencial de un AR(1)) que dispersa contaminantes; las
+concentraciones siguen~\eqref{eq:aire66} con persistencia local 0.38, dependencia vecinal 0.21, efecto del
+viento previo $-1.4$, un armónico diario y ruido de desviación 1.5, con cota mínima 0.1. La prueba
+no incluye faltantes. Se estima Ridge con penalización fija 1 en los objetivos 24–999; 1000–1299
+validan y 1300–1679 prueban. El modelo local usa los rezagos 1 y 24, el viento previo, los
+armónicos y los indicadores de estación; el espacial añade el rezago vecinal.
+
+\begin{codigo}[proyectos.py]
+cols = [y[ids - 1], y[ids - 24], br(np.sin(2 * np.pi * ids / 24)),
+        br(np.cos(2 * np.pi * ids / 24)), br(viento[ids - 1])]
+if espacial:
+    cols.append(y[ids - 1] @ W.T)
+\end{codigo}
+
+\begin{salida}
+Modelo     MAE validación   MAE prueba
+Local            1.1676       1.1303
+Espacial         1.1554       1.1100
+Persistencia                  1.5113
+por estación local    [1.034  1.0905 1.1827 1.2142]
+por estación espacial [1.0092 1.0967 1.1571 1.1771]
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap66/fig01_contaminacion.pdf}
+  \caption{Predicciones de concentración sintética en la estación A y MAE de prueba de
+  los cuatro sitios.}
+  \label{fig:aire66}
+\end{figure}
+
+El modelo espacial mejora el MAE 1.8\,\% en promedio, pero la estación B empeora ligeramente
+(1.0967 frente a 1.0905): un beneficio agregado no garantiza beneficio en cada entidad. Ambos
+modelos superan con holgura a la persistencia. No se evalúa la incertidumbre de la mejora,
+que es pequeña frente a la variación entre estaciones, ni la generalización a una ubicación
+nueva. Las horas con concentración en la cota mínima, visibles en la figura, son un recordatorio
+de que el modelo lineal no conoce ese límite: se trunca su predicción en cero.
+
+% ---------------------------------------------------------------------
+\section{Ruta con RAMA y meteorología}
+\label{sec:ruta66}
+
+Se descargan los archivos anuales necesarios, la documentación y el catálogo de estaciones,
+y se registran los originales con sus huellas. Se transforma cada año de formato ancho o largo,
+se convierte el tiempo según las especificaciones, se ordena, se tratan las banderas y se
+detectan duplicados por estación, instante y parámetro. Se convierten unidades sólo si
+corresponde y no se mezcla PM10 con PM25. La meteorología se une con su instante de
+disponibilidad, sin trasladar información futura.
+
+\begin{codigo}[guía]
+# Tabla canónica tras interpretar banderas
+claves = ["estacion", "instante", "parametro"]
+assert not panel.duplicated(claves).any()
+panel = panel.sort_values(claves)
+# Reindexar a frecuencia horaria antes de calcular rezagos.
+\end{codigo}
+
+Esta preparación no se ejecutó sobre descargas oficiales. Una prueba real considera faltantes
+largos, cambios de ubicación, disponibilidad meteorológica, extremos y cortes estacionales;
+para estaciones nuevas separa regiones además de tiempos (capítulo~60). Para asociar la
+contaminación con eventos de salud se define otro objetivo y un diseño epidemiológico: el
+predictor no identifica relaciones causales.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej66}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue concentración, emisión y exposición.
+  \item ¿Por qué una ausencia no equivale a concentración cero?
+  \item Explica el uso del viento de la hora anterior.
+  \item Distingue la evaluación temporal de la evaluación por estación retenida.
+  \item Explica el riesgo de interpolar usando el futuro.
+  \item Propón un protocolo para la RAMA con cambios de instrumento.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el promedio de las concentraciones 10, 15 y 20.
+  \item \nivel{Básico} Resuelve el ejemplo~\ref{ej:vecino66} con $\phi = 0.3$ y $\theta = 0.1$.
+  \item \nivel{Básico} Calcula la cobertura si hay 18 de 24 horas válidas.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{66.1} 15. \textbf{66.2} 17. \textbf{66.3} 75\,\%.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula pérdidas de un sensor vecino y compara estrategias de sustitución.
+  \item Compara pesos por contigüidad y por distancia con la validación.
+  \item Evalúa los errores por estación y por hora del día.
+  \item Diseña intervalos por estación y compáralos con un radio común.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Entregable integrador}
+\label{sec:entrega66}
+
+Presenta el inventario de estaciones y parámetros, la regla de validez horaria, la estructura
+de vecindad, pronósticos a horizontes definidos y la comparación de errores por estación.
+Distingue los resultados simulados de los hallazgos con observaciones reales.

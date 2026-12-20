@@ -1,0 +1,224 @@
+% =====================================================================
+%  Solucionario de los capítulos 63–67
+% =====================================================================
+\chapter{Solucionario de la Parte X}
+\label{sol:parte10}
+
+{\sloppy
+Se resuelven las preguntas y los ejercicios de los capítulos 63 a 67 (Parte X). El programa
+\texttt{soluciones\_parte10.py}, en la carpeta \texttt{codigo/soluciones}, reutiliza las funciones de
+\texttt{codigo/parte10/proyectos.py}; las variantes nuevas llevan semillas propias (647, 665)
+indicadas en el código. Todas las cifras provienen de simulaciones; ninguna describe el Metro,
+la vigilancia epidemiológica, la RAMA ni el mercado cambiario reales.\par}
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 63. Pronóstico de afluencia del Metro}
+\addcontentsline{toc}{section}{Soluciones del capítulo 63}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Un acceso es una entrada registrada; una persona puede generar varios al día. Los
+pasajeros únicos requieren identificar personas, lo que la serie de accesos no permite.
+\item[\textbf{P2.}] Las estaciones de correspondencia comparten nombre en varias líneas; sin la línea se
+mezclan unidades distintas.
+\item[\textbf{P3.}] Los rezagos ya observados, el calendario (día de la semana, festivos) y los eventos o
+cierres anunciados antes del origen.
+\item[\textbf{P4.}] Un faltante es un valor desconocido; un cero afirma que nadie entró. Rellenar con cero
+sesga el nivel y los rezagos.
+\item[\textbf{P5.}] La escala se calcula sólo con el entrenamiento (primeros 350 días), nunca con validación
+o prueba.
+\item[\textbf{P6.}] El error por estación promedia errores absolutos de cada unidad; el agregado compara
+sumas, donde los errores de signo contrario se compensan.
+\item[\textbf{P7.}] Las primeras siete filas de cada unidad no tienen rezago semanal, y un día faltante deja
+sin rezago al día siete posiciones después; hay que decidir si esas filas se descartan.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{63.1}] MAE $(500 + 1000)/2 = 750$; error agregado $|30\,000 - 30\,500| = 500$.
+\item[\textbf{63.2}] $\hat y_{s,t} = y_{s,t-7} = 8\,000$.
+\item[\textbf{63.3}] $34\,000\times 0.6\times 30\,000/34\,000 = 18\,000$ accesos: la escala se cancela en un término lineal.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{63.4}] Con un cierre parcial cada 30 días que reduce la afluencia 30\,\%, el MAE por unidad es 758,
+1\,306 y 1\,636 (media 1\,233) frente a 2\,256 del ingenuo semanal.
+\item[\textbf{63.5}] Sin calendario (sin día de la semana ni evento), el MAE medio sube a 2\,132, casi igual al
+ingenuo (2\,166), y el de la suma a 4\,882. El calendario es la fuente principal de la mejora.
+\item[\textbf{63.6}] Tabla larga con \texttt{fecha}, \texttt{linea}, \texttt{estacion} y \texttt{afluencia}, una estación en dos líneas, un día
+faltante y una fila repetida. Agrupar por nombre da 2 unidades; por línea y estación, 3. Se
+detecta 1 duplicado y, al reindexar por día, 1 faltante. Tras \texttt{groupby(...).shift(7)}, cada unidad
+tiene 7 rezagos vacíos y la que perdió un día, 8.
+\item[\textbf{63.7}] Reajustando al inicio de cada bloque de 28 días de la prueba: MAE de Ridge 1\,237, 1\,283,
+1\,244 y 962, frente a 2\,422, 2\,215, 2\,047 y 1\,966 del ingenuo. La ventaja se mantiene en todos los
+periodos.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 64. Modelado epidemiológico SEIRD}
+\addcontentsline{toc}{section}{Soluciones del capítulo 64}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] $S$: pueden infectarse; $E$: infectados aún no infecciosos; $I$: infecciosos; $R$: recuperados
+inmunes; $D$: fallecidos acumulados.
+\item[\textbf{P2.}] Prevalencia: personas en un estado en un instante (como $I(t)$). Incidencia: nuevos casos
+por unidad de tiempo (como $\sigma E$).
+\item[\textbf{P3.}] Son intensidades por día: con $\gamma = 0.1$ la probabilidad de salir de $I$ en un día es $1 - e^{-0.1}\approx 0.095$, no
+0.1, y la aproximación empeora con tasas grandes.
+\item[\textbf{P4.}] $R_{\text{ef}}<1$: los compartimentos infectados ($E + I$) disminuyen y la epidemia declina.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{64.1}] $-\beta SI/N + (\beta SI/N - \sigma E) + (\sigma E - (\gamma + \mu)I) + \gamma I + \mu I = 0$; por tanto $S + E + I + R + D = N$.
+\item[\textbf{64.2}] $0.22/0.11 = 2$.
+\item[\textbf{64.3}] $1/0.25 = 4$ días.
+\item[\textbf{64.4}] $\dot R = 0.10\times 120 = 12$ personas esperadas por día.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{64.5}] (Día del máximo, máximo de $I$, mayor diferencia con el integrador): paso 1, 104, 17\,298 y 1\,876; paso
+0.5, 102, 17\,069 y 931; paso 0.1, 100, 16\,886 y 187. El error baja en proporción al paso (primer
+orden), la conservación se mantiene ($<10^{-9}$) y no aparecen negativos con estos parámetros.
+\item[\textbf{64.6}] Con el cambio a $\beta = 0.12$ el día 30, 45 o 60: máximo de $I$ los días 288, 134 y 76, con 363, 770 y
+2\,378 infecciosos y 1\,350, 1\,988 y 2\,905 fallecidos acumulados. Cuanto antes el cambio, más
+lejano y bajo el máximo, porque $R_{\text{ef}}$ queda apenas sobre uno.
+\item[\textbf{64.7}] Notificaciones binomiales negativas ($\kappa = 10$, semilla 647) con detección 0.3 y retraso gamma
+discretizado de media 2.5 días sobre la incidencia $\sigma E$: el máximo observado llega el día 94 frente
+al 93 de la incidencia, y se notifica 27\,\% del total (24\,929 de 91\,825), lo esperado con detección
+0.3 y ruido.
+\item[\textbf{64.8}] (Día del máximo, máximo, fallecidos finales) para $\beta\in\{0.25, 0.30, 0.35\}$ y $\sigma\in\{0.15, 0.20, 0.25\}$: con $\beta = 0.30$,
+(113, 15\,032), (100, 16\,843) y (92, 18\,163), siempre con 8\,348 fallecidos; con $\beta = 0.25$ los fallecidos son
+7\,796 y con 0.35, 8\,650. $\sigma$ cambia el momento y la altura del máximo, pero no el tamaño final, que
+depende sólo de $R_0$.
+\item[\textbf{64.9}] Dos regiones de 60\,000 y 40\,000 con 10\,\% de contactos cruzados y siembra sólo en la primera:
+máximos los días 101 y 103 (9\,903 y 6\,871 infecciosos). La conservación por región se cumple con
+error menor que $10^{-10}$, porque no hay migración: los contactos cruzados mueven infección, no
+personas.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 65. Pronóstico de pacientes con COVID-19}
+\addcontentsline{toc}{section}{Soluciones del capítulo 65}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La fecha de inicio es cuando empezaron los síntomas; la de reporte, cuando el caso entró
+al sistema. La diferencia es el retraso de notificación.
+\item[\textbf{P2.}] Para que la media sea positiva y los efectos sean multiplicativos, como en un crecimiento
+porcentual.
+\item[\textbf{P3.}] Una cohorte cuyos retrasos posibles ya se observaron todos: $u + D_{\max}\le c$.
+\item[\textbf{P4.}] El pronóstico estima conteos de días futuros; el nowcast estima el total eventual de días
+pasados todavía incompletos.
+\item[\textbf{P5.}] Porque contiene notificaciones que en cada origen aún no existían; la evaluación sería
+optimista.
+\item[\textbf{P6.}] Publicar sólo agregados, suprimir o combinar celdas pequeñas, no incluir identificadores
+ni fechas exactas por persona y revisar el riesgo de reidentificación con las reglas de la fuente.
+\item[\textbf{P7.}] Retener municipios completos, sin sus rezagos propios, ajustar con los demás y evaluar con
+variables disponibles para el municipio retenido (vecinos, población), como en el
+ejercicio~60.8.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{65.1}] $\lambda = 10\times 2 = 20$.
+\item[\textbf{65.2}] $10 + 100/5 = 30$.
+\item[\textbf{65.3}] $24/0.40 = 60$.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{65.4}] Si la media del retraso sube de 4 a 7 días desde la cohorte 480, la $\hat F$ estimada con cohortes
+antiguas es demasiado alta: el nowcast subestima en promedio 8.2 casos y su MAE sube a 8.2
+(frente a 1.8 sin cambio), aunque sigue por debajo del conteo parcial (12.4).
+\item[\textbf{65.5}] Intervalos del 90\,\% en la prueba: Poisson cubre 0.854 con anchura media 17.5; la binomial
+negativa con $\hat\kappa = 49$ estimado por momentos en el entrenamiento cubre 0.908 con anchura 22.4. La
+sobredispersión gamma-Poisson del simulador hace que Poisson subcubra.
+\item[\textbf{65.6}] En diez cortes (460 a 550, cada 10 días) el MAE de las siete cohortes recientes es 11.0 con el
+conteo parcial y 4.3 con el nowcast; el peor corte da 7.4.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 66. Análisis de contaminación atmosférica}
+\addcontentsline{toc}{section}{Soluciones del capítulo 66}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Concentración: masa por volumen de aire en un lugar e instante. Emisión: lo que libera
+una fuente. Exposición: la concentración que respira una persona a lo largo del tiempo.
+\item[\textbf{P2.}] Porque cero afirma aire limpio; un faltante es desconocido. Rellenar con cero sesga medias
+y rezagos hacia abajo.
+\item[\textbf{P3.}] Ya está medido en el origen; el viento de la hora objetivo sólo podría usarse si existiera
+un pronóstico emitido antes.
+\item[\textbf{P4.}] La temporal predice horas futuras en estaciones con historia; la de estación retenida,
+sitios sin historia propia.
+\item[\textbf{P5.}] El valor interpolado usa observaciones posteriores al origen, que no estarían
+disponibles al pronosticar.
+\item[\textbf{P6.}] Registrar fechas de cambio de equipo, tratar cada periodo como posible ruptura
+(capítulo~11), comparar con estaciones vecinas y evaluar por separado antes y después.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{66.1}] $(10 + 15 + 20)/3 = 15$.
+\item[\textbf{66.2}] $5 + 0.3(30) + 0.1(30) = 17$.
+\item[\textbf{66.3}] $18/24 = 75$\,\%.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{66.4}] La estación B pierde 20\,\% de las horas (semilla 665). MAE de prueba en sus vecinas A y D:
+rellenar con cero 1.1065, arrastrar el último valor 1.0981, promediar las vecinas disponibles
+1.0999; sin pérdidas, 1.0931. El cero es la peor opción.
+\item[\textbf{66.5}] Contigüidad: validación 1.1554, prueba 1.1100. Inversa de la distancia (incluye la diagonal):
+1.1558 y 1.1124. La validación elige contigüidad, el mecanismo del simulador, aunque la
+diferencia es mínima.
+\item[\textbf{66.6}] MAE por estación: 1.009, 1.097, 1.157 y 1.177. Por hora, el peor es a las 19 h (1.39) y el mejor a la
+1 h (0.77): el error crece donde las concentraciones son altas y cambian rápido, y baja cuando
+el valor queda en la cota mínima.
+\item[\textbf{66.7}] Radios conformes del 90\,\% por estación en la validación: 2.23, 2.34, 2.33 y 2.69, con
+cobertura de prueba 0.911, 0.903, 0.903 y 0.934. Un radio común (2.42) cubre 0.924, 0.918, 0.913 y
+0.900: sobrecubre las estaciones tranquilas y queda justo en la más variable.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 67. Análisis de series financieras}
+\addcontentsline{toc}{section}{Soluciones del capítulo 67}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] El nivel es el precio; el rendimiento simple, el cambio relativo; el logarítmico, la
+diferencia de logaritmos, que se suma entre periodos.
+\item[\textbf{P2.}] La varianza está en unidades cuadradas; la volatilidad es su raíz, en las unidades del
+rendimiento.
+\item[\textbf{P3.}] Por $\log\hat h$ y la división $r^2/\hat h$: con $\hat h\le 0$ no están definidas.
+\item[\textbf{P4.}] Porque $r_t^2 = h_t\varepsilon_t^2$ y $\varepsilon_t^2$ tiene varianza 2 con innovaciones normales: un día puede tener
+rendimiento casi cero con varianza alta.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{67.1}] $(19 - 20)/20 = -0.05$.
+\item[\textbf{67.2}] $\log(19/20) = \log 0.95\approx -0.05129$.
+\item[\textbf{67.3}] $0.1/(1 - 0.9) = 1$.
+\item[\textbf{67.4}] $0.8(0.8) + 0.2(4) = 1.44$.
+\item[\textbf{67.5}] $100\log(P_t/P_{t-1})$: 0.0010, 0.4634, $-0.2020$ y 0.8346.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{67.6}] Semillas 67 a 71 ($\lambda$ elegido; QLIKE constante y EWMA): (0.90; 0.7951 y 0.7137), (0.90; 0.7605 y
+0.7204), (0.97; 0.5916 y 0.5279), (0.97; 1.1903 y 1.0663) y (0.94; 1.1992 y 0.7613). La EWMA gana en las
+cinco, pero el nivel de QLIKE y el $\lambda$ elegido varían entre realizaciones.
+\item[\textbf{67.7}] Si $\omega$ se triplica desde el día 1500, la varianza constante obtiene QLIKE 2.331 y RMSE 1.901; la
+EWMA, 1.528 y 0.448: se adapta al nuevo nivel en pocas semanas.
+\item[\textbf{67.8}] Con cortes (600, 1000, 1400), (800, 1200, 1600) y (1000, 1400, 1800): $\lambda$ elegido 0.85, 0.90 y 0.90; QLIKE
+constante 0.903, 0.653 y 0.795; EWMA 0.796, 0.606 y 0.714.
+\item[\textbf{67.9}] QLIKE por horizonte $H$ (constante, EWMA plana, GARCH con parámetros verdaderos como
+oráculo): $H = 1$, 0.795, 0.714 y 0.690; $H = 5$, 0.799, 0.757 y 0.720; $H = 10$, 0.808, 0.827 y 0.763; $H = 20$, 0.815,
+0.927 y 0.801. La EWMA plana pierde frente a la constante desde $H = 10$: no revierte a la media,
+como sí lo hace el pronóstico GARCH.
+\solpfin

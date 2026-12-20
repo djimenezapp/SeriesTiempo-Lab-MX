@@ -1,0 +1,176 @@
+% =====================================================================
+%  Capítulo 64. Modelado epidemiológico SEIRD
+% =====================================================================
+\chapter{Modelado epidemiológico SEIRD}
+\label{cap:seird}
+
+\begin{objetivos}
+Al terminar este proyecto podrás formular un modelo compartimental con susceptibles,
+expuestos, infecciosos, recuperados y fallecidos; comprobar su conservación; resolverlo
+numéricamente con control de error, y analizar escenarios con parámetros explícitos.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Mecanismo y observación}
+\label{sec:mecanismo64}
+
+Los modelos compartimentales describen transiciones entre estados de una población y
+permiten estudiar mecanismos bajo supuestos explícitos~\cite{anderson1991}. No estiman por sí solos la
+incidencia real: requieren parámetros, un estado inicial, una estructura de contacto y un
+modelo de observación. En SEIRD la población inicial $N$ se divide en susceptibles $S$, expuestos
+$E$ (infectados aún no infecciosos), infecciosos $I$, recuperados $R$ y fallecidos acumulados $D$. Se
+supone una población cerrada y sin pérdida de inmunidad en el horizonte. Las cantidades
+son estados esperados continuos, no personas individuales observadas.
+
+La tasa de contacto efectivo $\beta$ controla el flujo de infección, $\sigma$ la progresión desde la
+exposición, $\gamma$ la recuperación y $\mu$ la mortalidad desde el compartimento infeccioso; son
+tasas por día. Hay que distinguir nuevos expuestos (incidencia) de prevalencia, y muertes
+acumuladas de muertes diarias.
+
+% ---------------------------------------------------------------------
+\section{Sistema de ecuaciones diferenciales}
+\label{sec:sistema64}
+
+\begin{equation}
+  \dot S = -\frac{\beta SI}{N}, \quad \dot E = \frac{\beta SI}{N} - \sigma E, \quad \dot I = \sigma E - (\gamma + \mu)I, \quad \dot R = \gamma I, \quad \dot D = \mu I.
+  \label{eq:seird64}
+\end{equation}
+Al sumar las cinco ecuaciones, cada flujo aparece una vez con signo negativo y otra con
+positivo: $\dot S + \dot E + \dot I + \dot R + \dot D = 0$, y el total $N$ se conserva, incluidas las muertes acumuladas. Si
+el denominador fuera la población viva, cambiaría el mecanismo de contacto; aquí $N$ es fijo.
+En la frontera de cada compartimento vacío su derivada no es negativa (si $E = 0$, $\dot E = \beta SI/N\ge 0$),
+así que el sistema continuo conserva la no negatividad con tasas no negativas.
+
+Si todos los expuestos se vuelven infecciosos y la infectividad es constante durante $I$, el
+tiempo medio en $I$ es $1/(\gamma + \mu)$ y en $E$ es $1/\sigma$. En una población completamente susceptible, un
+infeccioso produce en promedio
+\[
+  R_0 = \frac{\beta}{\gamma + \mu}, \qquad R_{\text{ef}}(t) = \frac{\beta(t)}{\gamma + \mu}\,\frac{S(t)}{N}.
+\]
+\emph{Umbral.} $\dot E + \dot I = (\beta S/N - \gamma - \mu)I$: los compartimentos infectados crecen sólo si $R_{\text{ef}}>1$, y el
+máximo de la epidemia ocurre cuando $S/N$ cae cerca de $1/R_0$. La segunda expresión es un
+indicador instantáneo bajo los supuestos del modelo, no una estimación observacional. Una
+intervención hipotética se representa como un cambio exógeno de $\beta$.
+
+\begin{ejemplo}{Cantidades derivadas del mecanismo}{seird64}
+Con $\beta = 0.30$, $\sigma = 0.20$, $\gamma = 0.10$ y $\mu = 0.01$: $R_0 = 0.30/0.11\approx 2.727$, la duración media infecciosa es
+$1/0.11\approx 9.09$ días y la fracción de salidas de $I$ por defunción es $\mu/(\mu + \gamma)\approx 0.0909$ en el mecanismo
+simplificado, que no corresponde a una letalidad clínica observada. Con $N = 100\,000$,
+$S = 99\,985$, $E = 10$ e $I = 5$, el flujo inicial a $E$ es $0.30(99\,985)(5)/100\,000\approx 1.4998$ personas esperadas por
+día, y $\dot I = 0.2(10) - 0.11(5) = 1.45$.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Discretización y calibración}
+\label{sec:discreta64}
+
+Euler explícito aproxima $\mathbf z(t + \Delta) = \mathbf z(t) + \Delta\,\mathbf f\bigl(t, \mathbf z(t)\bigr)$. Conserva la suma algebraicamente (los
+flujos se cancelan en cada paso), pero su error local es $O(\Delta^2)$ y, con pasos grandes, puede
+producir valores negativos. Un integrador adaptativo controla el error numérico, y aun así
+se comprueban el éxito, la conservación y los límites. Si $\beta$ cambia bruscamente, resolver
+por tramos evita que el integrador suavice el cambio.
+
+Para conectar estados latentes con datos de vigilancia se requiere un modelo de
+observación. Si $C_t$ es el número de notificaciones, una media posible es
+\[
+  \lambda_t = \sum_{d=0}^{D_{\max}} p_d\,a_{t-d}\,\text{Inc}_{t-d},
+\]
+con probabilidad de detección $a_t$, distribución de retrasos $p_d$ e incidencia del mecanismo, y
+una distribución de Poisson o binomial negativa. Sin información adicional, la transmisión y
+la detección pueden no ser identificables: una epidemia grande poco detectada y una
+pequeña bien detectada producen las mismas notificaciones. Las defunciones observadas
+tienen retrasos, reclasificaciones y subregistro. Se documentan los supuestos y se explora
+la incertidumbre con análisis de sensibilidad.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: dos escenarios de transmisión}
+\label{sec:lab64}
+
+Se simulan 500 días con población de 100\,000, estado inicial $(99\,985, 10, 5, 0, 0)$ y tasas
+$\sigma = 0.2$, $\gamma = 0.1$, $\mu = 0.01$. Se comparan dos escenarios: $\beta = 0.30$ constante, y $\beta = 0.30$ hasta el día 45 y
+0.12 desde ese punto. Los parámetros ilustran mecanismos matemáticos: no se calibraron con
+pacientes ni representan una recomendación sanitaria. \texttt{solve\_ivp} usa tolerancias relativa
+$10^{-9}$ y absoluta $10^{-8}$ con paso máximo de un día; el estado del día 45 inicia el segundo tramo.
+
+\begin{codigo}[proyectos.py]
+def seird(z, beta, N=N64, sig=SIG64, gam=GAM64, mu=MU64):
+    S, E, I, R, D = z
+    a = beta * S * I / N
+    return np.array([-a, a - sig * E, sig * E - (gam + mu) * I, gam * I, mu * I])
+out = solve_ivp(lambda t, z: seird(z, beta), (a, b), z0, t_eval=np.arange(a, b + 1),
+                rtol=1e-9, atol=1e-8, max_step=1)
+\end{codigo}
+
+\begin{salida}
+Escenario        Día de máximo I   Máximo I   Conservación
+Constante               100       16843.88      7.3e-11
+Cambio de beta          134         769.68      7.3e-11
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap64/fig01_seird.pdf}
+  \caption{Trayectorias compartimentales sintéticas a 500 días y comparación de
+  escenarios de transmisión.}
+  \label{fig:seird64}
+\end{figure}
+
+En ambos escenarios el error de conservación es menor que $10^{-10}$ personas esperadas. Con
+$\beta$ constante, el máximo de infecciosos ocurre el día 100 y al final quedan 8\,171 susceptibles y
+8\,348 fallecidos acumulados. Con el cambio, $R_{\text{ef}} = (0.12/0.11)(0.985)\approx 1.07$ el día 45, apenas por encima de uno: la epidemia
+sigue creciendo muy despacio hasta el día 134, cuando $R_{\text{ef}}$ ya vale 0.997, y termina con 1\,988
+fallecidos. La diferencia procede de la estructura impuesta, no de la
+identificación causal de una intervención real.
+
+% ---------------------------------------------------------------------
+\section{Extensión espacial y datos}
+\label{sec:espacial64}
+
+Se asigna un vector de estados a cada municipio y se define la fuerza de infección
+$\lambda_i(t) = \beta_i\sum_j w_{ij}I_j/N_j$, con población $N_j$. Los pesos requieren justificación epidemiológica:
+la proximidad geográfica por sí sola no mide contactos (capítulo~60). La conservación se
+verifica en cada unidad si no hay migración, o en el total si se modelan flujos
+(ejercicio~64.9). La DGE ofrece archivos históricos de vigilancia~\cite{dge2026a}, pero los registros de
+notificación no observan directamente los cinco estados. Una aplicación en México necesita
+denominadores poblacionales y documentación de los cambios en la vigilancia. Este material
+no incorpora expedientes ni reproduce resultados de investigaciones con datos reales.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej64}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define los cinco compartimentos.
+  \item Distingue prevalencia de incidencia.
+  \item Explica por qué las tasas no son probabilidades discretas directas.
+  \item ¿Qué ocurre si $S/N$ cae por debajo de $1/R_0$?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Suma las ecuaciones~\eqref{eq:seird64} y demuestra la conservación.
+  \item \nivel{Básico} Calcula $R_0$ para $\beta = 0.22$, $\gamma = 0.10$ y $\mu = 0.01$.
+  \item \nivel{Básico} Calcula la duración media de $E$ si $\sigma = 0.25$.
+  \item \nivel{Básico} Calcula la derivada de $R$ si $I = 120$ y $\gamma = 0.10$.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{64.2} 2. \textbf{64.3} 4 días. \textbf{64.4} 12 personas esperadas por día.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara Euler con pasos 1, 0.5 y 0.1 frente al integrador.
+  \item Cambia el día hipotético del cambio de transmisión a 30 y 60.
+  \item Simula un modelo de observación con detección parcial y retraso.
+  \item Diseña un análisis de sensibilidad a $\beta$ y $\sigma$.
+  \item Extiende el modelo a dos regiones y comprueba la conservación.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Entregable integrador}
+\label{sec:entrega64}
+
+Presenta un modelo SEIRD reproducible de 500 días con la justificación de estados y
+parámetros, la comprobación numérica, un análisis de sensibilidad y una propuesta
+separada de calibración con datos de vigilancia.

@@ -1,0 +1,205 @@
+% =====================================================================
+%  Capítulo 67. Análisis de series financieras
+% =====================================================================
+\chapter{Análisis de series financieras}
+\label{cap:financieras}
+
+\begin{objetivos}
+Al terminar este proyecto podrás transformar precios en rendimientos, distinguir media y
+volatilidad, evaluar pronósticos de varianza con objetivos retenidos y documentar el origen
+de las cotizaciones financieras.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Precios, rendimientos y series de referencia}
+\label{sec:precios67}
+
+Un precio $P_t>0$ puede tener tendencia, cambios de escala y quiebres. Los rendimientos simple
+y logarítmico son
+\[
+  R_t = \frac{P_t - P_{t-1}}{P_{t-1}}, \qquad r_t = \log P_t - \log P_{t-1} = \log(1 + R_t).
+\]
+Los logarítmicos se suman a lo largo de varios periodos; los simples se componen
+multiplicativamente (capítulo~2). Un cambio de 100 a 105 da $R = 0.05$ y $r\approx 0.04879$; si el precio
+regresa a 100, los simples son $5$\,\% y $-4.76$\,\%, y los logarítmicos suman cero.
+
+Como referencia mexicana, el Sistema de Información Económica del Banco de México publica el
+tipo de cambio FIX~\cite{banxico2026}. La fecha de determinación, la de publicación en el DOF (un día
+hábil después) y la de aplicación a obligaciones son campos distintos. Aquí se usa sólo la
+columna FIX de días hábiles bancarios, en orden cronológico y en pesos por dólar; no es la
+cotización de una operación individual.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Fecha de determinación & FIX (MXN/USD) & $100\,r_t$\\
+\midrule
+14/12/2026 & 19.8735 & --\\
+15/12/2026 & 19.8737 & 0.0010\\
+16/12/2026 & 19.9660 & 0.4634\\
+17/12/2026 & 19.9257 & $-0.2020$\\
+18/12/2026 & 20.0927 & 0.8346\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Los cambios se calcularon con los niveles publicados, redondeados a cuatro decimales. La
+muestra ilustra la transformación; no basta para estimar un modelo de volatilidad ni
+pretende representar precios futuros.
+
+% ---------------------------------------------------------------------
+\section{Agrupamiento de volatilidad}
+\label{sec:volatilidad67}
+
+Un proceso puede tener media condicional casi constante y varianza condicional cambiante:
+los días agitados tienden a seguirse de días agitados. ARCH y GARCH se formularon para
+estudiar esa heterocedasticidad condicional~\cite{engle1982,bollerslev1986} (capítulo~27). Para rendimientos de
+media cero,
+\begin{equation}
+  r_t = \sqrt{h_t}\,\varepsilon_t, \qquad h_t = \omega + \alpha r_{t-1}^2 + \beta h_{t-1},
+  \label{eq:garch67}
+\end{equation}
+con innovaciones estándar, $\omega>0$ y $\alpha, \beta\ge 0$. Si $\alpha + \beta<1$, tomar esperanzas da $\bar h = \omega + (\alpha + \beta)\bar h$, de
+donde la varianza incondicional es $\omega/(1 - \alpha - \beta)$. La volatilidad es la desviación estándar $\sqrt{h_t}$; la
+varianza está en unidades cuadradas: con rendimientos en puntos porcentuales, $h_t$ está en
+porcentaje al cuadrado. El pronóstico a $H$ pasos converge a la media geométricamente,
+\[
+  E_t[h_{t+H}] = \bar h + (\alpha + \beta)^{H-1}\bigl(h_{t+1} - \bar h\bigr).
+\]
+
+Un referente de varianza condicional es la media móvil exponencial
+\[
+  \hat h_t = \lambda\hat h_{t-1} + (1 - \lambda)\,r_{t-1}^2, \qquad 0<\lambda<1,
+\]
+un GARCH integrado sin constante. A mayor $\lambda$, mayor persistencia y respuesta más lenta. Con
+$\hat h_{t-1} = 0.8$, $r_{t-1} = 2$ y $\lambda = 0.9$: $\hat h_t = 0.72 + 0.4 = 1.12$. Pronostica dispersión, no el signo del
+rendimiento, y su pronóstico a varios pasos es plano (ejercicio~67.9).
+
+% ---------------------------------------------------------------------
+\section{Evaluación con varianza latente}
+\label{sec:qlike67}
+
+La varianza condicional no se observa. El rendimiento al cuadrado $r_t^2$ es un proxy insesgado
+pero muy ruidoso cuando la media condicional es cero: con $\varepsilon_t$ normal, $r_t^2 = h_t\varepsilon_t^2$ y $\operatorname{Var}(\varepsilon_t^2) = 2$.
+Con datos de mayor frecuencia se construye una varianza realizada, condicionada por la
+disponibilidad, la microestructura y el método de agregación. Una pérdida para comparar
+pronósticos de varianza, robusta al ruido del proxy~\cite{patton2011}, es QLIKE, en la forma que difiere de
+otras normalizaciones por términos que no dependen del modelo:
+\[
+  L(\hat h_t, r_t^2) = \log\hat h_t + \frac{r_t^2}{\hat h_t}, \qquad \hat h_t>0.
+\]
+En esperanza condicional se minimiza en $\hat h_t = h_t$: al derivar $\log\hat h + h/\hat h$ se obtiene $1/\hat h - h/\hat h^2$.
+Menor valor es mejor en una muestra común. Para $\hat h = 1$ y $r^2 = 4$ el resultado es 4; para $\hat h = 2$,
+$\log 2 + 2\approx 2.693$. La comparación promedia muchos objetivos: no se elige un modelo con una sola
+realización ni con el mismo rendimiento que se evalúa.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: varianza constante frente a EWMA}
+\label{sec:lab67}
+
+Se simulan 1\,800 rendimientos sintéticos, en puntos porcentuales, de~\eqref{eq:garch67} con $\omega = 0.04$,
+$\alpha = 0.12$ y $\beta = 0.83$ (semilla 67): la varianza incondicional es 0.8 y la media cero. La varianza
+constante se estima con los primeros 1\,000 rendimientos e inicializa la EWMA. El bloque
+1000–1399 elige $\lambda\in\{0.85, 0.90, 0.94, 0.97\}$ por QLIKE y el bloque 1400–1799 evalúa a un paso: para
+pronosticar $h_t$ sólo se usan $r_{t-1}$ y el estado anterior. La simulación permite calcular además el
+error frente a la varianza verdadera, un oráculo que no existe con datos reales.
+
+\begin{codigo}[proyectos.py]
+f[:ent] = np.mean(r[:ent] ** 2)
+for t in range(ent, len(r)):
+    f[t] = max(lam * f[t - 1] + (1 - lam) * r[t - 1] ** 2, 1e-8)
+qlike = np.mean(np.log(f) + r2 / f)
+\end{codigo}
+
+\begin{salida}
+QLIKE validación {0.85: 0.7925, 0.9: 0.783, 0.94: 0.7912, 0.97: 0.8248} lambda 0.9
+Modelo      QLIKE    RMSE varianza simulada
+Constante   0.7951       0.4324
+EWMA        0.7137       0.1561
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap67/fig01_volatilidad.pdf}
+  \caption{Rendimientos sintéticos retenidos y pronósticos de varianza frente al estado
+  simulado.}
+  \label{fig:vol67}
+\end{figure}
+
+La EWMA sigue los episodios de volatilidad con un día de retraso y mejora ambas métricas
+en esta realización; la varianza constante sobreestima los periodos tranquilos y subestima el
+episodio cercano al día 1740. No se ejecutó una estrategia de inversión, no se modelaron
+comisiones ni se estima rentabilidad, y no se afirma que estos parámetros sean adecuados
+para el FIX. La comparación es exclusivamente estadística y educativa.
+
+% ---------------------------------------------------------------------
+\section{Ruta de análisis con el FIX}
+\label{sec:ruta67}
+
+Se consulta la serie oficial de pesos por dólar y la metodología del FIX en el sitio del Banco
+de México, y se conservan el archivo y la fecha de consulta. Se registran los días sin
+determinación (fines de semana y días inhábiles), se verifican valores positivos y orden, y no
+se insertan rendimientos cero en días sin cotización si la unidad de tiempo es el día hábil
+observado. En otras series, los ajustes por dividendos, divisiones de acciones o vencimientos
+cambian el significado de los precios. Se separa una prueba posterior a los cortes de ajuste y
+selección, se documentan horizonte y unidad y se contrasta la volatilidad constante con
+métodos dinámicos. Los cinco valores reales del cuadro se usan sólo en cálculos; los
+resultados del laboratorio son sintéticos.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej67}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue nivel de precio, rendimiento simple y rendimiento logarítmico.
+  \item Distingue volatilidad y varianza.
+  \item Explica por qué QLIKE requiere varianza positiva.
+  \item ¿Por qué un rendimiento al cuadrado es un proxy ruidoso?
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el rendimiento simple de 20 a 19.
+  \item \nivel{Básico} Calcula el rendimiento logarítmico de 20 a 19.
+  \item \nivel{Básico} Calcula la varianza incondicional si $\omega = 0.1$, $\alpha = 0.1$ y $\beta = 0.8$.
+  \item \nivel{Básico} Repite la actualización EWMA del texto con $\lambda = 0.8$.
+  \item \nivel{Básico} Calcula los cuatro rendimientos logarítmicos del cuadro del FIX.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{67.1} $-0.05$. \textbf{67.2} $\log 0.95\approx -0.05129$. \textbf{67.3} 1. \textbf{67.4} 1.44. \textbf{67.5} 0.0010, 0.4634, $-0.2020$ y 0.8346 (en \%).\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara varias semillas de la simulación.
+  \item Introduce un cambio de régimen y evalúa la adaptación.
+  \item Compara distintos cortes cronológicos.
+  \item Evalúa el error por horizonte y documenta los objetivos.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Entregable integrador y cierre}
+\label{sec:cierre67}
+
+Entrega un análisis reproducible con la fuente, la transformación de precios, las
+particiones, los referentes, la evaluación de la dispersión y las limitaciones.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.34\linewidth}p{0.48\linewidth}r@{}}
+\toprule
+Criterio (proyectos 63–67) & Evidencia esperada & Puntos\\
+\midrule
+Objetivo y fuente & unidad, variable y versión de los datos documentadas & 15\\
+Información en el origen & cortes, rezagos y exógenas sin fuga & 25\\
+Referentes & ingenuo adecuado y un modelo simple & 15\\
+Evaluación & métricas por entidad, horizonte e incertidumbre & 25\\
+Reproducibilidad y límites & código, semillas y alcance de las conclusiones & 20\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Los cinco proyectos finales ilustran una misma disciplina: formular un objetivo, declarar qué
+información está disponible en cada origen, separar las simulaciones de las mediciones,
+comparar contra referentes y cuantificar la incertidumbre. La complejidad del algoritmo no
+sustituye la validez del diseño experimental.

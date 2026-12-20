@@ -1,5 +1,19 @@
 # Bitácora del proyecto
 
+## v0.25 — 20 dic 2026
+Se escriben los caps. 63–67 (Parte X, proyectos integradores) a partir de la v0.21 del autor: el manuscrito queda
+completo (67 capítulos, apéndices A–J). Rúbrica común de los proyectos al final del cap. 67.
+- `codigo/parte10/proyectos.py`: Ridge global de afluencia, SEIRD por tramos con solve_ivp, Poisson con triángulo
+  de notificación y nowcast, modelo espacial de PM2.5 y EWMA frente a GARCH.
+- Se reproducen exactamente los caps. 64 (máximos 16 843.88 el día 100 y 769.68 el día 134) y 67 (lambda 0.90,
+  QLIKE 0.7951/0.7137, RMSE 0.4324/0.1561). Los caps. 63, 65 y 66 usan generadores propios porque la v0.21 no
+  detalla los suyos; sus cifras difieren de las del autor y las conclusiones cualitativas se mantienen (en el 66 la
+  estación B también empeora ligeramente con el modelo espacial).
+- FIX del cap. 67: los valores del 14 y del 18 de dic. de 2026 (19.8735 y 20.0927) se cotejaron con las páginas
+  de Banxico; los del 15, 16 y 17 se tomaron de la v0.21 y conviene verificarlos en el SIE antes de publicar.
+- Apéndice J: solucionario de los caps. 63–67 (`codigo/soluciones/soluciones_parte10.py`).
+- Bibliografía: SEMOVI, Anderson y May, DGE, SEDEMA (RAMA), Banxico (FIX) y Patton.
+
 ## v0.24 — 20 dic 2026
 Se escriben los caps. 58–62 (Parte IX, temas avanzados) a partir de la v0.21 del autor, con proyecto integrador y
 rúbrica al final del cap. 62.

@@ -1,0 +1,181 @@
+% =====================================================================
+%  Capítulo 63. Pronóstico de afluencia del Metro
+% =====================================================================
+\chapter{Pronóstico de afluencia del Metro}
+\label{cap:metro}
+
+\begin{objetivos}
+Al terminar este proyecto podrás definir la demanda por estación y línea, incorporar
+calendarios conocidos de antemano, comparar un referente estacional con un modelo
+global y diseñar un protocolo para datos abiertos de movilidad urbana.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Planteamiento del proyecto}
+\label{sec:plan63}
+
+En un sistema de transporte hay que distinguir accesos diarios, viajes, transbordos y
+pasajeros únicos. Una serie de accesos cuenta entradas por torniquete: no permite inferir
+destino, trayecto ni ocupación de los trenes, y una persona que entra dos veces cuenta
+dos. El objetivo del proyecto es pronosticar el conteo diario de cada unidad
+estación-línea para el día siguiente, con la información disponible al cierre del día
+previo.
+
+La Secretaría de Movilidad publica el conjunto \emph{Afluencia diaria del Metro CDMX}, desagregado
+por fecha, línea y estación~\cite{semovi2026}; la página indica que abarca desde 2010 y que puede
+sufrir revisiones. El laboratorio usa tres estaciones ficticias y no presenta cifras oficiales
+del STC. Para una aplicación real se descarga una revisión concreta del CSV, se conserva su
+procedencia y se verifican el diccionario, los duplicados y la licencia.
+
+% ---------------------------------------------------------------------
+\section{Preparación de variables}
+\label{sec:prep63}
+
+Tras mapear las columnas de la versión descargada se propone una tabla canónica con
+\texttt{fecha}, \texttt{linea}, \texttt{estacion} y \texttt{accesos}. Las estaciones de correspondencia aparecen en varias
+líneas: agrupar sólo por nombre confunde unidades. Si hay archivos por modalidad de
+acceso (boleto, tarjeta, gratuidad), se verifica si son categorías disjuntas o si alguno
+contiene el total. Un día sin registro no equivale a una estación cerrada con cero
+accesos (capítulo~5).
+
+Con una rejilla diaria regular, la ventana de cada objetivo $y_{s,t}$ incluye $y_{s,t-1}$, $y_{s,t-7}$ y atributos
+de calendario $\mathbf c_t$ (día de la semana, festivos, eventos). Un cierre anunciado es una variable
+exógena conocida sólo si el aviso existía en el origen: no se usan cierres descubiertos
+después ni datos revisados como si hubieran estado disponibles en tiempo real
+(capítulo~44). Un modelo \emph{global} comparte parámetros entre estaciones y admite niveles
+diferentes mediante la escala y los indicadores de unidad.
+
+% ---------------------------------------------------------------------
+\section{Modelo, escala y agregación}
+\label{sec:modelo63}
+
+Con un nivel de referencia $a_s>0$ estimado en el entrenamiento se define
+\begin{equation}
+  \hat y_{s,t} = \max\bigl\{0,\; a_s\,f_{\boldsymbol\theta}\bigl(y_{s,t-1}/a_s,\; y_{s,t-7}/a_s,\; \mathbf c_t,\; s\bigr)\bigr\},
+  \label{eq:metro63}
+\end{equation}
+con $f_{\boldsymbol\theta}$ un Ridge común (capítulo~45) en escala relativa. Dividir entre $a_s$ hace comparables
+estaciones de 18 y de 51 mil accesos, de modo que un mismo coeficiente del rezago semanal
+sirve a todas. La predicción se trunca en cero para respetar los conteos; no es un modelo
+probabilístico de conteo, y Poisson o binomial negativa son alternativas si su distribución
+resulta adecuada (capítulo~65). El referente es el ingenuo semanal, $\hat y_{s,t} = y_{s,t-7}$ (capítulo~13).
+
+La suma de las predicciones por estación da una predicción agregada coherente si las
+unidades no se solapan. En otras jerarquías (línea, red, alcaldía) hay que evitar dobles
+conteos, sobre todo en las correspondencias.
+
+\begin{ejemplo}{Error por estación y error agregado}{agregado63}
+Dos estaciones con accesos reales de 10\,000 y 20\,000 y predicciones de 9\,500 y 21\,000 tienen
+errores absolutos de 500 y 1\,000: el MAE por estación es 750. La suma observada es 30\,000 y la
+predicha 30\,500, así que el error agregado es 500. Los errores se compensan: un buen total no
+garantiza pronósticos adecuados para cada estación.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: tres estaciones ficticias}
+\label{sec:lab63}
+
+Se generan 560 fechas desde el 1 de enero de 2024 para tres unidades ficticias A, B y C con
+niveles base de 18\,000, 34\,000 y 51\,000 accesos, una tendencia de 0.025\,\% diario, factores
+semanales (0.72 el sábado y 0.52 el domingo), un evento sintético cada 41 días que eleva la
+afluencia 30\,\% y ruido multiplicativo AR(1) (semilla 63). Los eventos no son festivos reales y
+se suponen anunciados. La escala de cada estación es su media de los primeros 350 días. Los
+objetivos 7–349 estiman, 350–449 validan y 450–559 prueban. El modelo usa los rezagos 1 y 7,
+el evento, el día de la semana, la tendencia y el identificador de unidad; la penalización se
+elige entre 0.1, 1, 10 y 100 por MAE de validación.
+
+\begin{codigo}[proyectos.py]
+escala = y[:350].mean(0)
+m = Ridge(alpha=a).fit(X[tr].reshape(-1, F), Z[tr].ravel())
+p = m.predict(X[te].reshape(-1, F)).reshape(-1, 3) * escala
+p = np.maximum(0, p)
+\end{codigo}
+
+\begin{salida}
+Unidad   MAE Ridge   MAE ingenuo 7
+A          699.27        1291.75
+B         1242.28        2193.83
+C         1652.66        3012.23
+Media     1198.07        2165.93
+alpha 0.1   MAE de la suma diaria 2409.42 frente a 4580.89
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap63/fig01_afluencia.pdf}
+  \caption{Pronóstico de la estación ficticia B en la prueba y MAE de las tres unidades
+  frente al ingenuo semanal.}
+  \label{fig:metro63}
+\end{figure}
+
+La prueba usa en cada emisión las observaciones previas de la simulación, no 110
+pronósticos recursivos desde un solo origen. El modelo global reduce el error entre 43 y 46\,\%
+frente al ingenuo semanal en cada estación y casi a la mitad en la suma: el ingenuo arrastra el ruido
+de hace una semana y falla en los días de evento, que el calendario anticipa. La simulación
+tiene un calendario perfectamente conocido y una estructura estable; no demuestra el
+desempeño en el Metro real. Con datos reales se reporta el error por estación, día de la
+semana, evento y horizonte, además de intervalos (capítulo~59).
+
+% ---------------------------------------------------------------------
+\section{Ruta de aplicación con datos oficiales}
+\label{sec:ruta63}
+
+Se conservan el CSV original, la fecha de descarga y su huella (capítulo~62). Se mapean las
+columnas al esquema canónico, se filtran las unidades estación-línea, se convierten las fechas
+con criterios explícitos, se ordena y se reindexa por día; sólo entonces se calculan rezagos. Si
+la información está desagregada por tipo de acceso, se suma sólo después de comprobar que
+las categorías son disjuntas.
+
+\begin{codigo}[guía]
+# Tabla ya armonizada con el diccionario del CSV
+panel = panel.sort_values(["linea", "estacion", "fecha"])
+# Tras verificar unicidad y calendario de cada grupo:
+lag7 = panel.groupby(["linea", "estacion"])["accesos"].shift(7)
+\end{codigo}
+
+Este fragmento es una guía: no se ejecutó con el conjunto oficial. \texttt{shift(7)} exige filas
+diarias completas, ordenadas y separadas por unidad (ejercicio~63.6). Se recomienda retener
+un trimestre posterior completo y, si hay revisiones, reconstruir las versiones disponibles
+en cada origen.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej63}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue accesos de pasajeros únicos.
+  \item Explica por qué es importante identificar la línea.
+  \item ¿Qué variables se conocen antes de emitir el pronóstico?
+  \item ¿Por qué un faltante no equivale a cero?
+  \item Explica cómo se evita la fuga de información al estimar las escalas.
+  \item Distingue el error por estación del error agregado.
+  \item Identifica problemas de cobertura al construir ventanas.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el MAE por estación y el error agregado del ejemplo~\ref{ej:agregado63}.
+  \item \nivel{Básico} Calcula el ingenuo semanal si el dato de siete días atrás es 8\,000.
+  \item \nivel{Intermedio} Con la escala $a_s = 34\,000$, un coeficiente de 0.6 para el rezago semanal relativo y
+  $y_{s,t-7} = 30\,000$, ¿cuánto aporta ese término a $\hat y_{s,t}$ en accesos?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{63.1} 750 y 500. \textbf{63.2} 8\,000. \textbf{63.3} 18\,000.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Reproduce el laboratorio con otro evento simulado.
+  \item Compara los modelos con y sin calendario.
+  \item Prepara una tabla con el formato de un CSV abierto y calcula rezagos por unidad.
+  \item Diseña una evaluación por periodos con reajuste en cada origen.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Entregable integrador}
+\label{sec:entrega63}
+
+Presenta un cuaderno con fuentes, metadatos, protocolo de particiones, métricas por
+estación y horizonte, comparación contra el ingenuo semanal y una nota sobre las revisiones
+del conjunto oficial.

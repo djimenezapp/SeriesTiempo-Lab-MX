@@ -1,0 +1,181 @@
+% =====================================================================
+%  Capítulo 65. Pronóstico de pacientes con COVID-19
+% =====================================================================
+\chapter{Pronóstico de pacientes con COVID-19}
+\label{cap:covid}
+
+\begin{objetivos}
+Al terminar este proyecto podrás distinguir el inicio de síntomas, el ingreso, la
+confirmación y la notificación; modelar conteos diarios y sus retrasos, y evaluar
+pronósticos agregados y estimaciones del presente (\emph{nowcasting}) sin usar etiquetas futuras.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Definición del objetivo y fuente}
+\label{sec:objetivo65}
+
+La vigilancia de enfermedades respiratorias combina eventos que ocurren en fechas
+distintas: inicio de síntomas, atención, toma de muestra, resultado y publicación.
+Pronosticar casos notificados no equivale a estimar infecciones, ocupación hospitalaria ni
+riesgo individual. En este proyecto se pronostican conteos agregados por fecha de reporte
+de una simulación y se estima el conteo eventual por fecha de inicio a partir de
+información incompleta.
+
+La Dirección General de Epidemiología publica datos abiertos y bases históricas de
+influenza, COVID-19 y otros virus respiratorios~\cite{dge2026b,dge2026a}. Las versiones archivadas desde 2020
+permiten reconstruir parte de lo que estaba disponible en cada fecha. Se usa el diccionario
+de cada versión y periodo, porque los criterios de clasificación, las variables y la
+vigilancia cambian. Este capítulo no incluye registros de pacientes ni resultados de una
+población real.
+
+% ---------------------------------------------------------------------
+\section{Conteos y sobredispersión}
+\label{sec:conteos65}
+
+Sea $Y_t$ el conteo reportado el día $t$. Una regresión de Poisson usa
+\[
+  P(Y_t = k\mid\mathbf x_t) = \frac{e^{-\lambda_t}\lambda_t^{k}}{k!}, \qquad \log\lambda_t = b + \mathbf x_t^\top\mathbf w.
+\]
+El enlace logarítmico garantiza medias positivas y convierte efectos aditivos en
+multiplicativos. Poisson supone que la media y la varianza condicionales coinciden; con
+heterogeneidad o autocorrelación no modelada aparece sobredispersión. La binomial negativa
+con media $\lambda$ y varianza $\lambda + \lambda^2/\kappa$ es una alternativa: surge si $\lambda$ varía según una gamma de forma $\kappa$, y
+vuelve a Poisson cuando $\kappa\to\infty$. Las variables (rezagos, calendario) deben estar disponibles
+antes del objetivo. Una predicción de Poisson puede ser útil como media aunque su varianza
+no describa el proceso; sus intervalos no son calibrados por construcción (ejercicio~65.5).
+
+\begin{ejemplo}{Media y varianza de conteos}{conteo65}
+Con $\log\lambda = \log 20 + 0.3x$ y $x = 1$, la media es $20e^{0.3}\approx 27.0$; con $x = 0$, 20. Una binomial negativa con
+$\kappa = 10$ y $\lambda = 20$ tiene varianza $20 + 400/10 = 60$, el triple de la de Poisson. No es una probabilidad de
+enfermar para cada paciente.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Retraso, truncamiento y nowcasting}
+\label{sec:nowcast65}
+
+Sea $C_{u,d}$ el número de eventos iniciados el día $u$ y notificados con retraso $d$. El conteo
+reportado el día $t$ es
+\[
+  Y_t = \sum_{d\ge 0} C_{t-d,\,d}.
+\]
+Al corte $c$ sólo se observan los $C_{u,d}$ con $u + d\le c$: el \emph{triángulo de notificación}. El total eventual de
+una cohorte es $N_u = \sum_d C_{u,d}$. Si $F(a) = P(D\le a)$ es una distribución de retrasos estable y $a = c - u$ es la
+antigüedad de la cohorte,
+\begin{equation}
+  \hat N_u = \frac{\sum_{d=0}^{a} C_{u,d}}{\hat F(a)},
+  \label{eq:nowcast65}
+\end{equation}
+porque en esperanza lo observado es $N_uF(a)$. $\hat F$ se estima con cohortes \emph{maduras}, cuyos retrasos
+posibles ya se observaron todos, y se evita dividir entre fracciones muy pequeñas: con
+$\hat F(0) = 0.1$, un caso de más se convierte en diez. La corrección no cuantifica la incertidumbre
+y se sesga si cambian la notificación o los retrasos (ejercicio~65.4). Si una cohorte de
+antigüedad dos tiene 30 notificaciones y fracción acumulada 0.60, el nowcast es 50. Usar una
+base final revisada para simular días recientes, sin reconstruir su censura, entrega al
+predictor información que no existía.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: conteos y nowcast}
+\label{sec:lab65}
+
+Se generan 560 cohortes diarias con dos ondas, mezcla gamma-Poisson ($\kappa = 20$) y retrasos de 0 a
+14 días con media cercana a 4 (semilla 65). El triángulo se construye con multinomiales y se
+agrega por fecha de reporte. La regresión de Poisson regularizada usa los logaritmos del
+rezago 1, del rezago 7 y de la media de los últimos 14 días, y armónicos semanales. Los
+objetivos 14–329 entrenan, 330–429 validan y 430–559 prueban; la penalización se elige entre
+0.01, 0.1 y 1 por MAE de validación.
+
+\begin{codigo}[proyectos.py]
+rep = np.zeros(T + D, dtype=int)
+for d in range(D + 1):
+    rep[d:d + T] += tri[:, d]
+mod = PoissonRegressor(alpha=a, max_iter=1000).fit(X[tr], r[ids[tr]])
+p = mod.predict(X[te])
+\end{codigo}
+
+\begin{salida}
+alpha 0.1  MAE val 6.884  MAE prueba 5.303  ingenuo 7 6.877
+ antiguedad  cohorte      F  parcial  nowcast  final
+          0      500 0.1013        2  19.7521     16
+          1      499 0.2650        7  26.4106     25
+          2      498 0.4380        6  13.6996     16
+          3      497 0.5890        9  15.2806     16
+          4      496 0.7073       11  15.5515     18
+          5      495 0.7951       10  12.5773     14
+          6      494 0.8596       20  23.2658     23
+MAE parcial 9.000  MAE nowcast 1.760
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap65/fig01_nowcast.pdf}
+  \caption{Conteos sintéticos por fecha de notificación con el pronóstico de Poisson, y
+  nowcast por cohorte al corte 500.}
+  \label{fig:nowcast65}
+\end{figure}
+
+El modelo de Poisson reduce el error 23\,\% frente al ingenuo de siete días. La segunda práctica
+tiene otro objetivo: al corte 500, $\hat F$ se calcula sólo con cohortes maduras (inicio hasta el día
+486). En la cohorte de antigüedad cero se espera ver 10\,\% de los casos; llegaron 2 de 16 y el
+nowcast da 19.8; las siete cohortes recientes pasan de un MAE de 9.0 con el conteo parcial a 1.8 con el
+nowcast. El total eventual se consulta sólo para evaluar; el corte 500 se fijó de antemano. La
+distribución de retrasos impuesta, sin cambios de vigilancia, favorece la corrección. Estos
+resultados no son estimaciones de casos reales ni un sistema de apoyo clínico.
+
+% ---------------------------------------------------------------------
+\section{Ruta con datos reales y privacidad}
+\label{sec:privacidad65}
+
+Se conservan los archivos con su fecha de corte, el diccionario y las reglas de inclusión. Se
+revisan los códigos de fecha no válida y las categorías de clasificación de cada periodo, sin
+interpretar un código de ausencia como una fecha o un resultado negativo. Agrupar por
+estado o municipio de residencia requiere verificar la cobertura y distinguir residencia de
+lugar de atención. La unidad de análisis es el caso bajo la definición registrada, y se
+deduplica según el identificador permitido y las reglas de la fuente.
+
+Las tablas se construyen por corte, con la información publicada hasta ese corte. Para
+pronosticar hospitalizaciones se define y valida ese objetivo; no se reutiliza el conteo de
+reportes. Los denominadores poblacionales y las revisiones se documentan. Para no divulgar
+información individual se publican agregados conforme a las reglas aplicables, se analizan
+las celdas pequeñas y el riesgo de reidentificación, y no se cargan datos individuales en
+servicios externos sin autorización.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej65}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue la fecha de inicio de la fecha de reporte.
+  \item ¿Por qué se usa un enlace logarítmico?
+  \item Explica qué es una cohorte madura.
+  \item Distingue el pronóstico del futuro del nowcast.
+  \item ¿Por qué no se usa la base final en todos los orígenes?
+  \item Define requisitos de privacidad para un producto agregado.
+  \item Propón una validación espacial con municipios no observados.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula la media si $\log\lambda = \log 10 + \log 2$.
+  \item \nivel{Básico} Calcula la varianza binomial negativa con $\lambda = 10$ y $\kappa = 5$.
+  \item \nivel{Básico} Calcula el nowcast con 24 notificados y fracción 0.40.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{65.1} 20. \textbf{65.2} 30. \textbf{65.3} 60.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Simula un cambio en la distribución de retrasos y evalúa el nowcast.
+  \item Compara intervalos de Poisson y de un modelo de conteo sobredisperso.
+  \item Diseña una evaluación del nowcast en varios cortes.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Entregable integrador}
+\label{sec:entrega65}
+
+Presenta un protocolo de pronóstico de conteos y nowcasting con diccionario, versiones,
+reglas de inclusión, cortes, referente, métricas y análisis de retrasos. Aclara la población
+objetivo, las limitaciones y el ámbito no clínico.
