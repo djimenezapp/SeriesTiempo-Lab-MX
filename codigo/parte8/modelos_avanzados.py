@@ -242,7 +242,7 @@ if __name__ == "__main__":
           f"R = {campo_receptivo(3, (1, 4))}")
     a = att_laboratorio()
     print(f"ATT  param {a['n_par']}  época {a['epoca']}  MAE val {a['mae_val']:.4f}  MAE prueba {a['mae']:.4f}  "
-          f"filas de A suman 1: {np.allclose(a['A'].sum(1), 1)}")
+          f"A suma 1: {np.allclose(a['A'].sum(1), 1)}")
     res, _ = transferencia()
     for k, v in res.items():
         print(f"{k:31s} {v.mean():.4f}")
