@@ -1,0 +1,161 @@
+% =====================================================================
+%  Capítulo 55. Redes convolucionales temporales
+% =====================================================================
+\chapter{Redes convolucionales temporales}
+\label{cap:tcn}
+
+\begin{objetivos}
+Al terminar este capítulo podrás distinguir la convolución causal de la centrada,
+calcular campos receptivos dilatados y su soporte, derivar los gradientes de una red
+convolucional y evaluar una arquitectura causal sin información futura.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Convolución y causalidad}
+\label{sec:causal55}
+
+Las redes recurrentes construyen un estado; una convolución temporal aprende, en
+cambio, detectores de patrones locales que se comparten a lo largo de la secuencia:
+reconoce cambios, oscilaciones o transiciones sin un parámetro por fecha. Una red
+convolucional temporal (TCN) combina convoluciones causales, dilatación y,
+frecuentemente, bloques residuales~\cite{bai2018}.
+
+Sea $\mathbf x_t\in\mathbb R^C$ y sean $K$ matrices $W_j\in\mathbb R^{H\times C}$. Con dilatación $\delta\ge 1$,
+\begin{equation}
+  \mathbf z_t = \mathbf b + \sum_{j=0}^{K-1}W_j\mathbf x_{t-j\delta}, \qquad \mathbf h_t = \phi(\mathbf z_t).
+  \label{eq:conv55}
+\end{equation}
+Es una convolución en la convención de redes neuronales (técnicamente, una
+correlación): el índice $j$ es un rezago y ningún coeficiente multiplica a $\mathbf x_{t+j}$. El
+relleno izquierdo con ceros mantiene la longitud, pero crea condiciones artificiales
+al inicio; con ventanas se descarta la salida afectada o se da historia suficiente.
+Una convolución centrada que usa $\mathbf x_{t+1}$ no es causal: vale para reconstruir una
+señal retrospectivamente, no para evaluar predicciones como si se hubieran emitido
+en tiempo real. Es la misma frontera que separa los filtros causales de los
+bilaterales en el capítulo~35.
+
+\begin{ejemplo}{Convolución dilatada}{dil55}
+Con $\mathbf x = (1, 2, 4, 3, 5)$, $K = 3$, $\delta = 2$ y pesos $(0.5, 0.25, -0.1)$ aplicados al dato actual y a
+los rezagos 2 y 4, en el último punto $z_5 = 0.5(5) + 0.25(4) - 0.1(1) = 3.4$; con ReLU, $h_5 = 3.4$.
+Con dilatación 1 se habrían usado 5, 3 y 4. El soporte cambia con el mismo número de
+parámetros.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Campo receptivo y bloques residuales}
+\label{sec:campo55}
+
+Con capas causales de paso unitario, sin agrupamiento, kernel $K_\ell$ y dilatación $\delta_\ell$,
+el campo receptivo nominal es
+\begin{equation}
+  R = 1 + \sum_{\ell=1}^{D}(K_\ell - 1)\delta_\ell .
+  \label{eq:campo55}
+\end{equation}
+Con $K = 3$ y dilataciones $(1, 2, 4, 8)$, $R = 1 + 2(15) = 31$ muestras. La fórmula mide la
+separación máxima entre entradas que influyen en la salida; ciertas combinaciones
+dejan huecos en el soporte. El soporte exacto es el conjunto de sumas
+$\{\sum_\ell i_\ell\delta_\ell : 0\le i_\ell < K_\ell\}$: con $K = 3$ y dilataciones $(1, 4)$ es $\{0, 1, 2, 4, 5, 6, 8, 9, 10\}$, de modo que
+$R = 11$ y faltan los rezagos 3 y 7. Si hay dos convoluciones por bloque, ambas
+cuentan. El campo efectivo, fijado por los parámetros entrenados, puede ser menor.
+
+Un bloque residual produce $\mathbf h = \mathbf x + F(\mathbf x)$ si las dimensiones coinciden, o
+$\mathbf h = P(\mathbf x) + F(\mathbf x)$ con una proyección. Su Jacobiano $I + J_F(\mathbf x)$ contiene una ruta
+identidad que facilita la propagación de gradientes; no asegura convergencia ni
+evita el sobreajuste. Normalización, abandono aleatorio y dilataciones se eligen sin
+observar la prueba.
+
+\subsection{Gradientes compartidos}
+\label{sec:grad55}
+
+Con $\boldsymbol\Delta_t = \partial J/\partial\mathbf z_t$, la regla de la cadena da
+\[
+  \frac{\partial J}{\partial W_j} = \sum_t\boldsymbol\Delta_t\mathbf x_{t-j\delta}^\top, \qquad
+  \frac{\partial J}{\partial\mathbf b} = \sum_t\boldsymbol\Delta_t .
+\]
+Las contribuciones de una misma matriz en distintas posiciones se acumulan, y cada
+entrada recibe gradiente de todas las salidas en cuyo campo receptivo aparece. Una
+capa tiene $KCH + H$ parámetros, sin importar la longitud de la señal, y su costo
+directo es proporcional a $TKCH$ para $T$ posiciones. A diferencia de una recurrencia,
+las posiciones de una capa se evalúan en paralelo.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab55}
+
+Se conserva la serie y el protocolo de los capítulos 51 a 54, con ventanas de 24 datos.
+La red tiene dos capas causales de kernel 3, dilataciones 1 y 4, 12 canales y $\tanh$,
+más una salida lineal: $3\cdot12 + 12 + 3\cdot12\cdot12 + 12 + 12 + 1 = 505$ parámetros. No hay
+bloques residuales: es una CNN dilatada básica, no una réplica de la TCN publicada.
+Para predecir desde la última posición sólo se calculan las salidas de la primera capa
+en $t$, $t - 4$ y $t - 8$. Se entrena con Adam (tasa 0.01, 180 actualizaciones de lote
+completo) y se conservan los pesos de menor MAE de validación; siempre se predice
+un paso, con la ventana actualizada con datos observados.
+
+\begin{codigo}[modelos\_avanzados.py]
+pos = L - 1 - 4 * np.arange(3)                     # salidas de la capa 1 usadas
+Z = X[:, pos[:, None] - np.arange(3)[None, :]]     # (lote, posicion, toma)
+h = np.tanh(Z @ p["W"] + p["b"])
+g = np.tanh(np.einsum("bjh,jhk->bk", h, p["U"]) + p["c"])
+pred = g @ p["v"] + p["a"][0]
+\end{codigo}
+
+\begin{salida}
+gradiente CNN 7.45e-11
+CNN  param 505  época 83  MAE val 0.1727  MAE prueba 0.1851  R = 11
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap55/fig01_laboratorio.pdf}
+  \caption{CNN causal: selección por validación y pronóstico a un paso de las
+  últimas 72 observaciones de prueba.}
+  \label{fig:lab55}
+\end{figure}
+
+El gradiente direccional coincide con la diferencia central (error $7.5\times10^{-11}$). Se
+elige la actualización 83, con MAE de validación 0.1727 y de prueba 0.1851, frente a 0.6569
+del ingenuo de periodo 24. El campo receptivo no cubre un ciclo completo de 24; aun
+así, con la ventana actualizada la red reproduce bien la dinámica de corto plazo. La
+MLP del capítulo 51 obtuvo 0.1744 en la misma realización, pero los presupuestos y los
+criterios de selección (MSE allá, MAE aquí) no se igualaron: la comparación no es un
+contraste de superioridad.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej55}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Define la causalidad en un filtro temporal.
+  \item Explica cuándo un relleno izquierdo altera la salida.
+  \item ¿Qué diferencia una convolución centrada de una causal?
+  \item Explica qué aporta una conexión residual.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula $R$ con tres capas de kernel 2 y dilataciones 1, 2 y 4.
+  \item \nivel{Básico} Cuenta los parámetros de una capa con $C = 4$, $H = 8$ y $K = 3$.
+  \item \nivel{Básico} Repite el ejemplo~\ref{ej:dil55} con dilatación 1.
+  \item \nivel{Intermedio} Deriva el gradiente respecto del sesgo.
+  \item \nivel{Básico} Escribe el soporte efectivo del laboratorio.
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{55.1} 8. \textbf{55.2} 104. \textbf{55.3} 2.85. \textbf{55.5} Rezagos 0, 1, 2, 4, 5, 6, 8, 9 y 10.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara campos receptivos distintos mediante validación.
+  \item Implementa una prueba de invariancia ante cambios futuros.
+  \item Extiende la CNN con una proyección residual.
+  \item Evalúa varias semillas y registra tiempos y errores.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy55}
+
+Diseña una CNN causal para pronosticar demanda eléctrica sintética. Compara campos
+receptivos de uno y de varios ciclos, controla el número de parámetros y evalúa
+horizontes fijos frente a la predicción actualizada.

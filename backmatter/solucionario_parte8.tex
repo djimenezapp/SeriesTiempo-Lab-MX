@@ -1,15 +1,15 @@
 % =====================================================================
 %  Solucionario de los capítulos 51–54
 % =====================================================================
-\chapter{Solucionario de los capítulos 51 a 54}
+\chapter{Solucionario de la Parte VIII}
 \label{sol:parte8}
 
 {\sloppy
-Se resuelven las preguntas y los ejercicios de los capítulos 51 a 54 (Parte VIII). El
+Se resuelven las preguntas y los ejercicios de los capítulos 51 a 57 (Parte VIII). El
 programa \texttt{soluciones\_parte8.py}, en la carpeta \texttt{codigo/soluciones},
-entrena las redes con \texttt{redes\_numpy.py}: gradientes explícitos verificados con
+entrena las redes con \texttt{redes\_numpy.py} y \texttt{modelos\_avanzados.py}: gradientes explícitos verificados con
 diferencias centrales, Adam, recorte de norma 5, 65 épocas, lotes cronológicos de
-hasta 108 ejemplos, objetivos desde el índice 48 y cortes 480 y 600. Los pesos se
+hasta 108 ejemplos (en los capítulos 55 y 56, lote completo y selección por MAE), objetivos desde el índice 48 y cortes 480 y 600. Los pesos se
 conservan por MSE de validación en la escala estandarizada; la prueba nunca
 interviene. Las semillas de inicialización varían los pesos sobre una misma
 trayectoria: no son réplicas independientes de los datos.\par}
@@ -182,4 +182,132 @@ usa conforme llegan, y en esta serie casi periódica su ventaja no aparece.
 \item[\textbf{54.9}] GRU: media 0.2324, desviación muestral 0.0407, rango $[0.1991, 0.2778]$. LSTM: media 0.2123,
 desviación 0.0356, rango $[0.1871, 0.2530]$. Tres inicializaciones y una sola trayectoria no
 permiten concluir que una arquitectura supere a la otra.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 55. Redes convolucionales temporales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 55}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La salida en $t$ depende sólo de entradas en $t$ o antes: ningún coeficiente multiplica
+valores futuros.
+\item[\textbf{P2.}] Cuando la ventana no tiene historia suficiente: las posiciones iniciales mezclan
+ceros artificiales con datos y su salida no corresponde a la señal real.
+\item[\textbf{P3.}] La centrada usa vecinos a ambos lados del instante (válida para reconstruir
+retrospectivamente); la causal sólo usa el pasado y el presente.
+\item[\textbf{P4.}] Una ruta identidad, con Jacobiano $I + J_F$, que facilita la propagación del gradiente
+y permite aprender correcciones; no garantiza convergencia ni evita el sobreajuste.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{55.1}] $1 + (1 + 2 + 4) = 8$.
+\item[\textbf{55.2}] $KCH + H = 3(4)(8) + 8 = 104$.
+\item[\textbf{55.3}] $0.5(5) + 0.25(3) - 0.1(4) = 2.85$.
+\item[\textbf{55.4}] $\partial J/\partial\mathbf b = \sum_t\boldsymbol\Delta_t$: el sesgo se comparte en todas las posiciones.
+\item[\textbf{55.5}] Sumas $i + 4j$ con $i, j\in\{0, 1, 2\}$: rezagos 0, 1, 2, 4, 5, 6, 8, 9 y 10; faltan 3 y 7.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{55.6}] Con dilataciones $(1, 2)$, $(1, 4)$ y $(1, 8)$, campos de 7, 11 y 19 muestras, el MAE de
+validación es 0.2334, 0.1727 y 0.1712. Se elige $(1, 8)$, con MAE de prueba 0.1948: la mejora
+de validación es mínima y no se repite en la prueba, donde $(1, 4)$ da 0.1851.
+\item[\textbf{55.7}] Al sumar 100 a todos los datos estandarizados desde el índice 650, las 603 ventanas
+que terminan antes de ese índice conservan exactamente sus predicciones (diferencia
+máxima 0), mientras que las posteriores cambian hasta 1.80: la red es causal.
+\item[\textbf{55.8}] Con un atajo lineal desde las tres entradas de la posición final (541 parámetros), el MAE
+de validación es 0.1782 y el de prueba 0.1823. No mejora la validación en este
+presupuesto de 180 actualizaciones.
+\item[\textbf{55.9}] Con las semillas 54, 55 y 56, el MAE de prueba es 0.1851, 0.1758 y 0.1810, con unos 0.10 s de
+entrenamiento cada una en este equipo. Se reporta la variación; no se elige la semilla
+por la prueba.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 56. Mecanismos de atención y Transformers}
+\addcontentsline{toc}{section}{Soluciones del capítulo 56}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] La consulta expresa qué busca la posición que se predice; las claves, con qué se
+compara cada token, y los valores, qué información aporta cada uno a la salida.
+\item[\textbf{P2.}] Si las componentes tienen varianza parecida e independencia aproximada, el
+producto escalar tiene varianza proporcional a $d_k$; escalar evita que el softmax se
+sature y anule los gradientes.
+\item[\textbf{P3.}] Sin ella, la autoatención sin máscara es equivariante a permutaciones: no distingue
+el orden ni la distancia temporal.
+\item[\textbf{P4.}] La atención es una operación; un Transformer apila bloques con varias cabezas, redes
+por posición, normalización, conexiones residuales y codificación posicional.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{56.1}] $(1/3, 1/3, 1/3)$.
+\item[\textbf{56.2}] Con $q = 0$ las puntuaciones son iguales, los pesos $(0.5, 0.5)$ y la salida 3.5.
+\item[\textbf{56.3}] $M_{ij} = 0$ si $j\le i$ y $-\infty$ si $j > i$, para $i, j = 1, \dots, 4$: triangular inferior permitida.
+\item[\textbf{56.4}] $6\times16 = 96$, sin sesgo.
+\item[\textbf{56.5}] La matriz $L\times L$ crece cuatro veces.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{56.6}] Todas las filas de $A$ suman uno. En la primera emisión de prueba, sumar una unidad
+estandarizada al valor del último token cambia la predicción en 0.4167 unidades
+originales; un valor fuera de la ventana no la cambia.
+\item[\textbf{56.7}] Con la fase del ciclo de 24, sólo el rezago relativo o sin información de posición, el MAE
+de validación es 0.2601, 0.3793 y 0.3754. Se elige la fase, con MAE de prueba 0.2622: sin
+fase la cabeza no distingue en qué parte del ciclo está cada token.
+\item[\textbf{56.8}] Con las semillas 54, 55 y 56, el MAE de prueba es 0.2622, 0.2158 y 0.2471. Las correlaciones
+entre los perfiles medios de pesos por rezago son 0.34, 0.29 y 0.94: dos inicializaciones
+llegan a ponderaciones parecidas y una a otra muy distinta con errores similares. Los
+pesos no identifican una explicación única.
+\item[\textbf{56.9}] Con una salida directa de seis horizontes desde cada origen (sin recursión), el MAE de
+validación es 0.2969 y los de prueba por horizonte, 0.2923, 0.3383, 0.2635, 0.2500, 0.3309 y
+0.2967: el error no crece con el horizonte en esta serie periódica.
+\solpfin
+
+% ---------------------------------------------------------------------
+\section*{Capítulo 57. Modelos fundacionales de series temporales}
+\addcontentsline{toc}{section}{Soluciones del capítulo 57}
+
+\subsection*{Preguntas}
+\solp
+\item[\textbf{P1.}] Local: parámetros propios de una serie. Global: parámetros comunes aprendidos con
+muchas series. Fundacional: preentrenamiento a gran escala reutilizable en tareas y
+dominios posteriores.
+\item[\textbf{P2.}] Pronosticar con pesos congelados, sin actualizarlos con etiquetas del dominio
+objetivo; el contexto observado sí se consume.
+\item[\textbf{P3.}] Si el corpus incluye las series de prueba, versiones revisadas de ellas, duplicados
+o series muy correlacionadas con los objetivos.
+\item[\textbf{P4.}] Pone en una escala común series de unidades distintas; debe estimarse con
+información disponible en el origen y deshacerse al reportar.
+\item[\textbf{P5.}] Para que una serie de escala grande no domine el promedio entre tareas.
+\item[\textbf{P6.}] Registrar el identificador y la revisión del modelo, la licencia, la fecha, el corpus
+declarado, el contexto y el equipo; verificar si las series objetivo pudieron estar en el
+corpus; congelar la versión antes de evaluar.
+\item[\textbf{P7.}] Fijar orígenes y horizontes, obtener cuantiles predictivos, evaluar la pérdida pinball
+y la cobertura por nivel en datos no vistos y comparar con referencias calibradas.
+\solpfin
+
+\subsection*{Ejercicios matemáticos}
+\solp
+\item[\textbf{57.1}] $240/16 = 15$ parches.
+\item[\textbf{57.2}] $-\log 0.25 = \log 4\approx 1.3863$.
+\item[\textbf{57.3}] $\hat w = 6/4 = 1.5$: la solución de mínimos cuadrados.
+\item[\textbf{57.4}] $\hat w$ tiende a $w_0$: los datos locales dejan de influir.
+\solpfin
+
+\subsection*{Ejercicios de programación}
+\solp
+\item[\textbf{57.5}] Con prefijos de 24, 48 y 72 observaciones (evaluando desde el índice 48, o desde 72 en el
+último caso para no puntuar dentro del prefijo), los MAE normalizados son: transferencia
+0.4262, 0.4067 y 0.3970; adaptación 0.3880, 0.3547 y 0.3434; Ridge local 0.5146, 0.3863 y
+0.3655; persistencia 0.5056, 0.4994 y 0.4911. Con poca historia el anclaje ayuda más; al
+crecer, el modelo local se acerca.
+\item[\textbf{57.6}] Con una tendencia y ruido extra en las series objetivo, la persistencia (0.7666) supera a
+la transferencia (1.2823), a la adaptación (1.2977) y al Ridge local (1.4676): los pesos
+aprendidos en series estacionarias no extrapolan la tendencia. La transferencia
+depende de que el dominio objetivo se parezca al corpus.
 \solpfin

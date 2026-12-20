@@ -1,5 +1,15 @@
 # Bitácora del proyecto
 
+## v0.23 — 20 dic 2026
+Se escriben los caps. 55–57 (CNN causal, atención y modelos fundacionales) a partir de la v0.21 del autor; la Parte
+VIII queda completa, con proyecto integrador y rúbrica al final del cap. 57.
+- `codigo/parte8/modelos_avanzados.py`: CNN dilatada de 505 parámetros (kernel 3, dilataciones 1 y 4), cabeza de
+  atención de 109 y transferencia Ridge anclada; gradientes explícitos verificados por derivada direccional.
+- Resultados (autor entre paréntesis): CNN prueba 0.1851 (0.1844), atención 0.2622 (0.2991), transferencia
+  congelada/adaptada/local/persistencia 0.4067/0.3547/0.3863/0.4994 (0.3431/0.2826/0.2644/0.5048).
+- Solucionario de los caps. 55–57 añadido al apéndice H, que ahora cubre toda la Parte VIII.
+- Bibliografía: Bai et al., Vaswani et al., Das et al. (TimesFM), Ansari et al. (Chronos).
+
 ## v0.22 — 19 dic 2026
 Se escriben los caps. 51–54 (Parte VIII: MLP, RNN, LSTM y GRU) a partir de la v0.21 del autor, con su estilo
 ampliado (objetivos, derivaciones, ejemplo, laboratorio, ejercicios en tres bloques y proyecto).

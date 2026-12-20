@@ -1,0 +1,167 @@
+% =====================================================================
+%  Capítulo 56. Mecanismos de atención y Transformers
+% =====================================================================
+\chapter{Mecanismos de atención y Transformers}
+\label{cap:atencion}
+
+\begin{objetivos}
+Al terminar este capítulo podrás calcular la atención de producto punto escalado,
+interpretar máscaras y codificación posicional, reconocer la arquitectura
+Transformer y entrenar una capa de atención temporal didáctica con gradientes
+explícitos.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{De una ventana a una colección de tokens}
+\label{sec:tokens56}
+
+Un token temporal puede ser una observación multivariada, un segmento de la serie o
+una combinación de variables y atributos de calendario. La atención calcula pesos que
+dependen de la entrada, no sólo del rezago, y conecta posiciones separadas sin
+recorrer todos los estados recurrentes intermedios. El Transformer~\cite{vaswani2017}
+combina atención, transformaciones no lineales por posición, codificación de la
+posición y conexiones residuales.
+
+Para una matriz de tokens $X\in\mathbb R^{L\times F}$ se definen consultas, claves y valores,
+$Q = XW_Q$, $K = XW_K$ y $V = XW_V$. Con dimensión de clave $d_k$,
+\begin{equation}
+  A = \mathrm{softmax}_{\text{fila}}\Bigl(\frac{QK^\top}{\sqrt{d_k}} + M\Bigr), \qquad H = AV .
+  \label{eq:atencion56}
+\end{equation}
+Cada fila de $A$ suma uno. Dividir entre $\sqrt{d_k}$ limita el crecimiento típico de las
+puntuaciones si sus componentes son aproximadamente independientes y de varianza
+parecida: el producto de dos vectores de $d_k$ componentes tiene varianza proporcional
+a $d_k$. La máscara $M$ vale cero en las parejas permitidas y $-\infty$ en las prohibidas; en
+una máscara causal, $M_{ij} = -\infty$ si $j > i$.
+
+\begin{ejemplo}{Atención escalar}{att56}
+Con una consulta $q = 1$, claves $(0, 1)$, valores $(2, 5)$ y $d_k = 1$, los pesos son
+$(1, e)/(1 + e)\approx(0.2689, 0.7311)$ y la salida, $2(0.2689) + 5(0.7311)\approx 4.1932$. Si la segunda posición
+está en el futuro y se enmascara, los pesos son $(1, 0)$ y la salida es 2. Un peso depende
+de la consulta y de la clave; no es la probabilidad de una causa.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Posición, varias cabezas y bloques}
+\label{sec:bloques56}
+
+Sin información posicional, la autoatención sin máscara es equivariante a
+permutaciones: permutar los tokens permuta las salidas. Una serie necesita
+representar orden y distancia temporal, con codificaciones sinusoidales sumadas,
+posiciones aprendidas o distancias relativas. Con mediciones irregulares, el número
+de posición no refleja el tiempo transcurrido: conviene representar diferencias de
+tiempo o reconstruir la rejilla con una política causal.
+
+La atención de varias cabezas calcula varios conjuntos de consultas, claves y valores,
+concatena sus salidas y aplica una proyección, $\mathrm{MHA}(X) = [H_1|\cdots|H_m]W_O$. Un bloque con
+prenormalización combina
+\[
+  Z = X + \mathrm{MHA}(\mathrm{LN}(X)), \qquad X' = Z + \mathrm{FFN}(\mathrm{LN}(Z)).
+\]
+La atención densa requiere $O(L^2d_k)$ operaciones para las puntuaciones y memoria
+cuadrática para la matriz de pesos; segmentos o atención dispersa reducen el costo,
+sin implicar mejor pronóstico. Importan la longitud, la cantidad de datos, la
+persistencia y el diseño experimental.
+
+Un codificador puede recibir sólo historia conocida y emitir un vector de pronósticos
+para varios horizontes; un decodificador autorregresivo genera cada paso
+condicionado en los anteriores y, en inferencia, debe alimentarse con sus propias
+predicciones cuando no hay observaciones nuevas. Las variables exógenas sólo entran
+si se conocen en la fecha de emisión o se pronostican aparte.
+
+\subsection{Derivación de una cabeza simple}
+\label{sec:grad56}
+
+Para una consulta $\mathbf q$ y pesos $a_i$, sea $\mathbf h = \sum_ia_i\mathbf v_i$. Si $\mathbf D = \partial J/\partial\mathbf h$, el gradiente respecto de
+cada valor es $a_i\mathbf D$ y respecto de cada peso, $b_i = \mathbf D^\top\mathbf v_i$. Con $s_i = \mathbf q^\top\mathbf k_i/\sqrt{d_k}$, la
+derivada del softmax da
+\[
+  \frac{\partial J}{\partial s_i} = a_i\Bigl(b_i - \sum_ja_jb_j\Bigr),
+\]
+y luego $\partial J/\partial\mathbf q = \sum_i(\partial J/\partial s_i)\mathbf k_i/\sqrt{d_k}$; las claves se tratan de forma análoga. Restar el
+máximo antes de exponenciar no cambia el softmax y mejora la estabilidad numérica.
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible}
+\label{sec:lab56}
+
+Con la serie y los cortes del capítulo 55, cada uno de los 24 tokens de una ventana
+concatena el valor estandarizado, el rezago relativo y el seno y el coseno de la fase
+del ciclo de 24. Se entrenan $W_Q$, $W_K$ y $W_V$ de $4\times8$, una salida de ocho pesos, cuatro
+pesos de atajo para el último token y un sesgo: 109 parámetros. Hay una sola consulta,
+derivada del último token observado, con claves y valores de toda la ventana; como no
+hay etiquetas futuras en los tokens, todas las claves son válidas. No es un
+Transformer completo (faltan bloques, varias cabezas y redes por posición), pero sí
+implementa el núcleo entrenable. Se usa Adam con tasa 0.01 durante 250
+actualizaciones y se conserva el menor MAE de validación.
+
+\begin{codigo}[modelos\_avanzados.py]
+last = T[:, -1]
+q, k, v = last @ p["Q"], T @ p["K"], T @ p["V"]
+sc = np.einsum("bld,bd->bl", k, q) / np.sqrt(d)
+u = np.exp(sc - sc.max(-1, keepdims=True)); A = u / u.sum(-1, keepdims=True)
+h = np.einsum("bl,bld->bd", A, v)
+pred = h @ p["w"] + last @ p["skip"] + p["a"]
+\end{codigo}
+
+\begin{salida}
+gradiente atención 2.44e-11
+ATT  param 109  época 250  MAE val 0.2601  MAE prueba 0.2622  A suma 1: True
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap56/fig01_atencion.pdf}
+  \caption{Pronóstico a un paso y pesos de atención de la consulta final en las
+  últimas 24 emisiones.}
+  \label{fig:att56}
+\end{figure}
+
+El MAE de prueba, 0.2622, supera al ingenuo estacional (0.6569) pero no a las redes de
+los capítulos 51 a 55 en esta realización. La mejor época es la última: conviene
+explorar más actualizaciones o tasas con validación, nunca con la prueba. En el mapa,
+las bandas diagonales indican que la cabeza pondera sobre todo los tokens que están
+en una fase concreta del ciclo, cuya posición en la ventana cambia con cada emisión.
+Una columna brillante muestra mayor ponderación interna; no prueba que cambiar ese
+dato produzca un efecto causal de igual magnitud. Una ablación o una perturbación
+controlada miden la sensibilidad.
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej56}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue consultas, claves y valores.
+  \item ¿Por qué se divide entre $\sqrt{d_k}$?
+  \item Explica para qué sirve la posición temporal.
+  \item Distingue la atención de una arquitectura Transformer completa.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el softmax de $(0, 0, 0)$.
+  \item \nivel{Básico} Calcula el ejemplo~\ref{ej:att56} con $q = 0$.
+  \item \nivel{Básico} Construye una máscara causal de orden 4.
+  \item \nivel{Básico} Cuenta los parámetros de $W_Q$ si $F = 6$ y $d_k = 16$.
+  \item \nivel{Básico} ¿Cuánto crece la matriz de pesos al duplicar $L$?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{56.1} $(1/3, 1/3, 1/3)$. \textbf{56.2} 3.5. \textbf{56.4} 96. \textbf{56.5} Cuatro veces.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Comprueba la suma de los pesos y modifica el último token.
+  \item Cambia la codificación posicional usando validación.
+  \item Evalúa la estabilidad de los pesos entre semillas.
+  \item Implementa una salida directa de varios horizontes.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto breve}
+\label{sec:proy56}
+
+Compara una CNN causal y una capa de atención entrenable en dos series con
+dependencias de distinta longitud. Presenta una ablación sin posición y documenta el
+costo, la memoria y los errores por horizonte.

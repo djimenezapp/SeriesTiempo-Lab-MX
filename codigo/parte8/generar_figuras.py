@@ -60,3 +60,39 @@ ax.set_ylim(-2.6, 2.4)
 nota(fig, "GRU de 8 estados, semilla 54; dos protocolos con información distinta")
 fig.tight_layout(); guardar(fig, "cap54", "fig02_protocolos")
 print("ok")
+
+# ------------------------------------------------ caps. 55–57
+import modelos_avanzados as MA
+r = MA.cnn_laboratorio(); d = r["d"]; t = d["idx"][d["te"]]
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7), gridspec_kw=dict(width_ratios=[1, 1.6]))
+axs[0].plot(np.arange(1, 181), r["historia"], color=AZUL, lw=1.1); axs[0].axvline(r["epoca"], color=TEXTO2, ls=":", lw=0.9)
+axs[0].set_xlabel("actualización"); axs[0].set_ylabel("MAE de validación"); axs[0].set_ylim(0.1, 0.8)
+axs[1].plot(t[-72:], d["y"][t[-72:]], color=CLARO, lw=1.6, label="observado")
+axs[1].plot(t[-72:], r["pred"][-72:], color=AZUL, lw=1.2, label="CNN causal")
+axs[1].set_xlabel("índice"); axs[1].legend(fontsize=8, loc="upper right", ncol=2); axs[1].set_ylim(-2.4, 2.6)
+nota(fig, "Kernel 3, dilataciones 1 y 4, 12 canales; selección por MAE de validación")
+fig.tight_layout(); guardar(fig, "cap55", "fig01_laboratorio")
+
+a = MA.att_laboratorio(); d = a["d"]; t = d["idx"][d["te"]]
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.8), gridspec_kw=dict(width_ratios=[1.6, 1]))
+axs[0].plot(t[-72:], d["y"][t[-72:]], color=CLARO, lw=1.6, label="observado")
+axs[0].plot(t[-72:], a["pred"][-72:], color=AZUL, lw=1.2, label="atención")
+axs[0].set_xlabel("índice"); axs[0].legend(fontsize=8, loc="upper right", ncol=2); axs[0].set_ylim(-2.4, 2.6)
+im = axs[1].imshow(a["A"][-24:, ::-1], aspect="auto", cmap="Blues", extent=[0.5, 24.5, 24.5, 0.5])
+axs[1].set_xlabel("rezago (1 = reciente)"); axs[1].set_ylabel("últimas 24 emisiones")
+fig.colorbar(im, ax=axs[1], fraction=0.05, pad=0.03)
+nota(fig, "Una consulta desde el último token; filas: emisiones, columnas: rezagos")
+fig.tight_layout(); guardar(fig, "cap56", "fig01_atencion")
+
+res, ej = MA.transferencia()
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.8), gridspec_kw=dict(width_ratios=[1.1, 1.4]))
+nombres = ["Transferencia", "Adaptado", "Local", "Persistencia"]
+axs[0].boxplot([v for v in res.values()], tick_labels=nombres, widths=0.5,
+               medianprops=dict(color=NARANJA), boxprops=dict(color=AZUL))
+axs[0].tick_params(axis="x", labelsize=7, rotation=20); axs[0].set_ylabel("MAE / escala inicial")
+axs[1].plot(ej["t"], ej["y"], color=CLARO, lw=1.6, label="observado")
+axs[1].plot(ej["t"], ej["pred"], color=AZUL, lw=1.1, label="adaptado")
+axs[1].set_xlim(120, 180); axs[1].set_xlabel("índice"); axs[1].legend(fontsize=8, loc="upper right")
+nota(fig, "60 series fuente y 12 tareas objetivo sintéticas; semilla 57")
+fig.tight_layout(); guardar(fig, "cap57", "fig01_transferencia")
+print("ok 55-57")

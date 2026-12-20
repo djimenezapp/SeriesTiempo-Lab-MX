@@ -5,6 +5,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parte8"))
 import redes_numpy as R                                           # noqa: E402
+import modelos_avanzados as MA                                    # noqa: E402
 
 r5 = lambda v: round(float(v), 5)
 EP = 65
@@ -87,7 +88,69 @@ def cap54():
     return r
 
 
+def cap55():
+    r = {}
+    d = R.preparar(R.serie(), 24)
+    val = {}
+    for dil in ((1, 2), (1, 4), (1, 8)):
+        p, info = MA.cnn_entrenar(d, dil)
+        val[dil] = (MA.campo_receptivo(3, dil), r5(info["mae_val"]), r5(MA.mae_orig(d, MA.cnn_adelante(p, d["X"][d["te"]], dil)[0], d["te"])))
+    dil = min(val, key=lambda k: val[k][1])
+    r["55.10"] = ({str(k): v[:2] for k, v in val.items()}, str(dil), val[dil][2])
+    p, _ = MA.cnn_entrenar(d)
+    z = (d["y"] - d["mu"]) / d["sd"]
+    t0 = 650; z2 = z.copy(); z2[t0:] += 100.0
+    X1, _, i1 = R.ventanas(z, 24); X2, _, _ = R.ventanas(z2, 24)
+    m = i1 <= t0                                     # ventanas que terminan antes de t0
+    r["55.11"] = (int(m.sum()), float(np.max(np.abs(MA.cnn_adelante(p, X1[m])[0] - MA.cnn_adelante(p, X2[m])[0]))),
+                  r5(np.max(np.abs(MA.cnn_adelante(p, X1[~m])[0] - MA.cnn_adelante(p, X2[~m])[0]))))
+    a = MA.cnn_laboratorio(residual=True)
+    r["55.12"] = (a["n_par"], r5(a["mae_val"]), r5(a["mae"]))
+    r["55.13"] = {s_: (lambda x: (r5(x["mae"]), round(x["segundos"], 3)))(MA.cnn_laboratorio(s_)) for s_ in (54, 55, 56)}
+    return r
+
+
+def cap56():
+    r = {}
+    a = MA.att_laboratorio()
+    d, p = a["d"], a["p"]
+    T = MA.tokens(d)
+    i = np.flatnonzero(d["te"])[0]
+    base = MA.att_adelante(p, T[i:i + 1])[0][0, 0]
+    T2 = T[i:i + 1].copy(); T2[0, -1, 0] += 1.0
+    r["56.10"] = (bool(np.allclose(a["A"].sum(1), 1)), r5((MA.att_adelante(p, T2)[0][0, 0] - base) * d["sd"]))
+    val = {}
+    for cod in ("fase", "rezago", "ninguna"):
+        q, info = MA.att_entrenar(d, codif=cod)
+        val[cod] = (r5(info["mae_val"]), r5(MA.mae_orig(d, MA.att_adelante(q, MA.tokens(d, cod)[d["te"]])[0][:, 0], d["te"])))
+    g = min(val, key=lambda k: val[k][0])
+    r["56.11"] = ({k: v[0] for k, v in val.items()}, g, val[g][1])
+    pesos, maes = [], []
+    for s_ in (54, 55, 56):
+        x = MA.att_laboratorio(s_); pesos.append(x["A"].mean(0)); maes.append(r5(x["mae"]))
+    cor = np.corrcoef(pesos)
+    r["56.12"] = (maes, [r5(cor[0, 1]), r5(cor[0, 2]), r5(cor[1, 2])])
+    H = 6
+    q, info = MA.att_entrenar(d, H=H)
+    Yh = MA.objetivos_h(d, H); te = d["te"] & (d["idx"] + H - 1 < 720)
+    err = np.abs((MA.att_adelante(q, T[te])[0] - Yh[te]) * d["sd"]).mean(0)
+    r["56.13"] = (r5(info["mae_val"]), [r5(v) for v in err])
+    return r
+
+
+def cap57():
+    r = {}
+    out = {}
+    for pre in (24, 48, 72):
+        res, _ = MA.transferencia(prefijo=pre)
+        out[pre] = {k: r5(v.mean()) for k, v in res.items()}
+    r["57.10"] = out
+    res, _ = MA.transferencia(cambio=True)
+    r["57.11"] = {k: r5(v.mean()) for k, v in res.items()}
+    return r
+
+
 if __name__ == "__main__":
-    for f in (cap51, cap52, cap53, cap54):
+    for f in (cap51, cap52, cap53, cap54, cap55, cap56, cap57):
         for k, v in f().items():
             print(k, v)

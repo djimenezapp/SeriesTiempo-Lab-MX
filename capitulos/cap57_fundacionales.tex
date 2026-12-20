@@ -1,0 +1,199 @@
+% =====================================================================
+%  Capítulo 57. Modelos fundacionales de series temporales
+% =====================================================================
+\chapter{Modelos fundacionales de series temporales}
+\label{cap:fundacionales}
+
+\begin{objetivos}
+Al terminar este capítulo podrás explicar el preentrenamiento, la transferencia y la
+adaptación; distinguir la inferencia sin ajuste local del pronóstico supervisado, y
+evaluar contaminación, incertidumbre y limitaciones de los modelos preentrenados.
+\end{objetivos}
+
+% ---------------------------------------------------------------------
+\section{Del modelo local al modelo compartido}
+\label{sec:global57}
+
+Un modelo local estima parámetros propios de una serie o de un conjunto estrecho de
+series. Un modelo global usa ejemplos de muchas series para aprender parámetros
+comunes. Un modelo fundacional amplía la idea con un preentrenamiento a gran escala y
+objetivos que permiten reutilizar sus representaciones en tareas o dominios
+posteriores; no hay un umbral de parámetros que convierta un modelo global en
+fundacional. El preentrenamiento busca
+\begin{equation}
+  \boldsymbol\theta_0 = \arg\min_{\boldsymbol\theta}\sum_{i\in\mathcal D}\sum_{t\in\mathcal T_i}
+  \ell\bigl(y_{i,t+h}, f_{\boldsymbol\theta}(\mathbf x_{i,\le t}, h)\bigr)
+  \label{eq:pre57}
+\end{equation}
+sobre un corpus de tareas $\mathcal D$. Las series pueden tener unidades, frecuencias y
+longitudes distintas: hay que decidir la normalización, el muestreo de ventanas y la
+ponderación. Si una serie larga aporta muchas más ventanas que una corta, domina el
+objetivo salvo que se corrija.
+
+% ---------------------------------------------------------------------
+\section{Parches, tokens y distribuciones}
+\label{sec:parches57}
+
+TimesFM es un modelo de tipo decodificador que procesa parches de observaciones y se
+estudió para pronóstico sin ajuste local~\cite{das2024}. Un parche de longitud $P$ agrupa $P$
+muestras consecutivas; con $L$ múltiplo de $P$ hay $L/P$ tokens: una ventana de 512 con
+parches de 32 da 16 tokens, lo que reduce la matriz de atención (capítulo~56) a costa de
+representar cada segmento con un solo vector.
+
+Chronos transforma los valores con escalamiento y cuantización y aprende una
+distribución sobre tokens con objetivos de modelo de lenguaje~\cite{ansari2024}. Si un valor
+normalizado cae en el intervalo $[b_j, b_{j+1})$, su token es $j$, y la pérdida de entropía
+cruzada por objetivo es $\ell = -\log p_{\boldsymbol\theta}(j\mid\mathbf x_{\le t})$. La reconstrucción usa los niveles asociados a los
+tokens y la escala original: si las probabilidades de los niveles $(-1, 0, 1)$ son
+$(0.2, 0.5, 0.3)$, la media normalizada es 0.1 y, con media 10 y escala 4, la reconstruida es
+10.4. La discretización limita la precisión y no sustituye la calibración de cuantiles o
+intervalos con datos independientes (capítulo~59).
+
+Estos dos trabajos son familias concretas de arquitecturas, no un catálogo de
+productos vigentes. No puede concluirse que un modelo preentrenado supere siempre a
+ARIMA, a Ridge o a una red local: el dominio objetivo, su granularidad, los horizontes y
+las covariables pueden diferir del corpus original.
+
+% ---------------------------------------------------------------------
+\section{Transferir sin contaminar la prueba}
+\label{sec:contaminar57}
+
+Hay tres situaciones: inferencia sin actualizar los pesos con etiquetas del dominio
+objetivo (\emph{zero-shot}, aunque consuma el contexto observado), adaptación con
+etiquetas anteriores a la emisión (\emph{few-shot}) y entrenamiento local desde una
+inicialización no transferida. Cualquier selección de configuración se separa de la
+evaluación final. Unos pesos congelados pueden haber visto las series de prueba en el
+preentrenamiento: una fecha de corte en la inferencia basta para evaluar la
+transferencia sólo si además se controla la exposición del corpus a los objetivos, a
+versiones de los datos y a series duplicadas.
+
+Modelo y corpus cambian con las versiones. Una práctica reproducible documenta el
+identificador y la revisión del modelo, la fecha, la licencia, el equipo, la precisión
+numérica, la semilla, la longitud de contexto y el procedimiento de inferencia. No se
+envían datos sensibles a servicios remotos sin autorización, y las predicciones de
+bibliotecas externas se evalúan con los mismos orígenes, objetivos y métricas que las
+referencias.
+
+\subsection{Adaptación regularizada}
+\label{sec:ancla57}
+
+Un predictor lineal preentrenado tiene pesos $\mathbf w_0$. Una adaptación simple penaliza
+alejarse de ellos,
+\[
+  J(\mathbf w) = \lVert\mathbf y - X\mathbf w\rVert^2 + \lambda\lVert\mathbf w - \mathbf w_0\rVert^2, \qquad
+  \hat{\mathbf w} = (X^\top X + \lambda I)^{-1}(X^\top\mathbf y + \lambda\mathbf w_0),
+\]
+si se penalizan todos los coeficientes. Es Ridge (capítulo~45) con el origen desplazado
+a $\mathbf w_0$: con pocos datos la solución se queda cerca de lo aprendido; con muchos, domina
+la evidencia local.
+
+\begin{ejemplo}{Anclaje a pesos previos}{ancla57}
+Con un coeficiente, $X^\top X = 4$, $X^\top\mathbf y = 6$, $\lambda = 2$ y $w_0 = 0.5$: $\hat w = (6 + 1)/(4 + 2) = 7/6\approx 1.167$, frente a 1.5
+sin penalización. El anclaje reduce los cambios ante poca información, pero perjudica
+si el parámetro transferido no representa el dominio de destino.
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Laboratorio reproducible: transferencia a pequeña escala}
+\label{sec:lab57}
+
+El laboratorio simula el principio del preentrenamiento con un modelo global Ridge,
+no con un modelo fundacional neuronal. Se generan 60 series fuente de 180 muestras con
+senos de periodos 8, 12, 16 o 24 y ruido AR(1), cada una con su nivel, fase y escala
+(semilla 57). Cada fuente se estandariza y sus ventanas de 12 se agrupan para estimar
+pesos compartidos $\mathbf w_0$. Se prueban 12 series nuevas de periodos 10, 12 o 18, ausentes del
+corpus; su escala se estima sólo con los primeros 48 valores. Se comparan la
+transferencia congelada, la adaptación al prefijo con penalización 10 hacia $\mathbf w_0$, un
+Ridge local con la misma penalización hacia cero y la persistencia; la penalización se
+fija de antemano y el intercepto no se penaliza. Desde el índice 48 se predice a un
+paso con las observaciones previas, y el MAE de cada serie se divide entre la desviación
+de su prefijo antes de promediar las 12 tareas.
+
+\begin{codigo}[modelos\_avanzados.py]
+Rm = np.eye(X.shape[1]); Rm[0, 0] = 0
+w = np.linalg.solve(X.T @ X + alpha * Rm, X.T @ y + alpha * Rm @ prior)
+\end{codigo}
+
+\begin{salida}
+Transferencia congelada         0.4067
+Adaptación hacia pesos fuente   0.3547
+Ridge local                     0.3863
+Persistencia                    0.4994
+\end{salida}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/cap57/fig01_transferencia.pdf}
+  \caption{Errores normalizados por tarea y pronóstico adaptado de una trayectoria
+  de ejemplo.}
+  \label{fig:trans57}
+\end{figure}
+
+La adaptación obtiene el menor error medio; la transferencia congelada sigue siendo
+informativa frente a la persistencia, y con 48 observaciones el Ridge local todavía no
+alcanza a la adaptación. Una muestra pequeña y una familia paramétrica común no
+demuestran generalización universal: si el dominio objetivo cambia de forma, los pesos
+transferidos pueden estorbar (ejercicio 57.6). El código no descarga pesos ni ejecuta
+TimesFM o Chronos.
+
+\begin{nota}
+Para usar un modelo real, como Chronos-T5, se instala su biblioteca y PyTorch en un
+ambiente separado, se fija la revisión exacta de los pesos públicos y se ejecuta con el
+mismo origen y horizonte que las referencias. Este libro no presenta puntuaciones de
+modelos que no se ejecutaron en su verificación.
+\end{nota}
+
+% ---------------------------------------------------------------------
+\section{Preguntas y ejercicios}
+\label{sec:ej57}
+
+\subsection*{Preguntas}
+\begin{enumerate}[itemsep=2pt]
+  \item Distingue el modelo local, el global y el fundacional.
+  \item Explica qué significa \emph{zero-shot} en pronóstico.
+  \item ¿Cómo puede contaminarse un corpus de preentrenamiento?
+  \item Describe el papel del escalamiento.
+  \item Explica por qué se normaliza el MAE por serie.
+  \item Diseña una auditoría de datos y versiones de un modelo externo.
+  \item Plantea un protocolo para evaluar los cuantiles de un modelo fundacional.
+\end{enumerate}
+
+\subsection*{Ejercicios matemáticos}
+\begin{ejercicios}
+  \item \nivel{Básico} Calcula el número de parches para $L = 240$ y $P = 16$.
+  \item \nivel{Básico} Calcula la entropía cruzada si el token verdadero tiene probabilidad 0.25.
+  \item \nivel{Básico} Resuelve el ejemplo~\ref{ej:ancla57} con $\lambda = 0$.
+  \item \nivel{Intermedio} ¿Qué sucede si $\lambda$ crece sin límite?
+\end{ejercicios}
+
+\subsection*{Resultados de autocontrol}
+{\small \textbf{57.1} 15. \textbf{57.2} $\log 4\approx 1.3863$. \textbf{57.3} 1.5. \textbf{57.4} Tiende al peso previo.\par}
+
+\subsection*{Ejercicios de programación}
+\begin{ejercicios}[resume]
+  \item Compara la transferencia con 24, 48 y 72 observaciones iniciales.
+  \item Simula un cambio fuerte de dominio y evalúa la adaptación.
+\end{ejercicios}
+
+% ---------------------------------------------------------------------
+\section{Proyecto integrador de la Parte VIII}
+\label{sec:proy57}
+
+Compara un modelo local, uno global y un modelo fundacional externo con revisión fija,
+sobre series de dominios independientes y un horizonte común. Documenta el corpus
+conocido, la incertidumbre sobre contaminación, el costo, la escala, el desempeño por
+serie y las limitaciones de la transferencia.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.34\linewidth}p{0.48\linewidth}r@{}}
+\toprule
+Criterio & Evidencia esperada & Puntos\\
+\midrule
+Protocolo temporal & cortes, orígenes y escalas sin fuga & 25\\
+Referencias & ingenuo, Ridge y un modelo local & 20\\
+Transferencia & corpus, versión y contaminación documentados & 20\\
+Incertidumbre & cuantiles o intervalos evaluados & 15\\
+Reproducibilidad & semillas, versiones y código ejecutable & 20\\
+\bottomrule
+\end{tabular}
+\end{center}
