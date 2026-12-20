@@ -4,7 +4,7 @@
   "private": true,
   "description": "Generador de presentaciones por capítulo del libro Series de Tiempo con Python",
   "scripts": {
-    "todo": "for n in $(seq 1 18); do python3 preparar.py $n && node deck.js $n; done"
+    "todo": "for n in $(seq 1 27); do python3 preparar.py $n && node deck.js $n; done"
   },
   "dependencies": {
     "pptxgenjs": "^4.0.1"

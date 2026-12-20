@@ -1,0 +1,176 @@
+titulo: Modelos ARMA
+corto: Modelos ARMA
+archivo: Modelos_ARMA
+subtitulo: Estados autorregresivos e innovaciones de media móvil en un solo modelo
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.1.3 | Procesos de media móvil autorregresiva (ARMA)"
+  - "2.1.4 | Estimación de parámetros en modelos ARMA"
+  - "2.2 | Pronósticos con modelos ARMA"
+objetivos:
+  - Combinar estados **autorregresivos** e innovaciones de **media móvil**
+  - Analizar **causalidad, invertibilidad** y cancelación de factores
+  - Deducir la representación de **respuesta a impulsos** ψ_j
+  - Estimar y **pronosticar** con su varianza de error
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Hoy cerramos la práctica 5. Juntamos las dos formas de memoria que vimos: la de los valores pasados y la de los choques pasados.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo cubre tres puntos del temario: el modelo ARMA, su estimación y sus pronósticos.
+
+      TRANSICIÓN: ¿Por qué combinar?
+  - t: def
+    titulo: Un modelo parsimonioso
+    min: 6
+    nombre: Modelo ARMA(p, q)
+    txt: "Con **pocos parámetros** describe dependencias que un AR o un MA puros sólo aproximarían con muchos rezagos."
+    eq:
+      - X_t=\sum_{j=1}^{p}\phi_jX_{t-j}+\varepsilon_t+\sum_{j=1}^{q}\theta_j\varepsilon_{t-j},\qquad X_t=Y_t-\mu
+      - \Phi(B)X_t=\Theta(B)\varepsilon_t
+    puntos:
+      - "**Causal** (estacionario) si las raíces de Φ(z) están fuera del círculo unitario"
+      - "**Invertible** si las raíces de Θ(z) están fuera del círculo unitario"
+    d: |
+      PROFESOR: Un ARMA(1,1) tiene dos parámetros dinámicos. Para imitar su ACF con un AR puro podrían necesitar cinco o seis rezagos.
+
+      PROFESOR: Las dos condiciones son independientes: una se refiere al polinomio AR y la otra al MA.
+
+      TRANSICIÓN: Una trampa de identificación.
+  - t: texto
+    titulo: Cancelación de factores
+    min: 4
+    puntos:
+      - "Si Φ(z) y Θ(z) comparten una raíz, el factor común **se cancela**"
+      - "Ejemplo: φ = 0.5 y θ = −0.5 dan **(1 − 0.5B)X_t = (1 − 0.5B)ε_t**, es decir, ruido blanco"
+      - "Cerca de la cancelación, φ y θ quedan **mal identificados**"
+      - Se prefieren modelos **sin factores comunes**
+    clave: "θ = −φ en un ARMA(1,1) produce **ruido blanco**."
+    d: |
+      PROFESOR: Si ajustan un ARMA(1,1) a ruido blanco, el optimizador puede devolver cualquier par con theta igual a menos phi: todos explican igual los datos. Los errores estándar se disparan.
+
+      TRANSICIÓN: La representación que usaremos para la incertidumbre.
+  - t: eq
+    titulo: Representación MA infinita
+    min: 5
+    eqs:
+      - X_t=\Psi(B)\varepsilon_t,\qquad \Psi(B)=\frac{\Theta(B)}{\Phi(B)}=\sum_{j=0}^{\infty}\psi_jB^j
+      - \psi_0=1,\qquad \psi_j=\theta_j+\sum_{i=1}^{\min(j,p)}\phi_i\psi_{j-i}\quad(j\ge1)
+    puntos:
+      - "ψ_j: efecto de un choque de hoy **j periodos después**"
+      - Se obtienen con una **recursión** sencilla
+      - Dan la varianza del error de pronóstico a **h pasos**
+    d: |
+      PROFESOR: Los pesos psi son la respuesta a impulsos: si hoy llega un choque de tamaño uno, psi j me dice cuánto se mueve la serie dentro de j periodos.
+
+      TRANSICIÓN: Un ejemplo completo.
+  - t: ejemplo
+    titulo: "Ejemplo 21.1: ARMA(1,1)"
+    min: 7
+    enunciado: "φ = 0.6, θ = 0.4, σ² = 1. Calcula los pesos ψ, la varianza y ρ(1)."
+    pasos:
+      - "ψ₀ = 1, ψ₁ = φ + θ = **1**, ψ₂ = **0.6**, ψ₃ = **0.36**"
+      - "En general ψ_j = (φ + θ)φ^(j−1) para j ≥ 1"
+      - "γ(0) = 1 + (1)²/(1 − 0.36) = **2.5625**"
+      - "γ(1) = φγ(0) + θσ² = **1.9375**; ρ(1) ≈ **0.756**"
+    resultado: "Para k > 1, ρ(k) = φρ(k − 1): la ACF **no se corta** aunque el MA tenga un rezago."
+    d: |
+      ACTIVIDAD (4 min): Calculen los cuatro primeros psi.
+
+      PROFESOR: Esta es la razón de que la identificación con ACF y PACF sea difícil en ARMA: ninguna de las dos se corta.
+
+      TRANSICIÓN: ¿Cómo se estima?
+  - t: texto
+    titulo: Recuperación de innovaciones y ajuste
+    min: 4
+    puntos:
+      - Igual que en el MA, los residuos se calculan **recursivamente**
+      - Se minimiza la suma de cuadrados condicional (**CSS**) desde un rezago de arranque
+      - Se verifican **causalidad e invertibilidad** de los estimados
+      - "Diagnóstico: los residuos deben parecer **ruido blanco** (Ljung-Box)"
+    eq: e_t=x_t-\sum_{i=1}^{p}\phi_ix_{t-i}-\sum_{j=1}^{q}\theta_je_{t-j}
+    d: |
+      PROFESOR: Descartamos los primeros residuos del criterio porque dependen de la inicialización en cero. En el laboratorio son 24.
+
+      TRANSICIÓN: El pronóstico.
+  - t: ejemplo
+    titulo: "Ejemplo 21.2: pronóstico ARMA(1,1)"
+    min: 6
+    enunciado: "μ = 10, Y_T = 11, e_T = 2, φ = 0.6, θ = 0.4 y σ² = 1. Pronostica tres pasos y calcula la varianza a tres pasos."
+    eq: \hat x_{T+1\mid T}=\phi x_T+\theta e_T,\qquad \hat x_{T+h\mid T}=\phi\,\hat x_{T+h-1\mid T}
+    pasos:
+      - "x̂(1) = 0.6(1) + 0.4(2) = **1.4** ⇒ nivel **11.4**"
+      - "x̂(2) = 0.6(1.4) = **0.84** ⇒ **10.84**"
+      - "x̂(3) = 0.6(0.84) = **0.504** ⇒ **10.504**"
+      - "Varianza: ψ₀² + ψ₁² + ψ₂² = 1 + 1 + 0.36 = **2.36**"
+    resultado: "La innovación pasada mueve el **primer paso**; la dinámica AR propaga su efecto."
+    d: |
+      PROFESOR: El término MA sólo entra en el primer paso, porque las innovaciones futuras tienen esperanza cero. Después todo lo hace el phi.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: ARMA(1,1) por CSS"
+    min: 6
+    fsc: 11.5
+    codigo: |
+      A, C = np.array([1., -phi]), np.array([1., theta])
+      e = lfilter(A, C, x - mu)       # innovaciones condicionales
+      perdida = e[24:] @ e[24:]       # criterio CSS
+    salida: |
+      mu, phi, theta = 30.5085 [0.6494] [0.4636]
+      MAE 1.364 | MAE ingenuo 1.966
+      LB Q 6.8903 p 0.7358
+    puntos:
+      - Estimaciones cercanas a **(0.6, 0.4)**
+      - Ljung-Box **no rechaza** ruido blanco en los residuos
+      - El ARMA mejora a la persistencia en **31 %**
+    d: |
+      PROFESOR: La función objetivo es el producto punto de los residuos consigo mismos, sin los primeros 24. El optimizador busca phi y theta que la minimicen.
+
+      PROFESOR: El valor p de Ljung-Box es 0.74: no hay evidencia de dependencia remanente. Eso no prueba que el modelo sea el verdadero.
+
+      TRANSICIÓN: El pronóstico gráfico.
+  - t: figura
+    titulo: Pronóstico ARMA(1,1) frente a la persistencia
+    min: 3
+    fig: cap21/fig01_arma11
+    alt: Pronóstico ARMA(1,1) frente a la persistencia con origen fijo
+    puntos:
+      - El ARMA **regresa a la media** como un AR
+      - El primer paso incorpora la **última innovación**
+      - Ganancia sobre la persistencia en este bloque
+    d: |
+      PROFESOR: Con origen fijo, a muchos pasos el ARMA sólo puede pronosticar la media. Su ventaja sobre la persistencia viene de no quedarse anclado en un último valor que estaba lejos de la media.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: ψ₁ y ψ₂ si φ = 0.5 y θ = 0.3
+        r: "0.8 y 0.4"
+      - q: Varianza a dos pasos con σ² = 2 en ese caso
+        r: "2(1 + 0.64) = 3.28"
+      - q: Con media cero, x_T = 2 y e_T = 1, pronostica dos pasos
+        r: "0.5(2) + 0.3(1) = 1.3 y 0.65"
+      - q: ¿Qué resultado da θ = −φ en un ARMA(1,1)?
+        r: Ruido blanco, en la representación causal
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 21.1 a 21.4. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre de la práctica 5.
+  - t: cierre
+    min: 2
+    puntos:
+      - "ARMA(p, q): memoria en **valores y choques** pasados, con pocos parámetros"
+      - "Causalidad por Φ(z), invertibilidad por Θ(z); evitar **factores comunes**"
+      - "Pesos ψ: **respuesta a impulsos** y varianza del pronóstico"
+      - El componente MA afecta los **primeros** pasos; el AR, la convergencia
+    siguiente: "Capítulo 22 · Modelos ARIMA para series no estacionarias."
+    d: |
+      PROFESOR: Todos estos modelos suponen estacionariedad. La mayoría de las series reales tiene tendencia o raíz unitaria. La próxima sesión agregamos la letra I: integración.

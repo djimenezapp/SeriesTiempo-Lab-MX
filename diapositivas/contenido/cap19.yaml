@@ -1,0 +1,229 @@
+titulo: Modelos autorregresivos AR
+corto: Modelos AR
+archivo: Modelos_AR
+subtitulo: El pasado como regresor; estacionariedad, Yule-Walker y pronóstico
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.1 | Tipos de series de tiempo y su parametrización"
+  - "2.1.1 | Procesos autorregresivos"
+  - "P5 | Identificación y estimación de modelos ARMA"
+objetivos:
+  - Representar la dependencia temporal mediante **rezagos**
+  - Deducir **estacionariedad**, media, varianza y ACF de un AR
+  - Estimar los parámetros por **mínimos cuadrados**
+  - Producir pronósticos de **varios pasos** y medir su incertidumbre
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Empezamos la Unidad II del programa. En la Parte III pronosticamos con reglas: repetir, promediar, suavizar. A partir de hoy escribimos modelos probabilísticos: decimos cómo se genera la serie y de ahí deducimos sus propiedades y sus pronósticos.
+
+      TRANSICIÓN: Objetivos de la sesión.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Este capítulo, junto con el 20 y el 21, sostiene la práctica 5: identificar y estimar modelos ARMA. Hoy la pieza más sencilla: el modelo autorregresivo.
+
+      TRANSICIÓN: ¿Qué significa usar el pasado como regresor?
+  - t: def
+    titulo: El pasado como regresor
+    min: 6
+    nombre: Modelo AR(p)
+    txt: "La observación actual es una combinación lineal de las **p** anteriores más una **innovación** que no se puede predecir con el pasado."
+    eq:
+      - Y_t = c + \sum_{j=1}^{p}\phi_j Y_{t-j} + \varepsilon_t
+      - \mu = \frac{c}{1-\phi_1-\cdots-\phi_p}
+    puntos:
+      - "ε_t: ruido blanco con varianza σ², **no** es un rezago observado"
+      - "c es el **intercepto**; la media estacionaria es μ"
+    d: |
+      PROFESOR: Es una regresión donde los regresores son la propia serie retrasada. La diferencia con la regresión del capítulo 14 es que aquí los regresores son aleatorios y dependen de las innovaciones pasadas.
+
+      PROFESOR: No confundan c con la media. Si c vale 4 y phi 0.6, la media es 4 entre 0.4, o sea 10.
+
+      PREGUNTA AL GRUPO: ¿Qué pasa con la fórmula de la media si la suma de los phi vale uno?
+
+      RESPUESTA ESPERADA: El denominador se anula: no hay media estacionaria. Es el caso de raíz unitaria, la caminata aleatoria del capítulo 10.
+
+      TRANSICIÓN: Veamos el caso más simple, el AR(1).
+  - t: eq
+    titulo: "AR(1): estacionariedad y memoria"
+    min: 6
+    eqs:
+      - X_t=\phi X_{t-1}+\varepsilon_t=\sum_{j=0}^{\infty}\phi^j\varepsilon_{t-j}\qquad(|\phi|<1)
+      - \operatorname{Var}(X_t)=\frac{\sigma^2}{1-\phi^2},\qquad \rho(k)=\phi^{|k|}
+    puntos:
+      - "Con **|φ| < 1** el efecto de cada innovación se desvanece geométricamente"
+      - "**φ > 0**: ACF positiva que decae; **φ < 0**: ACF que alterna signos"
+      - "**φ = 1**: caminata aleatoria, sin varianza estacionaria"
+    d: |
+      PROFESOR: Sustituyendo hacia atrás, el AR(1) es una suma infinita de innovaciones con pesos phi a la j. Esa suma converge sólo si el valor absoluto de phi es menor que uno.
+
+      PROFESOR: La varianza sale de tomar varianzas en ambos lados: gamma cero igual a phi cuadrada por gamma cero más sigma cuadrada. Despejen y obtienen la fórmula.
+
+      TRANSICIÓN: Un ejemplo numérico.
+  - t: ejemplo
+    titulo: "Ejemplo 19.1: momentos de un AR(1)"
+    min: 6
+    enunciado: "c = 4, φ = 0.6, σ² = 4. Calcula la media, la varianza, las tres primeras autocorrelaciones y el pronóstico a un paso si la última observación es 12."
+    pasos:
+      - "Media: 4/(1 − 0.6) = **10**"
+      - "Varianza: 4/(1 − 0.36) = **6.25**"
+      - "ρ(1), ρ(2), ρ(3) = **0.6, 0.36, 0.216**"
+      - "Pronóstico: 4 + 0.6(12) = **11.2**"
+    resultado: "El pronóstico **regresa hacia la media**: 11.2, no 12."
+    d: |
+      ACTIVIDAD (3 min): Calculen los cuatro valores antes de que los muestre.
+
+      PROFESOR: Fíjense en el último: la serie está en 12, arriba de su media de 10, y el modelo pronostica 11.2. Esa es la reversión a la media. El ingenuo diría 12.
+
+      TRANSICIÓN: ¿Y con más rezagos?
+  - t: eq
+    titulo: "AR(p): el polinomio característico"
+    min: 6
+    eqs:
+      - \Phi(B)X_t=\varepsilon_t,\qquad \Phi(z)=1-\phi_1z-\cdots-\phi_pz^p
+      - "-1<\\phi_2<1,\\qquad \\phi_1+\\phi_2<1,\\qquad \\phi_2-\\phi_1<1"
+    puntos:
+      - "Causal y estacionario si **todas las raíces** de Φ(z) están **fuera** del círculo unitario"
+      - Para AR(2), la condición es el **triángulo** de la segunda fórmula
+      - Raíces **complejas** producen ACF con oscilaciones amortiguadas
+    d: |
+      PROFESOR: B es el operador de rezago: B por X t es X t menos uno. Con él, el AR(p) se escribe como un polinomio en B aplicado a la serie.
+
+      PROFESOR: La condición general es sobre las raíces del polinomio. Para AR(2) se traduce en tres desigualdades: el famoso triángulo de estacionariedad.
+
+      PREGUNTA AL GRUPO: ¿El AR(2) con phi uno 0.8 y phi dos 0.5 es estacionario?
+
+      RESPUESTA ESPERADA: No: phi uno más phi dos es 1.3, mayor que uno. Es el ejercicio 19.5.
+
+      TRANSICIÓN: ¿Cómo obtenemos la ACF de un AR(2)?
+  - t: ejemplo
+    titulo: "Ejemplo 19.2: Yule-Walker para un AR(2)"
+    min: 7
+    enunciado: "X_t = 0.6X_(t−1) − 0.2X_(t−2) + ε_t, σ² = 1. Calcula ρ(1), ρ(2), γ(0) y el módulo de las raíces."
+    eq: \gamma(k)=\sum_{j=1}^{p}\phi_j\gamma(k-j),\qquad k\ge1
+    pasos:
+      - "k = 1: ρ(1) = 0.6 + (−0.2)ρ(1) ⇒ ρ(1) = 0.6/1.2 = **0.5**"
+      - "k = 2: ρ(2) = 0.6(0.5) − 0.2 = **0.1**"
+      - "γ(0) = 1/(1 − 0.3 + 0.02) = 1/0.72 ≈ **1.389**"
+      - "Raíces complejas con módulo √5 > 1: **estacionario**"
+    resultado: "La ACF puede **oscilar** aunque no haya estacionalidad."
+    d: |
+      PROFESOR: Las ecuaciones de Yule-Walker salen de multiplicar el modelo por X t menos k y tomar esperanzas. Dan un sistema lineal entre autocorrelaciones y coeficientes.
+
+      PROFESOR: En sentido inverso, si estimo las autocorrelaciones muestrales, puedo despejar los phi. Ese es el estimador de Yule-Walker.
+
+      TRANSICIÓN: El estimador que usaremos en el laboratorio: mínimos cuadrados.
+  - t: texto
+    titulo: Estimación por mínimos cuadrados condicionales
+    min: 5
+    puntos:
+      - Se regresa y_t sobre **1, y_(t−1), …, y_(t−p)** desde t = p + 1
+      - Se pierden las **p** primeras observaciones como objetivo
+      - Se ajusta **sólo con el entrenamiento**; el orden se elige en validación
+      - Tras estimar, se verifica que las raíces de **Φ̂(z)** estén fuera del círculo
+    eq: \min_{c,\bm\phi}\sum_{t=p+1}^{T}\Big(y_t-c-\sum_{j=1}^{p}\phi_jy_{t-j}\Big)^2
+    d: |
+      PROFESOR: El AR se estima con la misma maquinaria de la regresión: construyo la matriz de diseño con rezagos y resuelvo mínimos cuadrados. Es condicional porque tomo como dadas las primeras p observaciones.
+
+      PROFESOR: Una estimación puede salir fuera del triángulo de estacionariedad, sobre todo con muestras cortas. Por eso se revisan las raíces.
+
+      TRANSICIÓN: ¿Cómo se pronostica a varios pasos?
+  - t: ejemplo
+    titulo: "Ejemplo 19.3: pronóstico de tres pasos"
+    min: 6
+    enunciado: "Media 10, φ = 0.6, σ² = 4 y última observación 12. Calcula los pronósticos y la varianza del error a tres pasos."
+    eq: \operatorname{Var}(Y_{T+h}-\hat y_{T+h\mid T})=\sigma^2\sum_{j=0}^{h-1}\phi^{2j}
+    pasos:
+      - "h = 1: 10 + 0.6(2) = **11.2**"
+      - "h = 2: 10 + 0.36(2) = **10.72**"
+      - "h = 3: 10 + 0.216(2) = **10.432**"
+      - "Varianza: 4(1 + 0.36 + 0.1296) = **5.958**"
+    resultado: "La varianza crece hacia la **estacionaria** (6.25); en un proceso integrado crecería sin límite."
+    d: |
+      PROFESOR: El pronóstico a h pasos es la media más phi a la h por la desviación actual. La desviación se encoge geométricamente.
+
+      PROFESOR: La incertidumbre crece con el horizonte, pero se estabiliza: en el límite, no sé nada más que la distribución estacionaria.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: AR(2) por mínimos cuadrados"
+    min: 6
+    fsc: 10.5
+    codigo: |
+      x = simular_arma(300, 20, phi=(0.65, -0.20), semilla=19)
+      T, p = 280, 2
+      X = np.column_stack([np.ones(T - p), x[1:T - 1], x[:T - 2]])
+      b = np.linalg.lstsq(X, x[p:T], rcond=None)[0]   # c, phi1, phi2
+      A = np.r_[1.0, -b[1:]]                           # Phi(z) ascendente
+      media = b[0] / (1 - b[1:].sum())
+      raices = np.roots(A[::-1])
+    salida: |
+      c, phi1, phi2 = [10.2918  0.6395 -0.1554]
+      media 19.949 | |raíces| [2.536 2.536]
+      MAE AR 0.67 | MAE ingenuo 0.87
+    puntos:
+      - "Estimaciones cercanas a los valores simulados **(0.65, −0.20)**"
+      - "Raíces con módulo **2.54**: estacionario"
+      - El AR mejora a la persistencia en **23 %**
+    d: |
+      PROFESOR: Simulamos un AR(2) con media 20 y lo estimamos con los primeros 280 datos. Las estimaciones, 0.64 y menos 0.16, están cerca de los verdaderos.
+
+      PROFESOR: np.roots pide los coeficientes en orden descendente; por eso invertimos el arreglo.
+
+      TRANSICIÓN: Veamos el pronóstico.
+  - t: figura
+    titulo: Pronóstico AR(2) frente a la persistencia
+    min: 3
+    fig: cap19/fig01_ar2
+    alt: Pronóstico AR(2) y referencia de persistencia desde el mismo origen
+    puntos:
+      - El AR **converge a la media** estimada
+      - La persistencia repite el **último valor**
+      - Origen fijo; las 20 observaciones de prueba no se usan
+    d: |
+      PROFESOR: El pronóstico AR regresa rápidamente hacia 20. La persistencia se queda en el último valor. Ninguno sigue las fluctuaciones de la prueba: son innovaciones que nadie podía prever.
+
+      TRANSICIÓN: Una advertencia.
+  - t: cuidado
+    titulo: Una innovación no es un rezago observado
+    min: 3
+    txt: "En el AR, ε_t es **inobservable**: sólo se estiman residuos. Un buen ajuste en el entrenamiento no garantiza estacionariedad ni buen pronóstico."
+    puntos:
+      - Con φ cercano a uno, AR(1) y caminata aleatoria **se confunden** en muestras cortas
+      - Los intervalos teóricos suponen **parámetros conocidos**
+    d: |
+      PROFESOR: Los intervalos que calculamos ignoran que los phi son estimados. En muestras chicas son demasiado estrechos; lo comprobarán en el ejercicio 19.9.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 7
+    items:
+      - q: Media de un AR(1) con c = 3 y φ = 0.7
+        r: "10"
+      - q: Varianza para σ² = 1 y φ = 0.5
+        r: "4/3"
+      - q: Con μ = 8, y_T = 10 y φ = 0.5, pronostica tres pasos
+        r: "9, 8.5 y 8.25"
+      - q: ρ(2) de un AR(1) con φ = −0.6
+        r: "0.36"
+      - q: ¿Es estacionario el AR(2) con (0.8, 0.5)?
+        r: "No: φ₁ + φ₂ = 1.3 > 1"
+      - q: Error estándar predictivo a dos pasos con σ = 2 y φ = 0.5
+        r: "√(4(1 + 0.25)) = √5"
+    d: |
+      ACTIVIDAD (6 min): Ejercicios 19.1 a 19.6 en parejas. Las respuestas están en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "AR(p): la serie depende de sus **p** valores anteriores más una innovación"
+      - "Estacionario si las raíces de **Φ(z)** están fuera del círculo unitario"
+      - "ACF que **decae**; Yule-Walker la relaciona con los coeficientes"
+      - Pronóstico que **regresa a la media**; varianza que se estabiliza
+    siguiente: "Capítulo 20 · Modelos de medias móviles MA."
+    d: |
+      PROFESOR: El AR guarda memoria en los valores pasados. La próxima sesión veremos el modelo MA, que guarda memoria en las innovaciones pasadas y cuya ACF se corta en vez de decaer.

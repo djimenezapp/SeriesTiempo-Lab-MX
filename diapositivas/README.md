@@ -1,6 +1,6 @@
 # Diapositivas por capítulo
 
-Presentaciones en PowerPoint (16:9) para impartir el curso **Análisis de Series de Tiempo (ESCOM-IPN)** con el libro *Series de Tiempo con Python*. Hay una presentación por capítulo (1 a 18) en `pptx/`.
+Presentaciones en PowerPoint (16:9) para impartir el curso **Análisis de Series de Tiempo (ESCOM-IPN)** con el libro *Series de Tiempo con Python*. Hay una presentación por capítulo (1 a 27) en `pptx/`.
 
 Cada presentación incluye:
 
@@ -18,7 +18,7 @@ pip install pyyaml pillow          # además: LaTeX (pdflatex) y poppler (pdftoc
 npm install
 python3 preparar.py 13             # fórmulas y figuras → build/cap13.json
 node deck.js 13                    # → pptx/Cap13_Metodos_ingenuos.pptx
-npm run todo                       # los 18 capítulos
+npm run todo                       # todos los capítulos con contenido
 ```
 
 Tipos de diapositiva disponibles en el YAML: `portada`, `objetivos`, `seccion`, `texto`, `tarjetas`, `def`, `eq`, `ejemplo`, `tabla`, `figura`, `codigo`, `cuidado`, `pregunta`, `ejercicios` y `cierre`. Cada una lleva `min` (minutos) y `d` (diálogo).

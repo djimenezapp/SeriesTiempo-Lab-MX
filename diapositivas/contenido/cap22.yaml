@@ -1,0 +1,180 @@
+titulo: Modelos ARIMA
+corto: Modelos ARIMA
+archivo: Modelos_ARIMA
+subtitulo: Diferencias, deriva y pronósticos en la escala original
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.4 | Evaluación de órdenes de integración: procesos ARIMA"
+  - "P6 | Pronóstico con ARIMA y ARMAX"
+objetivos:
+  - Formular modelos **integrados** para series no estacionarias
+  - Aplicar **diferencias** y recuperar predicciones en la escala original
+  - Interpretar la **deriva** y los casos particulares
+  - Calcular la propagación de la **incertidumbre** tras integrar
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Los ARMA suponen una serie estacionaria. Hoy los extendemos a series con raíz unitaria, que son la mayoría en economía, demanda y movilidad. Es la base de la práctica 6.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: La idea es simple: diferenciamos hasta obtener algo estacionario, modelamos eso con ARMA y regresamos sumando. Lo delicado es regresar bien y medir bien la incertidumbre.
+
+      TRANSICIÓN: La definición.
+  - t: def
+    titulo: De ARMA a una serie integrada
+    min: 5
+    nombre: Modelo ARIMA(p, d, q)
+    txt: "La serie diferenciada **d** veces sigue un ARMA(p, q) estacionario."
+    eq:
+      - \Phi(B)(1-B)^dY_t=c+\Theta(B)\varepsilon_t
+    puntos:
+      - "d = 1: se modelan los **cambios** W_t = Y_t − Y_(t−1)"
+      - "Con d = 1, la constante c produce una **deriva**: tendencia lineal en el nivel"
+    d: |
+      PROFESOR: El operador uno menos B es la primera diferencia. Elevado a la d, diferencio d veces. Las raíces del lado AR quedan fuera del círculo; las d raíces unitarias se tratan aparte, con la diferencia.
+
+      TRANSICIÓN: Diferenciar no es una operación inocente.
+  - t: ejemplo
+    titulo: "Ejemplo 22.1: diferencias de una serie cuadrática"
+    min: 4
+    enunciado: "Calcula las primeras y segundas diferencias de (10, 12, 15, 19, 24)."
+    pasos:
+      - "Primeras: **(2, 3, 4, 5)**"
+      - "Segundas: **(1, 1, 1)**"
+    resultado: "Una segunda diferencia constante **no prueba** que el proceso sea estocásticamente I(2)."
+    d: |
+      PROFESOR: El orden de integración es una propiedad del proceso que genera los datos, no de la secuencia de operaciones que aplico. Una parábola determinista también tiene segunda diferencia constante.
+
+      PREGUNTA AL GRUPO: ¿Qué pasa si diferencio una serie que ya era estacionaria?
+
+      RESPUESTA ESPERADA: Sobrediferencio: introduzco una raíz unitaria en la parte MA, el modelo deja de ser invertible y aumenta la varianza del pronóstico.
+
+      TRANSICIÓN: Casos particulares conocidos.
+  - t: tarjetas
+    titulo: Modelos particulares y deriva
+    min: 5
+    items:
+      - cab: ARIMA(0,1,0)
+        txt: "**Caminata aleatoria**: el pronóstico es el último valor; con constante, la **deriva**."
+      - cab: ARIMA(0,1,1)
+        txt: "Equivale al **SES** del capítulo 16 con θ = α − 1."
+      - cab: ARIMA(0,2,2)
+        txt: "Contiene al método de **Holt** lineal del capítulo 17."
+    eq:
+      - \theta=\alpha-1
+    d: |
+      PROFESOR: Esto conecta la Parte III con la IV: los métodos de suavizamiento que usamos como reglas son casos particulares de ARIMA. Con alfa 0.3, el theta es menos 0.7; es el ejercicio 22.5.
+
+      TRANSICIÓN: ¿Cómo regresamos a la escala original?
+  - t: ejemplo
+    titulo: "Ejemplo 22.2: ARIMA(1,1,0) en niveles"
+    min: 7
+    enunciado: "Media incremental 2, φ = 0.5, última observación 100 y último incremento 4. Pronostica tres pasos."
+    eq: \hat y_{T+h\mid T}=y_T+\sum_{j=1}^{h}\hat w_{T+j\mid T}
+    pasos:
+      - "Incrementos: 2 + 0.5(4 − 2) = **3**, luego **2.5** y **2.25**"
+      - "Niveles: 100 + 3 = **103**"
+      - "103 + 2.5 = **105.5**"
+      - "105.5 + 2.25 = **107.75**"
+    resultado: "Se **acumulan** todos los incrementos; 100 + 2.25 sería incorrecto."
+    d: |
+      ACTIVIDAD (3 min): Calculen los tres niveles antes de que los muestre.
+
+      PROFESOR: Error típico de examen: pronosticar la diferencia del horizonte 3 y sumarla al último nivel. Hay que sumar las tres.
+
+      TRANSICIÓN: ¿Y la incertidumbre?
+  - t: eq
+    titulo: Incertidumbre tras integrar
+    min: 6
+    eqs:
+      - \operatorname{Var}(Y_{T+h}-\hat y_{T+h\mid T})=\sigma^2\sum_{j=0}^{h-1}\eta_j^2,\qquad \eta_j=\sum_{i=0}^{j}\psi_i
+    puntos:
+      - "Caminata aleatoria: η_j = 1 ⇒ varianza **hσ²**, crece sin límite"
+      - "ARIMA(1,1,0) del ejemplo: η = 1, 1.5, 1.75 ⇒ varianza **6.3125**"
+      - El intervalo se construye sobre el **nivel**, no sobre la diferencia
+    d: |
+      PROFESOR: Los errores de los incrementos están correlacionados entre horizontes y se acumulan al integrar. Por eso los pesos eta son sumas acumuladas de los psi.
+
+      PROFESOR: A diferencia del AR estacionario, aquí la varianza no se estabiliza: un ARIMA dice honestamente que no sabe dónde estará la serie a largo plazo.
+
+      TRANSICIÓN: Una advertencia sobre comparaciones.
+  - t: cuidado
+    titulo: Comparaciones válidas
+    min: 3
+    txt: "No se comparan verosimilitudes ni criterios de información calculados sobre series **diferenciadas de distinto orden d**: no tienen el mismo tamaño ni la misma respuesta."
+    puntos:
+      - Se fija d y se comparan órdenes AR y MA en una **escala común**
+      - O se usa una verosimilitud en niveles más **validación temporal**
+    d: |
+      PROFESOR: Un AIC calculado con la serie original y otro calculado con su diferencia miden cosas distintas. Compararlos es como comparar el error en pesos con el error en dólares.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: ARIMA(1,1,1) integrando los incrementos"
+    min: 6
+    fsc: 11.5
+    codigo: |
+      z = np.diff(y[:280])                  # escala estacionaria
+      aj = ajustar_css(z, (1, 1, 0, 0))
+      w = pronosticar(z, aj, 20)            # incrementos futuros
+      pred = y[279] + np.cumsum(w)          # integración en nivel
+    salida: |
+      mu_W, phi, theta = 0.5219 [0.5556] [0.2908]
+      MAE 8.446 | ingenuo 5.947 | deriva 10.412
+    puntos:
+      - "La integración es **np.cumsum** sobre los incrementos"
+      - "En este bloque la **persistencia gana**: 5.95 frente a 8.45"
+      - Un modelo correcto **no garantiza** ganar en una sola trayectoria
+    d: |
+      PROFESOR: Aquí el resultado es incómodo y lo dejamos así: la persistencia gana. El ARIMA y la deriva extrapolan una pendiente que en estas 20 observaciones no se cumplió.
+
+      PREGUNTA AL GRUPO: ¿Esto prueba que el ARIMA es un mal modelo para esta serie?
+
+      RESPUESTA ESPERADA: No. Con raíz unitaria la incertidumbre a 20 pasos es enorme; una sola trayectoria no basta. Hay que evaluar en varios orígenes, como en el ejercicio 22.7.
+
+      TRANSICIÓN: La figura.
+  - t: figura
+    titulo: ARIMA, persistencia y deriva
+    min: 3
+    fig: cap22/fig01_arima
+    alt: Pronósticos ARIMA, persistencia y deriva para el bloque final
+    puntos:
+      - Los tres pronósticos **divergen** con el horizonte
+      - La serie real se queda **plana** en la prueba
+      - La incertidumbre acumulada explica las discrepancias
+    d: |
+      PROFESOR: Observen cómo se abren los pronósticos. Si dibujáramos intervalos serían muy anchos: con raíz unitaria crecen con la raíz cuadrada del horizonte.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Primeras y segundas diferencias de (2, 5, 9, 14)
+        r: "(3, 4, 5) y (1, 1)"
+      - q: Último nivel 20 y pronósticos incrementales (2, 1, −1); recupera los niveles
+        r: "22, 23 y 22"
+      - q: Tres pasos de una caminata con deriva 0.5 y nivel 10
+        r: "10.5, 11 y 11.5"
+      - q: Varianza a cuatro pasos de una caminata con σ² = 3
+        r: "12"
+      - q: Relaciona SES con ARIMA(0,1,1) usando α = 0.3
+        r: "θ = −0.7"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 22.1 a 22.5. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "ARIMA: un **ARMA sobre las diferencias**"
+      - Para volver al nivel se **acumulan** todos los incrementos pronosticados
+      - "La varianza del error **crece sin límite** con el horizonte"
+      - "SES y Holt son **casos particulares** de ARIMA"
+    siguiente: "Capítulo 23 · Metodología Box-Jenkins."
+    d: |
+      PROFESOR: Ya tenemos la familia completa. Falta el procedimiento para elegir un modelo concreto: la metodología Box-Jenkins, que veremos la próxima sesión.

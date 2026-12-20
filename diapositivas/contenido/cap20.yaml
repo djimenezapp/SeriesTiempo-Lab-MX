@@ -1,0 +1,197 @@
+titulo: Modelos de medias móviles MA
+corto: Modelos MA
+archivo: Modelos_MA
+subtitulo: Dependencia a través de innovaciones, invertibilidad y memoria finita
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.1.2 | Procesos de promedio móvil"
+  - "P5 | Identificación y estimación de modelos ARMA"
+objetivos:
+  - Distinguir el modelo **MA** de los filtros **SMA** y **EMA**
+  - Calcular media, varianza y **autocorrelación** de un MA(q)
+  - Interpretar la **invertibilidad** y recuperar innovaciones
+  - Construir predicciones de **memoria finita**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: La sesión pasada la memoria estaba en los valores pasados de la serie. Hoy la memoria está en los choques pasados: las innovaciones.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: Es la segunda pieza de la práctica 5. Al final tendrán AR y MA, y la próxima sesión los combinamos.
+
+      TRANSICIÓN: Primero, una confusión de nombres que hay que despejar.
+  - t: def
+    titulo: Dependencia a través de innovaciones
+    min: 6
+    nombre: Modelo MA(q)
+    txt: "La serie es su media más la innovación actual y una combinación de las **q** innovaciones anteriores."
+    eq:
+      - Y_t=\mu+\varepsilon_t+\sum_{j=1}^{q}\theta_j\varepsilon_{t-j},\qquad \Theta(z)=1+\theta_1z+\cdots+\theta_qz^q
+    puntos:
+      - "Las innovaciones son **latentes**: se estiman, no se observan"
+      - "Los θ_j **no** tienen que sumar uno ni ser positivos"
+    d: |
+      PROFESOR: Un choque de hoy, por ejemplo un día de lluvia que reduce la afluencia, afecta hoy y los próximos q días, y después desaparece por completo.
+
+      TRANSICIÓN: ¿Por qué se llama media móvil si no promedia?
+  - t: cuidado
+    titulo: SMA no es MA
+    min: 3
+    txt: "El **SMA** del capítulo 15 promedia **valores observados**: es un filtro. El **MA(q)** combina **perturbaciones latentes**: es un modelo probabilístico."
+    puntos:
+      - El nombre es histórico; los coeficientes no forman un promedio
+      - El SMA es una decisión de suavizamiento; el MA es una hipótesis sobre cómo se generan los datos
+    d: |
+      PREGUNTA AL GRUPO: Si les dan una serie y les piden "aplicar una media móvil", ¿qué entenderían?
+
+      RESPUESTA ESPERADA: Normalmente un SMA. En un contexto de modelos ARIMA, "ajustar un MA" significa estimar los theta del modelo probabilístico. Pregunten siempre a qué se refiere.
+
+      TRANSICIÓN: Propiedades del MA.
+  - t: eq
+    titulo: Momentos y autocovarianzas
+    min: 6
+    eqs:
+      - \mathbb{E}(Y_t)=\mu,\qquad \gamma(0)=\sigma^2\sum_{j=0}^{q}\theta_j^2
+      - \gamma(k)=\sigma^2\sum_{j=0}^{q-k}\theta_j\theta_{j+k}\quad(0\le k\le q),\qquad \gamma(k)=0\quad(k>q)
+    puntos:
+      - "θ₀ = 1 por convención"
+      - "La ACF **se corta** después del rezago q"
+      - Un MA finito es **siempre estacionario**
+    d: |
+      PROFESOR: La autocovarianza en el rezago k cuenta cuántas innovaciones comparten Y t y Y t menos k. Si están separados más de q periodos, no comparten ninguna y la covarianza es cero.
+
+      PROFESOR: Esa es la firma del MA en la ACF: un corte brusco. En el AR la ACF decaía.
+
+      TRANSICIÓN: Dos ejemplos.
+  - t: ejemplo
+    titulo: "Ejemplos 20.1 y 20.2: MA(1) y MA(2)"
+    min: 7
+    enunciado: "MA(1): Y_t = 10 + ε_t + 0.5ε_(t−1), σ² = 1. MA(2): (θ₁, θ₂) = (0.4, 0.2), σ² = 2. Calcula autocovarianzas y autocorrelaciones."
+    pasos:
+      - "MA(1): γ(0) = **1.25**, γ(1) = **0.5**, ρ(1) = **0.4**"
+      - "MA(2): γ(0) = 2(1 + 0.16 + 0.04) = **2.4**"
+      - "γ(1) = 2(0.4 + 0.08) = **0.96**, γ(2) = 2(0.2) = **0.4**"
+      - "ρ(1) = **0.4**, ρ(2) = **1/6**, cero desde el tercer rezago"
+    resultado: "En un MA(1), **|ρ(1)| ≤ 0.5** siempre, porque 2|θ| ≤ 1 + θ²."
+    d: |
+      ACTIVIDAD (4 min): Resuelvan el MA(2) en parejas.
+
+      PROFESOR: El resultado de abajo es útil para identificar: si ven una ACF con un solo pico de 0.7 en el rezago uno, eso no puede ser un MA(1).
+
+      TRANSICIÓN: Si dos MA(1) tienen la misma ACF, ¿cuál elegimos?
+  - t: tarjetas
+    titulo: Invertibilidad
+    min: 6
+    items:
+      - cab: Representación AR infinita
+        txt: "Si **|θ| < 1**, el MA(1) se escribe como un AR(∞) y las innovaciones se **recuperan** con el pasado observado."
+      - cab: Ambigüedad
+        txt: "θ y **1/θ** (con otra σ²) producen la **misma ACF**. Se elige la versión invertible."
+      - cab: Ejemplo
+        txt: "θ = 0.5 y θ = 2 dan ρ(1) = 0.4. Sólo **θ = 0.5** es invertible."
+    eq:
+      - \varepsilon_t=\sum_{j=0}^{\infty}(-\theta)^j\,(Y_{t-j}-\mu)\qquad(|\theta|<1)
+    d: |
+      PROFESOR: La invertibilidad no es una condición para que el proceso exista; el MA siempre es estacionario. Es una condición para que podamos reconstruir los choques a partir de los datos, y para que el modelo esté identificado.
+
+      PREGUNTA AL GRUPO: ¿Es invertible un MA(1) con theta 1.2?
+
+      RESPUESTA ESPERADA: No, porque su valor absoluto es mayor que uno. Es el ejercicio 20.3.
+
+      TRANSICIÓN: ¿Cómo se estima si las innovaciones no se observan?
+  - t: texto
+    titulo: Ajuste condicional
+    min: 5
+    puntos:
+      - Se fijan las innovaciones iniciales en **cero**
+      - Se calculan recursivamente los residuos con los parámetros propuestos
+      - Se minimiza la **suma de cuadrados condicional** (CSS)
+      - Una mala inicialización se **olvida** rápido si el modelo es invertible
+    eq: e_t=y_t-\mu-\sum_{j=1}^{q}\theta_je_{t-j}
+    nota: "No es una regresión lineal: los residuos dependen de θ de forma **no lineal**."
+    d: |
+      PROFESOR: A diferencia del AR, aquí no puedo armar una matriz de diseño, porque los regresores serían las innovaciones, que dependen de los propios parámetros. Por eso se optimiza numéricamente.
+
+      TRANSICIÓN: ¿Y el pronóstico?
+  - t: ejemplo
+    titulo: "Ejemplo 20.3: pronóstico de un MA(1)"
+    min: 5
+    enunciado: "μ = 10, θ = 0.5, última innovación 2 y σ² = 1. Pronostica tres pasos y calcula sus varianzas."
+    eq: \hat y_{T+h\mid T}=\mu+\sum_{j=h}^{q}\theta_j\varepsilon_{T+h-j}
+    pasos:
+      - "h = 1: 10 + 0.5(2) = **11**"
+      - "h = 2 y h = 3: **10**, la media"
+      - "Varianzas: **1, 1.25 y 1.25**"
+    resultado: "Después de **q** pasos el pronóstico es la media: memoria finita."
+    d: |
+      PROFESOR: El choque de hoy sólo informa sobre el próximo periodo. Desde el segundo paso no sé nada más que la media. Compárenlo con el AR, cuyo pronóstico regresaba a la media de forma gradual.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: innovaciones con un filtro lineal"
+    min: 6
+    fsc: 11
+    codigo: |
+      from scipy.signal import lfilter
+      def innovaciones(x, mu, A, C):   # A = Phi(B), C = Theta(B)
+          return lfilter(A, C, np.asarray(x, float) - mu)
+      aj = ajustar_css(x[:280], (0, 1, 0, 0))   # (p, q, P, Q)
+      pred = pronosticar(x[:280], aj, 20)
+    salida: |
+      mu, theta = 9.9063 [0.624]
+      MAE 0.856 | MAE media 0.797
+    puntos:
+      - "**lfilter** invierte Θ(B) para recuperar los residuos"
+      - "θ̂ = 0.62 y media 9.91"
+      - "A 20 pasos el MA **no supera** a la media: su memoria es de un paso"
+    d: |
+      PROFESOR: lfilter aplica Phi de B en el numerador y Theta de B en el denominador. Para un MA puro, Phi es uno.
+
+      PROFESOR: El resultado honesto: a 20 pasos el MA pronostica la media después del primer paso, y la media estimada con todo el entrenamiento le gana un poco. Para un MA, el valor está en el pronóstico a un paso.
+
+      TRANSICIÓN: La ACF antes y después del ajuste.
+  - t: figura
+    titulo: ACF de la serie y de sus innovaciones
+    min: 3
+    fig: cap20/fig01_acf_ma1
+    alt: ACF de la serie simulada y de sus innovaciones estimadas
+    puntos:
+      - La serie tiene un **pico** en el rezago 1
+      - Las innovaciones estimadas **no** muestran autocorrelación clara
+      - Es lo que se espera de un buen ajuste
+    d: |
+      PROFESOR: Si el modelo capturó la dependencia, lo que sobra debe parecer ruido blanco. Lo formalizaremos con la prueba de Ljung-Box en el capítulo 23.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: γ(0) para θ = 0.4 y σ² = 2
+        r: "2.32"
+      - q: ρ(1) del caso anterior
+        r: "0.8/2.32 ≈ 0.345"
+      - q: ¿Es invertible un MA(1) con θ = 1.2?
+        r: "No"
+      - q: Con μ = 5, θ = −0.5 y e_T = 2, pronostica dos pasos
+        r: "4 y 5"
+      - q: Varianza de predicción a dos pasos con θ = 0.5 y σ² = 4
+        r: "5"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 20.1 a 20.5. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "MA(q): la memoria está en las **q innovaciones** pasadas"
+      - "ACF que **se corta** después de q; siempre estacionario"
+      - La **invertibilidad** permite recuperar las innovaciones
+      - Pronóstico igual a la **media** después de q pasos
+    siguiente: "Capítulo 21 · Modelos ARMA."
+    d: |
+      PROFESOR: Ahora tenemos dos formas de memoria. La próxima sesión las combinamos en el ARMA, que con pocos parámetros describe dependencias que un AR o un MA puros necesitarían muchos rezagos para aproximar.

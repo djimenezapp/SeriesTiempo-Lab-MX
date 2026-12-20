@@ -1,0 +1,174 @@
+titulo: Modelos multivariados VAR y VARX
+corto: VAR y VARX
+archivo: VAR_VARX
+subtitulo: Sistemas de series interdependientes, estabilidad y predicción conjunta
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.3 | Extensión de ARMAX a varias respuestas"
+objetivos:
+  - Representar series interdependientes con **matrices de rezagos**
+  - Estimar un VAR por **mínimos cuadrados** y comprobar su **estabilidad**
+  - Emitir **predicciones conjuntas** con su covarianza
+  - Distinguir **causalidad de Granger** de identificación estructural
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Este tema no es obligatorio en el programa, pero aparece en casi todos los proyectos con datos urbanos: afluencia de varias líneas, contaminantes que se mueven juntos, casos y hospitalizaciones.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: La idea central es que cada serie se explica con su propio pasado y con el pasado de las demás. El costo es que el número de parámetros crece rápido.
+
+      TRANSICIÓN: La definición.
+  - t: def
+    titulo: De una variable a un sistema
+    min: 6
+    nombre: "VAR(p) con k variables"
+    txt: "Un vector **Y_t** de k series se explica con sus **p** rezagos vectoriales; cada A_j es una matriz k × k."
+    eq:
+      - \mathbf{Y}_t=\mathbf{c}+\sum_{j=1}^{p}A_j\mathbf{Y}_{t-j}+\boldsymbol\varepsilon_t,\qquad \operatorname{Cov}(\boldsymbol\varepsilon_t)=\Sigma
+    puntos:
+      - "Diagonal de A_j: efecto del **propio** pasado; fuera de la diagonal: **interacciones**"
+      - "Parámetros de media: **k + pk²** (con k = 3, p = 2: 21)"
+    d: |
+      PROFESOR: Cada fila de la ecuación es una regresión de una serie sobre los rezagos de todas. Además, las innovaciones pueden estar correlacionadas en el mismo periodo, a través de Sigma.
+
+      PREGUNTA AL GRUPO: ¿Cuántos parámetros de media tiene un VAR(2) con tres variables?
+
+      RESPUESTA ESPERADA: Tres interceptos más dos matrices de 3 por 3: 3 más 18, 21. Es el ejercicio 26.2.
+
+      TRANSICIÓN: ¿Cuándo es estable?
+  - t: eq
+    titulo: Estabilidad y media
+    min: 5
+    eqs:
+      - \mathbf{A}=\begin{pmatrix}A_1&A_2&\cdots&A_p\\ I&0&\cdots&0\\ \vdots&\ddots&\ddots&\vdots\\ 0&\cdots&I&0\end{pmatrix},\qquad \boldsymbol\mu=(I-A_1-\cdots-A_p)^{-1}\mathbf{c}
+    puntos:
+      - "Estable si **todos** los valores propios de la matriz compañera tienen módulo **< 1**"
+      - "La estabilidad **no** se lee en la diagonal: las interacciones cruzadas cambian los valores propios"
+    d: |
+      PROFESOR: La matriz compañera convierte un VAR(p) en un VAR(1) de dimensión kp. La condición es la misma que en el AR: radio espectral menor que uno.
+
+      TRANSICIÓN: Un ejemplo.
+  - t: ejemplo
+    titulo: "Ejemplos 26.1 y 26.2: un VAR(1) bivariado"
+    min: 7
+    enunciado: "A = [[0.5, 0.2], [0.1, 0.4]], c = (1, 2). Valores propios, media y predicción con Y_T = (4, 5)."
+    pasos:
+      - "λ² − 0.9λ + 0.18 = 0 ⇒ λ = **0.6 y 0.3**: estable"
+      - "(I − A)μ = c ⇒ μ = **(3.5714, 3.9286)**"
+      - "Ŷ(T+1) = (0.5·4 + 0.2·5 + 1, 0.1·4 + 0.4·5 + 2) = **(4, 4.4)**"
+      - "Ŷ(T+2) = **(3.88, 4.16)**"
+    resultado: "El segundo paso usa **ambas** componentes del primero, no valores reales."
+    d: |
+      ACTIVIDAD (4 min): Calculen la predicción a dos pasos.
+
+      PROFESOR: Verifiquen la media sustituyendo: 0.5 por 3.57 más 0.2 por 3.93 más 1 da 3.57. Si las series tuvieran raíz unitaria y cointegración, usaríamos un VECM en lugar de diferenciar todo.
+
+      TRANSICIÓN: ¿Cómo se estima?
+  - t: eq
+    titulo: Estimación matricial
+    min: 4
+    eqs:
+      - \mathbf{Y}=ZK+E,\qquad \hat K=(Z^{\top}Z)^{-1}Z^{\top}\mathbf{Y}
+    puntos:
+      - "Z: fila por periodo con **1 y los rezagos** de todas las series"
+      - "K: una **columna por respuesta**"
+      - Equivale a MCO **ecuación por ecuación**
+    d: |
+      PROFESOR: Como todas las ecuaciones comparten los mismos regresores, estimar el sistema completo da lo mismo que estimar cada ecuación por separado. Una sola llamada a lstsq hace todo.
+
+      TRANSICIÓN: La incertidumbre conjunta.
+  - t: eq
+    titulo: Predicción multivariada y su covarianza
+    min: 4
+    eqs:
+      - \hat{\mathbf{Y}}_{T+h\mid T}=\boldsymbol\mu+A^h(\mathbf{Y}_T-\boldsymbol\mu)
+      - \Omega_h=\sum_{j=0}^{h-1}A^j\,\Sigma\,(A^j)^{\top}
+    puntos:
+      - "Ω_h contiene varianzas **y covarianzas** entre variables"
+      - "Con A = diag(0.5, 0.4) y Σ = I: Ω₂ = **diag(1.25, 1.16)**"
+    d: |
+      PROFESOR: La covarianza fuera de la diagonal importa si después sumo las series: por ejemplo, la afluencia total de dos líneas.
+
+      TRANSICIÓN: Variables externas.
+  - t: tarjetas
+    titulo: VARX, Granger e impulsos
+    min: 5
+    items:
+      - cab: VARX
+        txt: "Añade **C x_t** con predictores externos; requiere escenarios futuros como en el ARMAX."
+      - cab: Granger
+        txt: "x **causa en sentido de Granger** a y si su pasado mejora el pronóstico de y. Es **predictiva**, no estructural."
+      - cab: Impulsos
+        txt: "Con innovaciones correlacionadas, **Cholesky** identifica choques, pero el resultado **depende del orden**."
+    d: |
+      PROFESOR: Causalidad de Granger es un nombre desafortunado. Dice que una serie ayuda a predecir otra, no que la cause. El precio de los paraguas puede predecir la lluvia sin causarla.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: VARX con calendario conocido"
+    min: 5
+    fsc: 11.5
+    codigo: |
+      X = np.column_stack([np.ones(len(Y) - 1), Y[:-1], x[1:]])
+      K = np.linalg.lstsq(X, Y[1:], rcond=None)[0]
+      E = Y[1:] - X @ K
+      A = K[1:3].T
+      radio = max(abs(np.linalg.eigvals(A)))
+    salida: |
+      Cap. 26  radio espectral VARX = 0.6002
+      coef. externos = [ 0.9204 -0.5905]
+      A estimada: [[0.5253, 0.1598], [0.0891, 0.4101]]
+    puntos:
+      - Generador con la A del ejemplo y **C = (1, −0.6)**
+      - "Radio espectral estimado **0.6002** (verdadero 0.6)"
+      - Innovaciones **correlacionadas** (covarianza 0.3)
+    d: |
+      PROFESOR: K guarda los coeficientes por filas de regresores y columnas de respuestas. Por eso A es la transpuesta de las filas 1 y 2.
+
+      TRANSICIÓN: Los resultados.
+  - t: figura
+    titulo: VAR frente a VARX
+    min: 4
+    fig: cap26/fig01_varx
+    alt: Pronósticos conjuntos del VAR y del VARX con calendario conocido
+    puntos:
+      - "MAE variable 1: VAR **1.245**, VARX **0.885**"
+      - "MAE variable 2: VAR **1.117**, VARX **0.858**"
+      - El VAR converge a la media; el VARX reproduce la **onda anual**
+    d: |
+      PROFESOR: El VARX gana porque el generador tiene un predictor estacional real y conocido. No garantiza que cualquier variable externa mejore un VAR.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Dimensión de cada A_j para k = 3, p = 2
+        r: "3 × 3"
+      - q: Parámetros de media de un VAR(2) con tres variables
+        r: "21"
+      - q: Media de un VAR(1) con A = 0.5I y c = (0.5, 1)
+        r: "(1, 2)"
+      - q: Con A = diag(0.5, 0.8), respuesta a un paso de un choque (1, 1)
+        r: "(0.5, 0.8)"
+      - q: Ω₂ con A = diag(0.5, 0.4) y Σ = I
+        r: "diag(1.25, 1.16)"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 26.1 a 26.5. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "VAR: cada serie depende del **pasado de todas**"
+      - "Estabilidad por los **valores propios**, no por la diagonal"
+      - "Predicción conjunta con covarianza **Ω_h**"
+      - "Granger es **predictiva**; los impulsos dependen de la identificación"
+    siguiente: "Capítulo 27 · Modelos ARCH y GARCH."
+    d: |
+      PROFESOR: Todos los modelos hasta ahora describen la media condicional con varianza constante. La última sesión de la Parte IV modela la varianza: ARCH y GARCH.

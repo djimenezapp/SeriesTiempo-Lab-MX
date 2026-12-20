@@ -1,0 +1,221 @@
+titulo: Modelos ARCH y GARCH
+corto: ARCH y GARCH
+archivo: ARCH_GARCH
+subtitulo: Varianza condicional, persistencia y evaluación de la volatilidad
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "1.2.4 | Pruebas para homocedasticidad (extensión)"
+  - "Proyecto | Integrador de la Parte IV"
+objetivos:
+  - Distinguir la **media** de la **varianza condicional**
+  - Formular **ARCH y GARCH** con sus restricciones y su persistencia
+  - Calcular **predicciones de varianza** a varios pasos
+  - Evaluar la volatilidad con **QLIKE** sin confundirla con una observación
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Última sesión de la Parte IV. Hasta ahora modelamos el nivel esperado de una serie. Hoy modelamos cuánto se dispersa: la volatilidad.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: No es un tema explícito del programa, pero cuando revisamos los residuos al cuadrado muchas veces aparece varianza no constante: en errores de demanda, en señales industriales y, por supuesto, en finanzas.
+
+      TRANSICIÓN: Dependencia en la variabilidad.
+  - t: def
+    titulo: Dependencia en la variabilidad
+    min: 5
+    nombre: Heterocedasticidad condicional
+    txt: "Los niveles pueden ser casi ruido blanco mientras los **cuadrados** están autocorrelacionados: periodos agitados seguidos de periodos agitados."
+    eq:
+      - r_t=\sqrt{h_t}\,z_t,\qquad \mathbb{E}(z_t\mid\mathcal F_{t-1})=0,\qquad \mathbb{E}(z_t^2\mid\mathcal F_{t-1})=1
+    puntos:
+      - "h_t: varianza **condicional**, conocida en t − 1"
+      - "Antes de modelar la varianza, **diagnosticar la media**"
+    d: |
+      PROFESOR: r t puede ser un residuo de un modelo de media o un rendimiento financiero. z t es una innovación estandarizada. Todo lo interesante está en h t.
+
+      PROFESOR: Cuidado: una tendencia omitida o un cambio de nivel producen residuos que parecen heterocedásticos. Primero la media.
+
+      TRANSICIÓN: El modelo ARCH.
+  - t: ejemplo
+    titulo: "ARCH(q) y ejemplo 27.1"
+    min: 6
+    enunciado: "ARCH(1) con ω = 0.2, α = 0.5 y último residuo r_T = −2. Calcula la varianza a un paso, su desviación y la varianza incondicional."
+    eq: h_t=\omega+\sum_{i=1}^{q}\alpha_ir_{t-i}^2,\qquad \omega>0,\ \alpha_i\ge0
+    pasos:
+      - "h(T+1) = 0.2 + 0.5(4) = **2.2**"
+      - "Desviación: √2.2 ≈ **1.483**"
+      - "Incondicional: 0.2/(1 − 0.5) = **0.4**"
+    resultado: "El **signo** de r_T no importa en el ARCH simétrico; tras un choque, la varianza regresa a 0.4."
+    d: |
+      PROFESOR: Un residuo grande, de cualquier signo, aumenta la varianza esperada del siguiente periodo. Por eso el cuadrado.
+
+      TRANSICIÓN: ARCH necesita muchos rezagos; GARCH los resume.
+  - t: eq
+    titulo: Generalización GARCH
+    min: 6
+    eqs:
+      - h_t=\omega+\sum_{i=1}^{q}\alpha_ir_{t-i}^2+\sum_{j=1}^{p}\beta_jh_{t-j}
+      - \bar h=\frac{\omega}{1-\alpha-\beta}\qquad(\alpha+\beta<1)
+    puntos:
+      - "α: reacción a la **noticia** reciente; β: **memoria** de la varianza"
+      - "Persistencia **α + β**: cercana a uno en muchas series financieras"
+      - "α + β ≥ 1: no hay segundo momento finito"
+    d: |
+      PROFESOR: GARCH(1,1) equivale a un ARCH de orden infinito con pesos que decaen geométricamente. Con tres parámetros describe volatilidad muy persistente.
+
+      PREGUNTA AL GRUPO: ¿Es compatible alfa 0.2 y beta 0.9 con un segundo momento finito?
+
+      RESPUESTA ESPERADA: No: la suma es 1.1. Es el ejercicio 27.4.
+
+      TRANSICIÓN: ¿Cómo se pronostica la varianza?
+  - t: ejemplo
+    titulo: "Ejemplo 27.2: varianza a uno y dos pasos"
+    min: 6
+    enunciado: "ω = 0.1, α = 0.15, β = 0.8, r_T² = 9 y h_T = 2."
+    eq: \hat h_{T+k\mid T}=\bar h+(\alpha+\beta)^{k-1}\bigl(h_{T+1\mid T}-\bar h\bigr)
+    pasos:
+      - "Largo plazo: 0.1/0.05 = **2**"
+      - "Un paso: 0.1 + 0.15(9) + 0.8(2) = **3.05**"
+      - "Dos pasos: 0.1 + 0.95(3.05) = **2.9975**"
+    resultado: "La desviación se calcula **después**: raíz de la varianza, no suma de desviaciones."
+    d: |
+      PROFESOR: La predicción de varianza regresa a su nivel de largo plazo al ritmo de alfa más beta. Con 0.95, el regreso es lento.
+
+      TRANSICIÓN: Estimación.
+  - t: eq
+    titulo: Estimación por verosimilitud condicional
+    min: 5
+    eqs:
+      - L(\omega,\alpha,\beta)=\frac12\sum_{t=1}^{T}\left[\log(2\pi h_t)+\frac{r_t^2}{h_t}\right]
+      - \alpha=\frac{0.999\,e^{v_1}}{1+e^{v_1}+e^{v_2}},\qquad \beta=\frac{0.999\,e^{v_2}}{1+e^{v_1}+e^{v_2}}
+    puntos:
+      - Se minimiza la **log-verosimilitud negativa** gaussiana
+      - La **reparametrización** garantiza α, β ≥ 0 y α + β < 1
+      - "ω > 0 se obtiene con una **exponencial**"
+    d: |
+      PROFESOR: El optimizador trabaja sin restricciones sobre v1 y v2, y la transformación las impone automáticamente. Es un truco muy útil en cualquier estimación con restricciones de signo o de suma.
+
+      TRANSICIÓN: ¿Cómo evaluamos si la varianza no se observa?
+  - t: texto
+    titulo: Diagnóstico y evaluación
+    min: 4
+    puntos:
+      - "**r_t²** es un proxy **ruidoso** de la varianza: no es h_t observada"
+      - QLIKE es robusta al ruido del proxy y se minimiza en la varianza verdadera
+      - "Diagnóstico: ACF de **r_t²/ĥ_t**, que debería parecer ruido"
+      - "Con QLIKE, **menor es mejor**"
+    eq: \mathrm{QLIKE}(r_t^2,\hat h_t)=\log\hat h_t+\frac{r_t^2}{\hat h_t}
+    nota: "r² = 4, ĥ = 2 ⇒ QLIKE = log 2 + 2 ≈ **2.693**."
+    d: |
+      PROFESOR: Un día puede tener rendimiento casi cero con varianza alta. Por eso comparar h estimada con r cuadrada día por día es engañoso; se promedia sobre muchos días con una pérdida adecuada.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: GARCH(1,1) con un filtro lineal"
+    min: 5
+    fsc: 10.5
+    codigo: |
+      def variance(x, params, initial):
+          w, a, b = params
+          rhs = np.r_[initial, w + a * x[:-1] ** 2]   # h_t = w + a r^2 + b h
+          return lfilter([1.0], [1.0, -b], rhs)
+      def nll(v):
+          H = variance(x, decodificar(v), ini)
+          return 0.5 * np.sum(np.log(2 * np.pi * H) + x * x / H)
+    salida: |
+      Cap. 27  w=0.1160 a=0.1439 b=0.8027 persistencia=0.9466
+    puntos:
+      - "Generador: ω = 0.12, α = 0.11, β = 0.83 (persistencia **0.94**)"
+      - "1200 observaciones para estimar, **400** para evaluar a un paso"
+      - La recursión de h_t es un **filtro AR(1)**
+    d: |
+      PROFESOR: El truco: la recursión de la varianza es un AR(1) en h con entrada omega más alfa por r cuadrada. lfilter la calcula sin un ciclo en Python.
+
+      TRANSICIÓN: Los resultados.
+  - t: tabla
+    titulo: GARCH frente a varianza constante
+    min: 4
+    wt: 7.0
+    tabla:
+      encab: [Modelo, QLIKE, RMSE de varianza]
+      colW: [3.0, 1.8, 2.2]
+      filas:
+        - ["GARCH(1,1)", "1.5676", "0.2293"]
+        - [Varianza constante, "1.7073", "1.1599"]
+      negritas: [0]
+    puntos:
+      - El RMSE de varianza sólo existe porque la trayectoria latente es **simulada**
+      - Con datos reales se usa **QLIKE** sobre r_t²
+      - Mecanismo estadístico, **no** asesoría de inversión
+    d: |
+      PROFESOR: GARCH gana en ambas métricas. La segunda columna es un lujo de la simulación: en la vida real nunca conocemos h verdadera.
+
+      TRANSICIÓN: La figura.
+  - t: figura
+    titulo: Varianza estimada a un paso
+    min: 3
+    fig: cap27/fig01_garch
+    alt: Innovaciones del tramo de prueba y estimación de la varianza a un paso frente a la constante
+    puntos:
+      - GARCH **sigue** los episodios de alta volatilidad
+      - La constante **sobreestima** la calma y **subestima** las rachas
+    d: |
+      PROFESOR: Fíjense en el retraso: GARCH reacciona un día después del choque, porque sólo conoce el residuo anterior.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Varianza incondicional con ω = 0.2, α = 0.1, β = 0.8
+        r: "2"
+      - q: h(T+1) si r_T² = 4 y h_T = 3 con esos parámetros
+        r: "0.2 + 0.4 + 2.4 = 3"
+      - q: Predicción a dos pasos del caso anterior
+        r: "0.2 + 0.9(3) = 2.9"
+      - q: ¿Es compatible (α, β) = (0.2, 0.9) con segundo momento finito?
+        r: "No: α + β = 1.1"
+      - q: QLIKE para r² = 4 y ĥ = 2
+        r: "log 2 + 2 ≈ 2.6931"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 27.1 a 27.5. Respuestas en el apéndice D.
+
+      TRANSICIÓN: El proyecto de la Parte IV.
+  - t: tabla
+    titulo: Proyecto integrador de la Parte IV
+    min: 4
+    wt: 7.4
+    fs: 13
+    tabla:
+      encab: [Criterio, Puntos]
+      colW: [6.0, 1.4]
+      filas:
+        - ["Protocolo, horizontes y métricas definidos antes del análisis", 15]
+        - ["Modelos de media (ARIMA, SARIMA, regresión con errores ARMA)", 25]
+        - [Diagnóstico de residuos y de sus cuadrados, 20]
+        - [Extensión justificada (GARCH o VAR), 15]
+        - [Validación temporal contra referencias, 15]
+        - ["Reproducibilidad, limitaciones y comunicación", 10]
+        - [Total, 100]
+      negritas: [6]
+    puntos:
+      - Una serie real con **estacionalidad** y, si es posible, variables externas
+      - "Referencias de la Parte III como **línea base**"
+    d: |
+      PROFESOR: El proyecto integra toda la Unidad II: identificar, estimar, diagnosticar, pronosticar y comparar contra las referencias. La extensión GARCH o VAR sólo vale puntos si el diagnóstico la justifica.
+
+      TRANSICIÓN: Cierre de la Parte IV.
+  - t: cierre
+    min: 2
+    puntos:
+      - "ARCH y GARCH modelan la **varianza condicional**"
+      - "Persistencia **α + β**; varianza de largo plazo ω/(1 − α − β)"
+      - "La predicción de varianza **regresa** a su nivel de largo plazo"
+      - "Evaluar con **QLIKE**: r_t² es un proxy ruidoso"
+    siguiente: "Parte V · Capítulo 28 · Método de mínimos cuadrados."
+    d: |
+      PROFESOR: Terminamos la Parte IV. Tienen la familia estadística completa: AR, MA, ARMA, ARIMA, SARIMA, con variables externas, multivariada y de varianza. La Parte V, estimación y diagnóstico estadístico, revisa con más rigor los métodos de estimación e inferencia que hemos usado, empezando por mínimos cuadrados.

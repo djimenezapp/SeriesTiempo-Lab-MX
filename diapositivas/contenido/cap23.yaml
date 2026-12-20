@@ -1,0 +1,214 @@
+titulo: Metodología Box-Jenkins
+corto: Box-Jenkins
+archivo: Box_Jenkins
+subtitulo: Identificación, estimación, diagnóstico y pronóstico como un ciclo
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.4 | Estrategia de construcción de modelos ARIMA"
+  - "2.1.4 | Estimación de parámetros"
+  - "P6 | Pronóstico con ARIMA y ARMAX"
+objetivos:
+  - Organizar **identificación, estimación, diagnóstico y pronóstico** como un ciclo
+  - Interpretar **AIC, BIC** y la prueba de **Ljung-Box**
+  - Separar la **elección** del modelo de su **evaluación** final
+  - Reconocer cuándo validación y diagnóstico **no coinciden**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Ya conocemos la familia ARIMA. Hoy aprendemos un procedimiento para elegir un miembro concreto de la familia. Box y Jenkins lo propusieron en 1970 y sigue siendo la referencia.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: El objetivo más importante es el tercero: no mezclar la elección del modelo con su evaluación final. Es el error más común en los reportes de pronóstico.
+
+      TRANSICIÓN: Las cuatro fases.
+  - t: tarjetas
+    titulo: Una metodología, no un algoritmo único
+    min: 5
+    items:
+      - cab: Identificación
+        txt: Transformar, decidir **d**, mirar **ACF y PACF**, proponer candidatos.
+      - cab: Estimación
+        txt: Ajustar por **CSS** o máxima verosimilitud con el entrenamiento.
+      - cab: Diagnóstico
+        txt: Revisar **residuos**, raíces y estabilidad; volver atrás si falla.
+      - cab: Pronóstico
+        txt: Elegir con **validación**; evaluar una sola vez en la **prueba**.
+    d: |
+      PROFESOR: Es un ciclo: si el diagnóstico falla, regreso a la identificación con un candidato nuevo. Lo que no debo hacer es regresar después de ver la prueba.
+
+      TRANSICIÓN: Identificación.
+  - t: tabla
+    titulo: Identificación antes de la estimación
+    min: 5
+    wt: 8.2
+    tabla:
+      encab: [Modelo, ACF, PACF]
+      colW: [2.2, 3.0, 3.0]
+      filas:
+        - ["AR(p)", Decaimiento, Se corta después de p]
+        - ["MA(q)", Se corta después de q, Decaimiento]
+        - ["ARMA(p,q)", Generalmente decae, Generalmente decae]
+        - [Ruido blanco, Se anula fuera de cero, Se anula fuera de cero]
+    puntos:
+      - "**No** es una regla mecánica: hay oscilaciones y cancelaciones"
+      - Las bandas puntuales fallan al examinar **muchos rezagos**
+      - Sirve para proponer **pocos candidatos**, no para elegir uno
+    d: |
+      PROFESOR: Esta tabla viene del capítulo 12 y de las tres sesiones pasadas. En ARMA ninguna de las dos funciones se corta, así que la tabla sólo sugiere.
+
+      TRANSICIÓN: Estimación.
+  - t: texto
+    titulo: Estimación y verosimilitud condicional
+    min: 4
+    puntos:
+      - "**CSS**: minimiza la suma de cuadrados condicional a valores iniciales"
+      - "**Exacta**: usa la distribución completa de las primeras observaciones"
+      - Difieren poco en muestras largas; más con raíces **cercanas a uno**
+      - Con errores gaussianos, CSS da una **log-verosimilitud condicional**
+    eq: -2\ell_c=n\left[\log(2\pi\hat\sigma^2)+1\right]
+    d: |
+      PROFESOR: Con la suma de cuadrados mínima obtengo sigma cuadrada estimada y de ahí la verosimilitud. Eso permite calcular criterios de información condicionales.
+
+      TRANSICIÓN: Los criterios.
+  - t: ejemplo
+    titulo: "Ejemplo 23.1: comparación de criterios"
+    min: 6
+    enunciado: "n = 100. Modelo A: −2ℓ = 250 con k = 3. Modelo B: −2ℓ = 246 con k = 5. Compara AIC, AICc y BIC."
+    eq: \text{AIC}=-2\ell+2k,\qquad \text{BIC}=-2\ell+k\log n
+    pasos:
+      - "AIC: A = **256**, B = **256** (empate)"
+      - "AICc: A = **256.25**, B = **256.64**"
+      - "BIC: A = **263.82**, B = **269.03**"
+    resultado: "AICc y BIC favorecen **A**: castigan más los dos parámetros extra."
+    d: |
+      PROFESOR: El BIC multiplica k por el logaritmo de n, que con n igual a 100 es 4.6; el AIC sólo por 2. Por eso el BIC prefiere modelos más pequeños.
+
+      PROFESOR: Requisito: misma respuesta, misma muestra y una verosimilitud comparable. La varianza de innovación también cuenta en k.
+
+      TRANSICIÓN: Diagnóstico.
+  - t: eq
+    titulo: Diagnóstico de innovaciones
+    min: 5
+    eqs:
+      - Q=n(n+2)\sum_{k=1}^{K}\frac{\hat\rho_e(k)^2}{n-k}\ \overset{\text{aprox.}}{\sim}\ \chi^2_{K-p-q}
+    puntos:
+      - "Ljung-Box conjunta las autocorrelaciones residuales hasta **K**"
+      - "Grados de libertad aproximados: **K − p − q**"
+      - Se complementa con la ACF residual, la varianza y los extremos
+    d: |
+      PREGUNTA AL GRUPO: ¿Cuántos grados de libertad usa Ljung-Box con K igual a 12 para un ARMA(2,1)?
+
+      RESPUESTA ESPERADA: 12 menos 3, o sea 9. Es el ejercicio 23.3.
+
+      TRANSICIÓN: Lo que la prueba no dice.
+  - t: cuidado
+    titulo: No rechazar no es probar
+    min: 3
+    txt: "No rechazar Ljung-Box **no prueba** independencia ni normalidad. Rechazar sugiere estructura no capturada, pero **no garantiza** que el pronóstico sea peor en todo horizonte."
+    puntos:
+      - Si la varianza residual cambia, revisar volatilidad (**capítulos 27 y 32**)
+    d: |
+      PROFESOR: Una prueba con poca potencia no rechaza casi nada. Que el valor p sea alto es una ausencia de evidencia, no una evidencia de ausencia.
+
+      TRANSICIÓN: El protocolo temporal.
+  - t: eq
+    titulo: Validación temporal con varios orígenes
+    min: 4
+    eqs:
+      - L_h=\frac{1}{J}\sum_{j=1}^{J}L\big(y_{T_j+h},\ \hat y_{T_j+h\mid T_j}\big)
+    puntos:
+      - Entrenamiento → **validación** (elegir) → **prueba** (reportar una vez)
+      - Varios orígenes T_j dan una comparación **más estable**
+      - La regla de elección se fija **antes** de ver la prueba
+    d: |
+      PROFESOR: Un solo bloque de validación puede engañar, sobre todo con pronósticos de origen fijo. Promediar sobre varios orígenes reduce esa variabilidad.
+
+      TRANSICIÓN: El laboratorio, con un resultado incómodo a propósito.
+  - t: codigo
+    titulo: "Laboratorio: candidatos y regla fijada de antemano"
+    min: 5
+    fsc: 10.5
+    codigo: |
+      for o in [(0,0,0,0), (0,1,0,0), (1,0,0,0), (1,1,0,0)]:
+          aj = ajustar_css(tr, o)
+          pred = pronosticar(tr, aj, 30)
+          Q, pv = ljung_box(aj["e"][24:], 12, sum(o))
+          filas.append((mae(va, pred), o, aj["aic"], aj["bic"], pv))
+      ganador = min(filas)[1]                # regla fijada de antemano
+      pred = pronosticar(x[:330], ajustar_css(x[:330], ganador), 30)
+    puntos:
+      - Cuatro candidatos, **una** regla de elección
+      - El ganador se reajusta con entrenamiento + validación
+      - La prueba se usa **una sola vez**
+    d: |
+      PROFESOR: La regla es: gana el menor MAE de validación. La escribimos antes de correr nada.
+
+      TRANSICIÓN: Los resultados.
+  - t: tabla
+    titulo: Validación y diagnóstico no coinciden
+    min: 6
+    wt: 8.4
+    fs: 13
+    tabla:
+      encab: [Modelo, MAE val., AIC cond., BIC cond., p LB]
+      colW: [2.2, 1.5, 1.6, 1.6, 1.5]
+      filas:
+        - [Ruido blanco, "1.169", "1125.390", "1132.631", "< 0.001"]
+        - ["MA(1)", "1.157", "894.362", "905.223", "< 0.001"]
+        - ["AR(1)", "1.126", "834.235", "845.096", "< 0.001"]
+        - ["ARMA(1,1)", "1.145", "788.927", "803.409", "0.877"]
+      negritas: [2]
+    puntos:
+      - "Validación elige **AR(1)**; criterios y diagnóstico, **ARMA(1,1)** (el generador)"
+      - "Prueba: AR(1) **1.198**; persistencia **1.180**"
+      - No se cambia la regla **después** de ver la prueba
+    d: |
+      PROFESOR: Es un contraste deliberado. Un bloque largo de predicción con origen fijo concentra la evaluación en la media estimada, y ahí AR y ARMA se parecen.
+
+      PREGUNTA AL GRUPO: ¿Podemos ahora declarar ganador al ARMA(1,1) porque es el generador?
+
+      RESPUESTA ESPERADA: No con esta prueba. Una regla que exija diagnóstico aceptable antes de comparar el MAE es otro procedimiento, y debe evaluarse en datos nuevos.
+
+      TRANSICIÓN: Los residuos del AR(1).
+  - t: figura
+    titulo: Residuos del AR(1) elegido
+    min: 3
+    fig: cap23/fig01_residuos
+    alt: Residuos y ACF del AR(1) elegido por MAE de validación
+    puntos:
+      - Dependencia remanente en los **primeros rezagos**
+      - Ganar en validación **no** basta para declarar un modelo adecuado
+    d: |
+      PROFESOR: La ACF residual del AR(1) tiene picos fuera de las bandas. El modelo dejó estructura sin explicar, aunque haya ganado en validación.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 5
+    items:
+      - q: AIC si −2ℓ = 180 y k = 4
+        r: "188"
+      - q: BIC con los datos anteriores y n = 100
+        r: "180 + 4 ln 100 ≈ 198.42"
+      - q: Grados de libertad de Ljung-Box con K = 12 para un ARMA(2,1)
+        r: "9"
+      - q: ¿Por qué no se elige el ganador usando la prueba?
+        r: Porque el error reportado dejaría de ser una estimación honesta del desempeño futuro
+    d: |
+      ACTIVIDAD (4 min): Ejercicios 23.1 a 23.3 y la pregunta 7. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "Box-Jenkins es un **ciclo**: identificar, estimar, diagnosticar, pronosticar"
+      - "AIC y BIC comparan modelos con la **misma** respuesta y muestra"
+      - "Ljung-Box: no rechazar **no prueba** ruido blanco"
+      - La regla de elección se fija **antes** de mirar la prueba
+    siguiente: "Capítulo 24 · Modelos SARIMA."
+    d: |
+      PROFESOR: Con esto tienen el método completo para series sin estacionalidad. La próxima sesión agregamos el ciclo de calendario con los modelos SARIMA, y cerramos la Unidad II.

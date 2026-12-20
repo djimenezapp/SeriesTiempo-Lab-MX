@@ -1,0 +1,194 @@
+titulo: Modelos SARIMA
+corto: Modelos SARIMA
+archivo: Modelos_SARIMA
+subtitulo: Operadores estacionales, diferencias de calendario y pronóstico en niveles
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.4 | Procesos ARIMA con ciclo de calendario"
+  - "P6 | Pronóstico con ARIMA y ARMAX"
+objetivos:
+  - Representar la dependencia estacional con **operadores multiplicativos**
+  - Aplicar diferencias **ordinarias y estacionales**
+  - Expandir polinomios y reconstruir predicciones **en niveles**
+  - Comparar SARIMA con la **referencia estacional**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Con este capítulo cerramos el núcleo univariado de la Unidad II. Las series de afluencia, de consultas o de contaminación tienen ciclos de calendario: semanales, mensuales, anuales. Hoy los incorporamos al ARIMA.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: La notación tiene siete índices y asusta un poco. Vamos a ver que es la misma idea del ARIMA aplicada dos veces: una a la escala de un periodo y otra a la escala de un ciclo.
+
+      TRANSICIÓN: La definición.
+  - t: def
+    titulo: Una estructura para ciclos de calendario
+    min: 6
+    nombre: "SARIMA(p, d, q)(P, D, Q)_m"
+    txt: "Polinomios **ordinarios** en B y **estacionales** en B^m que se **multiplican**; W_t es la serie tras d diferencias ordinarias y D estacionales."
+    eq:
+      - \Phi(B)\,\Phi_s(B^m)\,(W_t-\mu_W)=\Theta(B)\,\Theta_s(B^m)\,\varepsilon_t
+      - W_t=(1-B)^d(1-B^m)^DY_t
+    puntos:
+      - "m: periodo (12 mensual, 7 diario con ciclo semanal, 4 trimestral)"
+      - "Con d = D = 1: W_t = Y_t − Y_(t−1) − Y_(t−m) + Y_(t−m−1)"
+    d: |
+      PROFESOR: Minúsculas para la parte ordinaria, mayúsculas para la estacional. P es el orden AR estacional: un coeficiente que multiplica Y t menos m, menos 2m, etcétera.
+
+      TRANSICIÓN: La diferencia estacional.
+  - t: ejemplo
+    titulo: "Ejemplo 24.1: diferencias trimestrales"
+    min: 5
+    enunciado: "Con (20, 24, 28, 26, 22, 26, 31, 29) y m = 4, calcula la diferencia estacional y después la ordinaria."
+    pasos:
+      - "Estacional: (22 − 20, 26 − 24, 31 − 28, 29 − 26) = **(2, 2, 3, 3)**"
+      - "Ordinaria de esas: **(0, 1, 0)**"
+    resultado: "Avanzar **m filas** sólo equivale a un año atrás si el calendario es **regular**."
+    d: |
+      PROFESOR: La diferencia estacional compara cada trimestre con el mismo trimestre del año anterior. Si faltan registros y no reindexamos por fecha, cuatro filas atrás puede no ser el mismo trimestre.
+
+      TRANSICIÓN: ¿Qué pasa al multiplicar polinomios?
+  - t: ejemplo
+    titulo: "Ejemplo 24.2: coeficientes cruzados"
+    min: 6
+    enunciado: "φ = 0.4, Φ₁ = 0.5, m = 12. La última observación centrada es 3 y las de los rezagos 12 y 13 son 2 y 1. Pronostica un paso."
+    eq: (1-\phi B)(1-\Phi_1B^{12})=1-\phi B-\Phi_1B^{12}+\phi\Phi_1B^{13}
+    pasos:
+      - "Rezagos 1, 12 y 13 con coeficientes **0.4, 0.5 y −0.2**"
+      - "Pronóstico centrado: 0.4(3) + 0.5(2) − 0.2(1) = **2**"
+      - La media se suma al volver a la escala **no centrada**
+    resultado: "El producto crea un **rezago cruzado** m + 1 con coeficiente −φΦ₁."
+    d: |
+      ACTIVIDAD (3 min): Expandan el producto en sus cuadernos y verifiquen el signo del coeficiente cruzado.
+
+      PROFESOR: Esta multiplicación no es la estacionalidad multiplicativa de Holt-Winters: allá se multiplicaba nivel por índice; aquí se multiplican operadores de rezago.
+
+      TRANSICIÓN: Identificación estacional.
+  - t: texto
+    titulo: Identificación estacional y diagnóstico
+    min: 4
+    puntos:
+      - Picos de la ACF en **m, 2m, 3m** sugieren estructura estacional
+      - "Decaimiento lento en múltiplos de m: candidato a **D = 1**"
+      - "D = 1 **no siempre** es apropiado: un ciclo determinista estable se modela con armónicos"
+      - Ljung-Box con K que cubra **al menos dos ciclos**
+    d: |
+      PROFESOR: Se lee la ACF en dos escalas: los primeros rezagos para la parte ordinaria y los múltiplos de m para la estacional.
+
+      TRANSICIÓN: El pronóstico en niveles.
+  - t: ejemplo
+    titulo: "Ejemplo 24.3: integración estacional"
+    min: 6
+    enunciado: "m = 4, último ciclo (20, 24, 28, 26). Los próximos cinco incrementos estacionales son (2, 1, 3, 0, 1). Recupera los niveles."
+    pasos:
+      - "Primeros cuatro: 20 + 2, 24 + 1, 28 + 3, 26 + 0 = **(22, 25, 31, 26)**"
+      - "Quinto: se suma al **pronóstico** del trimestre: 22 + 1 = **23**"
+    resultado: "Más allá de un ciclo, se integra sobre **niveles pronosticados**, no sobre los originales."
+    d: |
+      PROFESOR: El error frecuente es sumar el quinto incremento al 20 original. Ese 20 ya no es el último valor de ese trimestre: el último es el 22 que pronosticamos.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: integrar con el polinomio de diferencias"
+    min: 5
+    fsc: 11.5
+    codigo: |
+      def integrar(y, w, G):
+          hist, out = list(np.asarray(y, float)), []
+          for valor in w:
+              nuevo = valor - sum(G[j] * hist[-j] for j in range(1, len(G)))
+              hist.append(nuevo); out.append(nuevo)
+          return np.array(out)
+    puntos:
+      - "G: coeficientes de (1 − B)^d(1 − B^m)^D"
+      - Cada nivel pronosticado **entra en la historia**
+      - Sirve para cualquier combinación de d y D
+    d: |
+      PROFESOR: La función despeja el nivel nuevo del polinomio de diferencias. Al agregar cada pronóstico a la historia, el quinto paso usa automáticamente el nivel pronosticado.
+
+      TRANSICIÓN: ¿Qué orden eligió la validación?
+  - t: tabla
+    titulo: Selección por validación y prueba
+    min: 6
+    wt: 7.0
+    fs: 13
+    tabla:
+      encab: ["SARIMA (p,0,q)(P,1,Q)₁₂", MAE validación]
+      colW: [4.6, 2.4]
+      filas:
+        - ["(0,0,0)(0,1,0)", "0.965"]
+        - ["(1,0,0)(0,1,0)", "0.957"]
+        - ["(0,0,0)(0,1,1)", "0.707"]
+        - ["(1,0,0)(0,1,1)", "0.724"]
+        - ["(1,0,0)(1,1,0)", "0.911"]
+        - ["(1,0,1)(0,1,1)", "0.743"]
+      negritas: [2]
+    puntos:
+      - "Prueba: SARIMA **1.166**, ingenuo estacional **1.553**, AR(1) en nivel **7.736**"
+      - Reducción de **24.9 %** frente a la referencia estacional
+      - El AR(1) en nivel **pierde el ciclo**
+    d: |
+      PROFESOR: La validación elige el MA estacional de orden uno. En la prueba mejora 25 por ciento sobre repetir el año anterior.
+
+      PREGUNTA AL GRUPO: ¿Por qué el AR(1) en niveles es tan malo?
+
+      RESPUESTA ESPERADA: Porque regresa a la media y no tiene ningún término estacional: pronostica una línea casi plana donde la serie oscila.
+
+      TRANSICIÓN: La figura.
+  - t: figura
+    titulo: SARIMA, referencia estacional y AR(1)
+    min: 3
+    fig: cap24/fig01_sarima
+    alt: Predicciones de SARIMA, referencia estacional y AR(1) en niveles a lo largo de dos ciclos de prueba
+    puntos:
+      - SARIMA y el ingenuo estacional **siguen el ciclo**
+      - El AR(1) converge a una **línea plana**
+      - Dos ciclos de prueba, **un solo origen**
+    d: |
+      PROFESOR: Una sola trayectoria de prueba no permite generalizar. Por eso el libro agrega una evaluación con varios orígenes.
+
+      TRANSICIÓN: Cuatro orígenes.
+  - t: figura
+    titulo: Cuatro orígenes estacionales
+    min: 4
+    fig: cap24/fig02_origenes
+    alt: MAE por fase del ciclo en cuatro orígenes no solapados
+    puntos:
+      - "Generador (1,0,0)(1,1,0)₁₂; la validación **lo recupera**"
+      - "MAE agregado: SARIMA **0.745**, ingenuo estacional **0.943**, Holt-Winters **1.375**"
+      - Ventanas de una **misma trayectoria**, no series independientes
+    d: |
+      PROFESOR: Con cuatro orígenes de doce meses vemos cómo varía el error por mes del ciclo. El agregado favorece al SARIMA; la figura muestra en qué meses la ventaja es mayor o menor.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Expande (1 − B)(1 − B⁴)
+        r: "1 − B − B⁴ + B⁵"
+      - q: Diferencias estacionales de (8, 10, 12, 14, 9, 12, 13, 16) con m = 4
+        r: "(1, 2, 1, 2)"
+      - q: Coeficiente AR cruzado con φ = 0.5 y Φ₁ = 0.6
+        r: "−0.3"
+      - q: Coeficiente MA cruzado con θ = 0.4 y Θ₁ = −0.5
+        r: "−0.2"
+      - q: Integra (2, −1, 0, 1, 2) desde (10, 20, 30, 40) con D = 1 y m = 4
+        r: "12, 19, 30, 41 y 14"
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 24.1 a 24.5. Respuestas en el apéndice D. El 24.5 tiene la misma trampa del ejemplo 24.3: el quinto valor se integra sobre el 12, no sobre el 10.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "SARIMA: polinomios ordinarios y estacionales que **se multiplican**"
+      - "El producto crea **rezagos cruzados** m + 1"
+      - Más allá de un ciclo se integra sobre **niveles pronosticados**
+      - "Siempre comparar con el **ingenuo estacional**"
+    siguiente: "Capítulo 25 · Modelos ARMAX con variables exógenas."
+    d: |
+      PROFESOR: Con esto termina el núcleo univariado de la Unidad II. Los capítulos 25 a 27 agregan variables externas, sistemas multivariados y volatilidad. El proyecto de la Parte IV está al final del capítulo 27.

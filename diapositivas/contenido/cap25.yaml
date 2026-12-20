@@ -1,0 +1,212 @@
+titulo: Modelos ARMAX, ARIMAX y SARIMAX
+corto: ARMAX y SARIMAX
+archivo: ARMAX_SARIMAX
+subtitulo: Información externa, regresión con errores ARIMA y escenarios futuros
+parte: Parte IV · Modelos estadísticos
+temario:
+  - "2.3 | Modelos ARMAX"
+  - "3.4.2 | Variables explicativas en el pronóstico"
+  - "P6 | Pronóstico con ARIMA y ARMAX"
+objetivos:
+  - Incorporar **información externa** al pronóstico
+  - Distinguir la **regresión con errores ARIMA** del **ARMAX** con dinámica en la respuesta
+  - Especificar **escenarios** para los predictores futuros
+  - Estimar una regresión con **errores autorregresivos**
+diapositivas:
+  - t: portada
+    min: 2
+    d: |
+      PROFESOR: Hasta ahora el pronóstico usaba sólo la historia de la propia serie. Hoy agregamos información externa: el calendario, la temperatura, un cierre anunciado. Con esto completamos la práctica 6.
+
+      TRANSICIÓN: Objetivos.
+  - t: objetivos
+    min: 2
+    d: |
+      PROFESOR: El punto más delicado es el segundo. Dos modelos con nombres casi iguales ponen la dinámica en lugares distintos, y eso cambia la interpretación de los coeficientes.
+
+      TRANSICIÓN: ¿Qué información puedo usar?
+  - t: tarjetas
+    titulo: Información que no está en la historia de la respuesta
+    min: 5
+    items:
+      - cab: Conocida
+        txt: "Calendario, festivos, horarios: se sabe **con certeza** en el origen."
+      - cab: Pronosticada
+        txt: "Temperatura, precio: hay que **pronosticarla** o plantear escenarios."
+      - cab: Revisada
+        txt: "Datos que cambian después: usar la versión **disponible en el origen**."
+    d: |
+      PROFESOR: Esta clasificación decide cómo se evalúa el modelo. Si en la prueba uso la temperatura observada en lugar de la pronosticada, mi error será optimista: le di al modelo información que no tenía.
+
+      PREGUNTA AL GRUPO: Un cierre de estación anunciado con una semana de anticipación, ¿en qué tarjeta va?
+
+      RESPUESTA ESPERADA: Conocida, para horizontes de hasta una semana; para horizontes mayores, no.
+
+      TRANSICIÓN: El primer modelo.
+  - t: eq
+    titulo: Regresión con errores ARIMA
+    min: 6
+    eqs:
+      - Y_t=\mathbf{x}_t^{\top}\boldsymbol\beta+U_t,\qquad \Phi(B)(1-B)^dU_t=\Theta(B)\varepsilon_t
+      - Y_t=\phi Y_{t-1}+\mathbf{x}_t^{\top}\boldsymbol\beta-\phi\,\mathbf{x}_{t-1}^{\top}\boldsymbol\beta+\varepsilon_t
+    puntos:
+      - La dinámica está en el **error**, no en la respuesta
+      - "β conserva su lectura de **regresión**: efecto directo de x_t"
+      - "Con error AR(1), la segunda fórmula es la **cuasidiferencia**"
+    d: |
+      PROFESOR: Es la regresión del capítulo 14 con un error que no es ruido blanco sino un ARIMA. Si escribimos la cuasidiferencia, aparece el rezago de x con coeficiente menos phi por beta.
+
+      TRANSICIÓN: El segundo modelo.
+  - t: eq
+    titulo: ARMAX como función de transferencia
+    min: 6
+    eqs:
+      - \Phi(B)Y_t=c+\boldsymbol\delta^{\top}\mathbf{x}_t+\Theta(B)\varepsilon_t
+      - \delta\sum_{j=0}^{\infty}\phi^j=\frac{\delta}{1-\phi}
+    puntos:
+      - La dinámica está en la **respuesta**
+      - "Un cambio en x se **propaga** a través de los rezagos de Y"
+      - "Efecto de largo plazo de un cambio permanente: **δ/(1 − φ)**"
+    d: |
+      PROFESOR: Aquí x entra en la ecuación de Y, y como Y depende de su pasado, el efecto de x se acumula. Por eso hay un efecto de corto plazo, delta, y uno de largo plazo, delta entre uno menos phi.
+
+      TRANSICIÓN: Una advertencia sobre nombres.
+  - t: cuidado
+    titulo: El nombre no basta
+    min: 2
+    txt: "Bibliotecas y textos usan **ARIMAX** y **SARIMAX** con convenciones distintas. Siempre se escribe la **ecuación** que se estima."
+    puntos:
+      - "statsmodels SARIMAX, por ejemplo, implementa una **regresión con errores** SARIMA"
+    d: |
+      PROFESOR: Si en su reporte dicen "ajusté un SARIMAX", el lector no sabe dónde está la dinámica. Escriban la ecuación.
+
+      TRANSICIÓN: Un ejemplo que contrasta los dos modelos.
+  - t: ejemplo
+    titulo: "Ejemplo 25.1: pulso y cambio permanente"
+    min: 6
+    enunciado: "ARMAX: Y_t = 0.5Y_(t−1) + 3x_t + ε_t. Regresión con error: Y_t = 3x_t + U_t, U_t = 0.5U_(t−1) + ε_t. Compara las respuestas."
+    pasos:
+      - "ARMAX, pulso aislado: impactos **3, 1.5, 0.75, …**"
+      - "ARMAX, cambio permanente: largo plazo 3/(1 − 0.5) = **6**"
+      - "Regresión con error, cambio permanente: efecto **3**"
+    resultado: "Mismos números, **interpretaciones distintas**. Ninguna autoriza conclusiones causales sin identificación."
+    d: |
+      ACTIVIDAD (3 min): Calculen los cuatro primeros impactos del pulso en el ARMAX.
+
+      PROFESOR: En la regresión con errores, el error sigue su propia evolución sin importar x. En el ARMAX, x mueve el nivel de la serie y ese movimiento persiste.
+
+      TRANSICIÓN: ¿Cómo se estima la regresión con error AR(1)?
+  - t: eq
+    titulo: Estimación condicional por perfil
+    min: 5
+    eqs:
+      - y_t^{*}=y_t-\phi y_{t-1},\qquad \mathbf{x}_t^{*}=\mathbf{x}_t-\phi\mathbf{x}_{t-1}
+      - S(\phi)=\min_{\boldsymbol\beta}\sum_{t=2}^{T}\bigl(y_t^{*}-\mathbf{x}_t^{*\top}\boldsymbol\beta\bigr)^2
+    puntos:
+      - Para cada φ se **filtran** respuesta y regresores y se resuelve MCO
+      - Se busca el φ que **minimiza** S(φ)
+      - Es una optimización en **una sola dimensión**
+    d: |
+      PROFESOR: Es el truco del perfil: si conozco phi, el problema es lineal en beta. Entonces recorro phi entre menos uno y uno y me quedo con el mejor.
+
+      TRANSICIÓN: El pronóstico.
+  - t: ejemplo
+    titulo: "Ejemplo 25.2: pronóstico con un escenario"
+    min: 5
+    enunciado: "β₀ = 20, β₁ = 2, φ = 0.6, U_T = 5 y predictor futuro 3 en los dos siguientes pasos."
+    eq: \hat y_{T+h\mid T}=\mathbf{x}_{T+h}^{\top}\hat{\boldsymbol\beta}+\hat\phi^{\,h}\hat U_T
+    pasos:
+      - "h = 1: 20 + 2(3) + 0.6(5) = **29**"
+      - "h = 2: 20 + 6 + 0.36(5) = **27.8**"
+    resultado: "La corrección por el último estado **decae geométricamente**; el escenario de x **domina** a largo plazo."
+    d: |
+      PROFESOR: El pronóstico es condicional al escenario. Si el predictor futuro es incierto, esa incertidumbre se suma a la del error.
+
+      TRANSICIÓN: El laboratorio.
+  - t: codigo
+    titulo: "Laboratorio: perfil de la regresión con error AR(1)"
+    min: 5
+    fsc: 10.5
+    codigo: |
+      def perfil_reg_ar1(y, X, phi):
+          w = y[1:] - phi * y[:-1]            # respuesta filtrada
+          Z = X[1:] - phi * X[:-1]            # regresores filtrados
+          b = np.linalg.lstsq(Z, w, rcond=None)[0]
+          return np.sum((w - Z @ b) ** 2), b
+      r = minimize_scalar(lambda p: perfil_reg_ar1(y, X, p)[0],
+                          bounds=(-0.98, 0.98), method="bounded")
+    salida: |
+      Cap. 25  phi = 0.5597
+      beta = [40.0941  5.1643 -1.4702  5.7137]
+    puntos:
+      - "Generador: β = (40, 5, −2, 6), φ = 0.65"
+      - Regresores de **calendario** conocidos en el futuro
+      - 216 meses de ajuste y **24** de prueba
+    d: |
+      PROFESOR: Los regresores son constante, seno y coseno anuales y un indicador de diciembre. Las estimaciones están cerca de los valores del generador.
+
+      TRANSICIÓN: El resultado en la prueba.
+  - t: tabla
+    titulo: "Resultado: la dinámica no gana en este bloque"
+    min: 5
+    wt: 7.2
+    tabla:
+      encab: [Método, MAE, RMSE]
+      colW: [4.0, 1.6, 1.6]
+      filas:
+        - [Regresión con error AR(1), "1.709", "2.025"]
+        - [Regresión MCO sin dinámica, "1.578", "1.959"]
+        - [Referencia estacional, "1.857", "2.429"]
+      negritas: [1]
+    puntos:
+      - "La corrección decae rápido: 0.56⁶ ≈ **0.03**"
+      - A 24 pasos domina la **incertidumbre** del tramo futuro
+      - No se cambia la especificación **después** de la prueba
+    d: |
+      PROFESOR: Aunque el generador tiene errores correlacionados, el modelo dinámico no gana. Su ventaja está en los primeros pasos y se diluye en 24 meses.
+
+      PREGUNTA AL GRUPO: ¿Qué cambiarían en el protocolo para comparar mejor?
+
+      RESPUESTA ESPERADA: Evaluar varios orígenes y reportar el error por horizonte; a un paso, el error AR(1) debería ayudar. Es el ejercicio 25.8.
+
+      TRANSICIÓN: La figura.
+  - t: figura
+    titulo: Pronósticos con calendario conocido
+    min: 3
+    fig: cap25/fig01_armax
+    alt: Pronósticos de regresión con errores AR(1), regresión ordinaria y referencia estacional
+    puntos:
+      - Ambas regresiones siguen la **onda anual** y el pico de diciembre
+      - Sólo difieren en los **primeros meses**
+    d: |
+      PROFESOR: Las dos regresiones casi se enciman después de unos meses. La diferencia de MAE viene de cómo se comportan las primeras observaciones de la prueba.
+
+      TRANSICIÓN: Ejercicios.
+  - t: ejercicios
+    titulo: Ejercicios para resolver en clase
+    min: 6
+    items:
+      - q: Efecto de largo plazo con φ = 0.4 y δ = 3
+        r: "5"
+      - q: Respuesta a un pulso en los tres primeros pasos
+        r: "3, 1.2 y 0.48"
+      - q: Con β₀ = 10, β₁ = 2, x = 4, U_T = 3 y φ = 0.5, pronostica un paso
+        r: "19.5"
+      - q: ¿Qué sucede con una constante al aplicar una diferencia ordinaria?
+        r: Se anula
+      - q: ¿Qué fuga produce usar predictores revisados?
+        r: Se evalúa con valores que no existían en el origen
+    d: |
+      ACTIVIDAD (5 min): Ejercicios 25.1 a 25.5. Respuestas en el apéndice D.
+
+      TRANSICIÓN: Cierre.
+  - t: cierre
+    min: 2
+    puntos:
+      - "Regresión con errores ARIMA: dinámica en el **error**"
+      - "ARMAX: dinámica en la **respuesta**, efecto de largo plazo δ/(1 − φ)"
+      - Clasificar los predictores en **conocidos, pronosticados y revisados**
+      - Escribir siempre la **ecuación**, no sólo el nombre
+    siguiente: "Capítulo 26 · Modelos multivariados VAR y VARX."
+    d: |
+      PROFESOR: Hasta ahora la variable externa sólo influía en la respuesta. La próxima sesión dejamos que varias series se influyan mutuamente: modelos VAR.
